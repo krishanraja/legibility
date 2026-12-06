@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-06
+
+- stamped at `ec09b87`: no non-steward commits since; NOW.md as_of re-stamped. The closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md` is still malformed for the fold (its content is already in NOW.md), so it stays for a person; the North Star check dated 2026-11-15 is left for the next session to re-date.
+
 ## 2026-11-30
 
 - reconciled at `ec09b87`: the six commits since `91484a5` were canon block syncs and one docs note (`5cf64af`, Firecrawl and Parallel keys). The closeout fold could not place `now-notes/2026-11-20-firecrawl-parallel-keys.md` (headings and prose lines, no `Status:`/`Changed:`/`Next:`), so its content was written into NOW.md by hand and the note was left in place for a person. Rolled the bullets older than 30 days; NOW.md head and as_of re-stamped.

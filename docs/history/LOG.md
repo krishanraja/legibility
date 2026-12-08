@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-08
+
+- reconciled at `ec09b87`: no non-steward commits since. The malformed closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md` was rewritten into the fold's Status/Changed/Next/North Star form (its content was already in NOW.md); the North Star check line in NOW.md now carries that note's own 2026-11-20 "holds" line. as_of re-stamped.
+
 ## 2026-12-06
 
 - stamped at `ec09b87`: no non-steward commits since; NOW.md as_of re-stamped. The closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md` is still malformed for the fold (its content is already in NOW.md), so it stays for a person; the North Star check dated 2026-11-15 is left for the next session to re-date.

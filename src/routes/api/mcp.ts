@@ -1,40 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+// The tools, their titles, output schemas and annotations, and the server's name and version
+// live in src/lib/api/mcp-tools.ts, which the discovery document and server.json read too.
+import {
+  PROTOCOL_VERSION as PROTOCOL,
+  SERVER_INFO,
+  TOOLS,
+  toolCallResult,
+} from "@/lib/api/mcp-tools";
+import { TRIAL_USED_UP_MESSAGE } from "@/lib/api/trial";
+
 // MCP server (JSON-RPC 2.0 over HTTP POST). Discovery (initialize / tools/list / ping) is free.
 // tools/call requires EITHER a valid lgk_ API key (Bearer) OR a settled x402 payment
 // (X-PAYMENT header, verified + settled on Base Sepolia via a facilitator). Keyed calls are
 // rate-limited and metered; x402 calls are paid on-chain so they skip account metering.
-
-const PROTOCOL = "2025-06-18";
-
-const TOOLS = [
-  {
-    name: "read_product",
-    description:
-      "Resolve a product URL or GTIN into a typed Schema.org Product object with per-field and overall confidence, a price band, source method, and the per-call cost.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        url: { type: "string", description: "Product page URL" },
-        gtin: { type: "string", description: "GTIN / UPC / EAN barcode" },
-        min_confidence: { type: "number", description: "Override the 0.7 trust gate (0 to 1)" },
-      },
-    },
-  },
-  {
-    name: "resolve_product",
-    description:
-      "Resolve a fuzzy product name into a typed product object (neural search then extraction). Returns the resolved product and its source URL.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        name: { type: "string", description: "Fuzzy product name" },
-        min_confidence: { type: "number", description: "Override the 0.7 trust gate (0 to 1)" },
-      },
-      required: ["name"],
-    },
-  },
-];
 
 function rpc(id: unknown, result: unknown, extraHeaders?: Record<string, string>) {
   return new Response(JSON.stringify({ jsonrpc: "2.0", id: id ?? null, result }), {
@@ -77,12 +56,33 @@ export const Route = createFileRoute("/api/mcp")({
         const { id, method, params } = body ?? {};
 
         switch (method) {
-          case "initialize":
+          case "initialize": {
+            // A2: the first client that uses a key. A client that sends its key on initialize
+            // names itself here (clientInfo.name). Best-effort and once per key; discovery
+            // stays free and never fails on it.
+            const authz = request.headers.get("authorization");
+            const presented = authz?.startsWith("Bearer ") ? authz.slice(7).trim() : null;
+            if (presented) {
+              const { mcpClientName } = await import("@/lib/api/attribution");
+              const clientInfo = params?.clientInfo as { name?: unknown } | undefined;
+              const client = mcpClientName(clientInfo?.name);
+              if (client) {
+                try {
+                  const { validateApiKey, recordKeyClient } =
+                    await import("@/integrations/supabase/api-keys.server");
+                  const principal = await validateApiKey(presented);
+                  if (principal) await recordKeyClient(principal.keyId, client);
+                } catch {
+                  /* attribution best-effort */
+                }
+              }
+            }
             return rpc(id, {
               protocolVersion: (params?.protocolVersion as string) ?? PROTOCOL,
               capabilities: { tools: {} },
-              serverInfo: { name: "legibility-mcp", version: "0.3" },
+              serverInfo: SERVER_INFO,
             });
+          }
           case "notifications/initialized":
           case "initialized":
             return new Response(null, { status: 202 });
@@ -143,7 +143,11 @@ export const Route = createFileRoute("/api/mcp")({
               const desc = `Legibility ${name}`;
               const xpay = request.headers.get("x-payment");
               if (!xpay) return json402(quote402(resource, desc));
-              const s = await settle(xpay, paymentRequirements(resource, desc));
+              const reqs = paymentRequirements(resource, desc);
+              const s = await settle(xpay, reqs);
+              // A5: every attempt is one ledger row, keyed by the payment's own id.
+              const { recordSettlement } = await import("@/lib/api/x402-ledger");
+              await recordSettlement(xpay, reqs, s, name);
               if (!s.ok) return json402(quote402(resource, desc, { settle_error: s.reason }));
               xPaymentResponse = s.settleHeader;
             }
@@ -183,9 +187,11 @@ export const Route = createFileRoute("/api/mcp")({
                     error: {
                       code: -32098,
                       message:
-                        ent.reason === "cost_fuse"
-                          ? "Free usage safety limit reached."
-                          : `Monthly quota reached (${ent.included_calls} calls). Upgrade to continue.`,
+                        ent.reason === "trial_used_up"
+                          ? TRIAL_USED_UP_MESSAGE
+                          : ent.reason === "cost_fuse"
+                            ? "Free usage safety limit reached."
+                            : `Monthly quota reached (${ent.included_calls} calls). Upgrade to continue.`,
                     },
                   }),
                   { status: 402, headers: { "content-type": "application/json" } },
@@ -247,6 +253,7 @@ export const Route = createFileRoute("/api/mcp")({
                     domain: stamp.domain,
                     envelope_hash: stamp.envelope_hash,
                     calibration_version: stamp.calibration_version,
+                    method: stamp.method,
                   }),
                   supabaseAdmin
                     .from("api_keys")
@@ -258,10 +265,11 @@ export const Route = createFileRoute("/api/mcp")({
               }
             }
 
-            return toolResult(
+            // A7: a conforming envelope comes back as structuredContent beside its text; an
+            // upstream failure or a body that does not match the output schema is an error.
+            return rpc(
               id,
-              text,
-              false,
+              toolCallResult(text, status),
               xPaymentResponse ? { "x-payment-response": xPaymentResponse } : undefined,
             );
           }

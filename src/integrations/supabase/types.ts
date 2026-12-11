@@ -44,6 +44,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      attribution_touches: {
+        Row: {
+          account_id: string | null;
+          channel: string | null;
+          client: string | null;
+          created_at: string;
+          directory: string | null;
+          id: string;
+          invitation_id: string | null;
+          key_id: string | null;
+          kind: string;
+          occurred_at: string;
+          referrer_host: string | null;
+          utm_campaign: string | null;
+          utm_medium: string | null;
+          utm_source: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          client?: string | null;
+          created_at?: string;
+          directory?: string | null;
+          id?: string;
+          invitation_id?: string | null;
+          key_id?: string | null;
+          kind: string;
+          occurred_at?: string;
+          referrer_host?: string | null;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          client?: string | null;
+          created_at?: string;
+          directory?: string | null;
+          id?: string;
+          invitation_id?: string | null;
+          key_id?: string | null;
+          kind?: string;
+          occurred_at?: string;
+          referrer_host?: string | null;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -139,6 +188,105 @@ export type Database = {
         };
         Relationships: [];
       };
+      founding_entries: {
+        Row: {
+          account_id: string | null;
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          input: string;
+          input_kind: string;
+          interface: string;
+          real_input: boolean;
+          result: Json | null;
+          run_id: string | null;
+          source: string;
+          stores: string;
+          submitted_at: string | null;
+          trusted: boolean;
+          use_case: string;
+        };
+        Insert: {
+          account_id?: string | null;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          input: string;
+          input_kind: string;
+          interface: string;
+          real_input: boolean;
+          result?: Json | null;
+          run_id?: string | null;
+          source?: string;
+          stores?: string;
+          submitted_at?: string | null;
+          trusted: boolean;
+          use_case?: string;
+        };
+        Update: {
+          account_id?: string | null;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          input?: string;
+          input_kind?: string;
+          interface?: string;
+          real_input?: boolean;
+          result?: Json | null;
+          run_id?: string | null;
+          source?: string;
+          stores?: string;
+          submitted_at?: string | null;
+          trusted?: boolean;
+          use_case?: string;
+        };
+        Relationships: [];
+      };
+      founding_page_views: {
+        Row: {
+          day: string;
+          ip_hash: string;
+        };
+        Insert: {
+          day: string;
+          ip_hash: string;
+        };
+        Update: {
+          day?: string;
+          ip_hash?: string;
+        };
+        Relationships: [];
+      };
+      founding_runs: {
+        Row: {
+          cost_usd: number;
+          created_at: string;
+          day: string;
+          domain: string | null;
+          id: string;
+          ip_hash: string;
+          status: string;
+        };
+        Insert: {
+          cost_usd?: number;
+          created_at?: string;
+          day?: string;
+          domain?: string | null;
+          id?: string;
+          ip_hash: string;
+          status?: string;
+        };
+        Update: {
+          cost_usd?: number;
+          created_at?: string;
+          day?: string;
+          domain?: string | null;
+          id?: string;
+          ip_hash?: string;
+          status?: string;
+        };
+        Relationships: [];
+      };
       golden_eval_runs: {
         Row: {
           adversarial_rejection: number | null;
@@ -186,6 +334,77 @@ export type Database = {
           split?: string | null;
         };
         Relationships: [];
+      };
+      growth_events: {
+        Row: {
+          account_id: string | null;
+          id: string;
+          occurred_at: string;
+          source: string;
+          type: string;
+        };
+        Insert: {
+          account_id?: string | null;
+          id?: string;
+          occurred_at?: string;
+          source?: string;
+          type: string;
+        };
+        Update: {
+          account_id?: string | null;
+          id?: string;
+          occurred_at?: string;
+          source?: string;
+          type?: string;
+        };
+        Relationships: [];
+      };
+      internal_accounts: {
+        Row: {
+          account_id: string;
+          added_at: string;
+          added_by: string | null;
+          class: string;
+        };
+        Insert: {
+          account_id: string;
+          added_at?: string;
+          added_by?: string | null;
+          class: string;
+        };
+        Update: {
+          account_id?: string;
+          added_at?: string;
+          added_by?: string | null;
+          class?: string;
+        };
+        Relationships: [];
+      };
+      internal_keys: {
+        Row: {
+          added_at: string;
+          class: string;
+          key_id: string;
+        };
+        Insert: {
+          added_at?: string;
+          class: string;
+          key_id: string;
+        };
+        Update: {
+          added_at?: string;
+          class?: string;
+          key_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "internal_keys_key_id_fkey";
+            columns: ["key_id"];
+            isOneToOne: true;
+            referencedRelation: "api_keys";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       invoices: {
         Row: {
@@ -695,6 +914,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      trial_grants: {
+        Row: {
+          account_id: string;
+          allowance: number;
+          cost_fuse_cents: number;
+          ended_at: string | null;
+          ends_at: string;
+          granted_by: string | null;
+          invitation_id: string | null;
+          starts_at: string;
+        };
+        Insert: {
+          account_id: string;
+          allowance: number;
+          cost_fuse_cents: number;
+          ended_at?: string | null;
+          ends_at: string;
+          granted_by?: string | null;
+          invitation_id?: string | null;
+          starts_at?: string;
+        };
+        Update: {
+          account_id?: string;
+          allowance?: number;
+          cost_fuse_cents?: number;
+          ended_at?: string | null;
+          ends_at?: string;
+          granted_by?: string | null;
+          invitation_id?: string | null;
+          starts_at?: string;
+        };
+        Relationships: [];
+      };
       usage_events: {
         Row: {
           api_key_id: string | null;
@@ -708,6 +960,7 @@ export type Database = {
           endpoint: string | null;
           envelope_hash: string | null;
           id: number;
+          method: string | null;
           latency_ms: number | null;
           meta: Json;
           product_returned: boolean | null;
@@ -728,6 +981,7 @@ export type Database = {
           endpoint?: string | null;
           envelope_hash?: string | null;
           id?: number;
+          method?: string | null;
           latency_ms?: number | null;
           meta?: Json;
           product_returned?: boolean | null;
@@ -748,6 +1002,7 @@ export type Database = {
           endpoint?: string | null;
           envelope_hash?: string | null;
           id?: number;
+          method?: string | null;
           latency_ms?: number | null;
           meta?: Json;
           product_returned?: boolean | null;
@@ -967,7 +1222,24 @@ export type Database = {
       };
     };
     Functions: {
+      account_acquisition_source: { Args: { _account_id: string }; Returns: string };
       check_kill_floor: { Args: never; Returns: undefined };
+      claim_founding_entry: { Args: { _account_id: string; _entry_id: string }; Returns: boolean };
+      claim_founding_run: {
+        Args: {
+          _cost_ceiling_usd: number;
+          _domain: string | null;
+          _ip_hash: string;
+          _per_day: number;
+          _per_domain: number;
+          _per_ip: number;
+        };
+        Returns: { allowed: boolean; reason: string; run_id: string | null }[];
+      };
+      complete_founding_run: {
+        Args: { _cost_usd: number; _run_id: string; _status: string };
+        Returns: undefined;
+      };
       compute_ops_daily: { Args: { _day?: string }; Returns: undefined };
       entitlement_check: {
         Args: { _user_id: string };
@@ -980,10 +1252,49 @@ export type Database = {
           used_billable: number;
         }[];
       };
+      growth_export_counts: {
+        Args: { _captured_at: string; _end: string; _start: string };
+        Returns: {
+          accounts: number;
+          events: number;
+          reads: number;
+          settlements: number;
+          settlements_since: string | null;
+        }[];
+      };
+      growth_export_settlements: {
+        Args: { _end: string; _start: string };
+        Returns: Json;
+      };
+      growth_export_rows: {
+        Args: { _captured_at: string; _end: string; _start: string };
+        Returns: Json;
+      };
+      grant_trial: {
+        Args: {
+          _account_id: string;
+          _allowance: number;
+          _cost_fuse_cents: number;
+          _days: number;
+          _granted_by: string | null;
+          _invitation_id: string | null;
+        };
+        Returns: { ends_at: string; starts_at: string }[];
+      };
+      end_trial: { Args: { _account_id: string }; Returns: boolean };
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"];
           _user_id: string;
+        };
+        Returns: boolean;
+      };
+      is_trusted_read: {
+        Args: {
+          _calibration_version: string;
+          _confidence: number;
+          _endpoint: string;
+          _product_returned: boolean;
         };
         Returns: boolean;
       };
@@ -1005,6 +1316,35 @@ export type Database = {
           week: string;
         }[];
       };
+      northstar_weekly_keys: {
+        Args: { _week_start?: string };
+        Returns: {
+          iso_week: string;
+          key_id: string;
+          trusted_reads: number;
+          week_start: string;
+        }[];
+      };
+      record_x402_settlement: {
+        Args: {
+          _amount_usd: number;
+          _failure_reason: string | null;
+          _network: string;
+          _payment_id: string;
+          _rate_as_of: string;
+          _status: string;
+          _tool: string | null;
+          _usd_rate: number;
+        };
+        Returns: undefined;
+      };
+      record_founding_view: { Args: { _ip_hash: string; _source: string }; Returns: boolean };
+      record_email_verified: {
+        Args: { _account_id: string };
+        Returns: { first: boolean; invitation_id: string | null; source: string }[];
+      };
+      record_key_client: { Args: { _client: string; _key_id: string }; Returns: boolean };
+      record_key_creation: { Args: { _key_id: string; _touch: Json }; Returns: undefined };
       rate_check: {
         Args: { _user_id: string };
         Returns: {
@@ -1012,6 +1352,16 @@ export type Database = {
           lim: number;
           reset_seconds: number;
           used: number;
+        }[];
+      };
+      read_interface: { Args: { _endpoint: string }; Returns: string };
+      trial_cost_per_call: {
+        Args: never;
+        Returns: {
+          avg_usd: number | null;
+          calls: number;
+          max_usd: number | null;
+          p95_usd: number | null;
         }[];
       };
       trust_rate_by_method: {

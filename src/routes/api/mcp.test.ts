@@ -15,13 +15,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   validateApiKey: vi.fn(),
+  recordKeyClient: vi.fn(),
   rateCheck: vi.fn(),
   entitlementCheck: vi.fn(),
   settle: vi.fn(),
+  rpc: vi.fn(async () => ({ data: null, error: null })),
   inserts: [] as Record<string, unknown>[],
 }));
 
-vi.mock("@/integrations/supabase/api-keys.server", () => ({ validateApiKey: h.validateApiKey }));
+vi.mock("@/integrations/supabase/api-keys.server", () => ({
+  validateApiKey: h.validateApiKey,
+  recordKeyClient: h.recordKeyClient,
+}));
 
 vi.mock("@/integrations/supabase/rate-limit.server", () => ({
   rateCheck: h.rateCheck,
@@ -47,6 +52,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       },
       update: () => ({ eq: () => Promise.resolve({ error: null }) }),
     }),
+    rpc: h.rpc,
   },
 }));
 
@@ -293,5 +299,179 @@ describe("MCP: keyed calls are metered", () => {
     h.entitlementCheck.mockResolvedValue({ allowed: false, reason: "quota_exceeded" });
     const res = await call(READ, AUTH);
     expect(res.status).toBe(402);
+  });
+});
+
+describe("initialize: the first client that uses a key (A2)", () => {
+  const init = (clientInfo: unknown) => ({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", clientInfo },
+  });
+
+  it("6. records clientInfo.name against the key that sent it", async () => {
+    h.validateApiKey.mockResolvedValue(PRINCIPAL);
+    const res = await call(init({ name: "Example Client", version: "1.0" }), AUTH);
+    expect(res.status).toBe(200);
+    expect(h.recordKeyClient).toHaveBeenCalledWith("key-1", "Example Client");
+  });
+
+  it("records nothing without a key, with a rejected key or with a malformed name", async () => {
+    await call(init({ name: "Example Client" }));
+    h.validateApiKey.mockResolvedValue(null);
+    await call(init({ name: "Example Client" }), AUTH);
+    h.validateApiKey.mockResolvedValue(PRINCIPAL);
+    await call(init({ name: "<script>" }), AUTH);
+    await call(init(undefined), AUTH);
+    expect(h.recordKeyClient).not.toHaveBeenCalled();
+  });
+
+  it("discovery never fails on it", async () => {
+    h.validateApiKey.mockRejectedValue(new Error("database down"));
+    const res = await call(init({ name: "Example Client" }), AUTH);
+    expect(res.status).toBe(200);
+    expect((await res.json()).result.serverInfo.name).toBe("legibility-mcp");
+  });
+});
+
+describe("A7: titles, output schemas, annotations and structured results", () => {
+  it("tools/list shows every title, annotation and output schema", async () => {
+    const body = await (await call({ id: 2, method: "tools/list" })).json();
+    for (const t of body.result.tools) {
+      expect(typeof t.title).toBe("string");
+      expect(t.annotations).toMatchObject({
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: true,
+      });
+      expect(t.outputSchema.required).toEqual(["product", "confidence"]);
+    }
+  });
+
+  it("initialize reports the server's title and registry version", async () => {
+    const body = await (await call({ id: 1, method: "initialize", params: {} })).json();
+    expect(body.result.serverInfo).toEqual({
+      name: "legibility-mcp",
+      title: "Legibility",
+      version: "0.4.0",
+    });
+  });
+
+  it("a keyed call returns structuredContent beside the text", async () => {
+    h.validateApiKey.mockResolvedValue(PRINCIPAL);
+    h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
+    h.entitlementCheck.mockResolvedValue({ allowed: true });
+    process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
+    process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token-for-tests";
+    stubWorker(ENVELOPE);
+    const body = await (
+      await call(
+        { id: 3, method: "tools/call", params: { name: "read_product", arguments: { gtin: "1" } } },
+        AUTH,
+      )
+    ).json();
+    expect(body.result.isError).toBe(false);
+    expect(body.result.structuredContent).toEqual(JSON.parse(ENVELOPE));
+    expect(body.result.content[0].text).toBe(ENVELOPE);
+  });
+
+  it("an upstream failure is an error result with no structuredContent", async () => {
+    h.validateApiKey.mockResolvedValue(PRINCIPAL);
+    h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
+    h.entitlementCheck.mockResolvedValue({ allowed: true });
+    process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
+    process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token-for-tests";
+    stubWorker(JSON.stringify({ error: "upstream_unavailable" }), 502);
+    const body = await (
+      await call(
+        { id: 4, method: "tools/call", params: { name: "read_product", arguments: { gtin: "1" } } },
+        AUTH,
+      )
+    ).json();
+    expect(body.result.isError).toBe(true);
+    expect(body.result.structuredContent).toBeUndefined();
+  });
+});
+
+describe("A5: every x402 attempt is one ledger row", () => {
+  const PAYMENT = Buffer.from(
+    JSON.stringify({
+      payload: { authorization: { nonce: `0x${"cd".repeat(32)}`, value: "10000" } },
+    }),
+  ).toString("base64");
+  const CALL = {
+    id: 9,
+    method: "tools/call",
+    params: { name: "read_product", arguments: { gtin: "1" } },
+  };
+
+  it("records a settled payment, then serves the call", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    h.settle.mockResolvedValue({ ok: true, settleHeader: "c2V0dGxlZA==" });
+    process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
+    process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token-for-tests";
+    stubWorker(ENVELOPE);
+    await call(CALL, { "x-payment": PAYMENT });
+    expect(h.rpc).toHaveBeenCalledWith(
+      "record_x402_settlement",
+      expect.objectContaining({
+        _status: "settled",
+        _network: "base-sepolia",
+        _tool: "read_product",
+      }),
+    );
+  });
+
+  it("records a failed payment as failed", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    h.settle.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+    const res = await call(CALL, { "x-payment": PAYMENT });
+    expect(res.status).toBe(402);
+    expect(h.rpc).toHaveBeenCalledWith(
+      "record_x402_settlement",
+      expect.objectContaining({ _status: "failed", _failure_reason: "insufficient_balance" }),
+    );
+  });
+});
+
+describe("A8: x402 stays outside the trial", () => {
+  it("8. an x402 call never gets the trial's 'nothing charged' message", async () => {
+    const CALL = {
+      id: 10,
+      method: "tools/call",
+      params: { name: "read_product", arguments: { gtin: "1" } },
+    };
+    h.validateApiKey.mockResolvedValue(null);
+    const quote = await (await call(CALL)).text();
+    h.settle.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+    const failed = await (await call(CALL, { "x-payment": "e30=" })).text();
+    for (const body of [quote, failed]) {
+      expect(body).not.toMatch(/nothing (was )?charged/i);
+      expect(body).not.toContain("trial");
+    }
+    expect(h.entitlementCheck).not.toHaveBeenCalled();
+  });
+
+  it("a keyed call whose trial is used up gets the trial words over MCP", async () => {
+    h.validateApiKey.mockResolvedValue(PRINCIPAL);
+    h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
+    h.entitlementCheck.mockResolvedValue({
+      allowed: false,
+      reason: "trial_used_up",
+      included_calls: 5000,
+    });
+    const body = await (
+      await call(
+        {
+          id: 11,
+          method: "tools/call",
+          params: { name: "read_product", arguments: { gtin: "1" } },
+        },
+        AUTH,
+      )
+    ).json();
+    expect(body.error.message).toContain("trial is used up");
+    expect(body.error.message).toContain("Nothing was charged");
   });
 });

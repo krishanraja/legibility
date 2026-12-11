@@ -19,6 +19,36 @@ Live host today is `https://legibility.io`, set as `APP_ORIGIN` in `src/config/p
 which is the one place it is defined. Do not reference `onplinth.io`,
 `plinth-tan.vercel.app` or `plinth.sh`: they are dead.
 
+## MCP: what the server says about itself (A6, A7)
+
+One source, `src/lib/api/mcp-tools.ts`, feeds `tools/list`, the discovery document and the
+registry entry, so a directory reviewer sees the same words everywhere.
+
+- Each tool has a plain `title`, an `outputSchema` (the envelope below; only what the app can
+  vouch for is constrained, further fields are allowed) and annotations: `readOnlyHint: true`,
+  `destructiveHint: false`, `openWorldHint: true`. No `idempotentHint`: each call is metered.
+- A `tools/call` that returns a conforming envelope carries it as `structuredContent` beside
+  the same JSON as text. An upstream failure, or a body that does not match the schema, is a
+  result with `isError: true` and no `structuredContent`.
+- Descriptions state the real scope (JSON-LD, Shopify, GTIN, verified OpenGraph), the 0.7 gate,
+  the honest `product: null`, and x402 on testnet. `overclaims()` is the lint ("any website",
+  "all stores", "guaranteed", "mainnet" and the like); the unit tests and `scripts/check-geo.ts`
+  both run it.
+- `serverInfo` is `{ name: "legibility-mcp", title: "Legibility", version: "0.4.0" }`.
+- `/.well-known/mcp.json` is served from code, no longer a static file. Its contact is a role
+  address on the legibility.io domain from `MCP_CONTACT_EMAIL`; anything else, or nothing, is
+  left out.
+- `server.json` (repository root) is the MCP Registry entry: name `io.legibility/mcp`, version
+  `0.4.0`, one `streamable-http` remote at `https://legibility.io/api/mcp`, valid against the
+  registry's `2025-12-11` schema (vendored in `src/test/vendor/mcp-registry/`). Publishing is
+  Krish's action: the registry verifies the domain over HTTP at `/.well-known/mcp-registry-auth`,
+  which serves the public half of his publishing key from `MCP_REGISTRY_AUTH_PUBLIC_KEY` (404
+  until set), so no DNS change is needed. Bump `SERVER_INFO.version` and `server.json` together.
+  The steps are in `docs-internal/ops.md`, "Publish to the MCP Registry".
+- `/docs/mcp` (`src/components/docs/McpDocs.tsx`), the documentation link the manifest gives
+  reviewers, renders the same `TOOLS` list with titles, the key auth and a link to the manifest,
+  and says x402 settles on testnet only.
+
 ## Tools
 
 | Tool               | Status | Sync/async | Body                                                                                                     |
@@ -76,9 +106,17 @@ when Exa is out of credits the call returns a null envelope, not an error.)
   is never charged and never consumes quota (see Billing). The extractor never throws: an upstream
   failure returns a null envelope, not a 500.
 
-`compare_products` returns `{ input, items[], price_delta, cost_usd, cached }`. Each `items[]` entry
-is `{ url, title, brand, price, availability, confidence, method }`; `price_delta` is
-`{ min, max, spread, currency }` computed over the low ends, or `null` when no priced item resolved.
+`compare_products` returns `{ input, items[], price_delta, price_delta_reason, cost_usd, cached }`.
+Each `items[]` entry is `{ url, title, brand, price, availability, confidence, method }`;
+`price_delta` is `{ min, max, spread, currency }` computed over the low ends when every priced item
+carries the same currency (matched ignoring case and surrounding spaces; `currency` is copied
+unchanged from the first priced item, and is `null` when no priced item states one). It is `null`
+when no priced item resolved (`price_delta_reason: "no_priced_item"`), or when the priced items are
+in more than one currency or only some of them state one (`"mixed_currencies"`); each item keeps its
+own price and currency. Before November 2026 a mixed-currency comparison returned a delta stamped
+with the first item's currency; a client that read `price_delta` without a null check on that path
+must add one. Nothing is converted: an exchange rate would be a second source with its own date.
+`price_delta_reason` is `null` whenever a delta is returned.
 `brief_product` returns `{ input, product, confidence, method, brief, cost_usd, cached }` where
 `brief` is a short string composed deterministically from the typed fields (no LLM, no invention).
 
@@ -123,7 +161,9 @@ Two independent paths. A `tools/call` (or any billed REST tool) needs one of the
   base64 `X-PAYMENT` header. Legibility verifies and settles via the facilitator
   (`X402_FACILITATOR`, default `https://x402.org/facilitator`), then returns `200` with an
   `X-PAYMENT-RESPONSE` header carrying the settlement.
-- x402 calls are paid on-chain, so they skip account metering and rate limiting.
+- x402 calls are paid on-chain, so they skip account metering and rate limiting. Every attempt,
+  settled or failed, writes one `x402_settlements` row (no wallet address, payload or header; see
+  `docs-internal/data-model.md`, "x402 payments").
 - **Network is Base Sepolia (testnet). There is no live settlement yet:** the on-chain path is
   wired and testable but not carrying real money, pending a funded recipient. We do not custody
   funds; payment goes straight to `X402_RECIPIENT`.
@@ -154,6 +194,11 @@ The billing unit is the **trusted read**, not the call.
   fuse returns `402 { error: "cost_fuse", ... }`. Enforcing before the fetch means a free account
   cannot run unbounded real-cost extractions. The check fails safe: on an RPC error a free caller is
   blocked, a paid caller is allowed.
+- **The 30-day trial (A8).** Precedence in `entitlement_check`: a paid subscription wins; else a
+  live trial grant serves reads while under its allowance and its own cost fuse (`plan_id`
+  `trial`); else the Free plan decides as before. Only when the grant is used up and Free refuses
+  too is the answer `402 { error: "trial_used_up", ... }`, whose message says nothing was charged.
+  A trial is never worse than Free, and it never touches Stripe.
 
 Plans (trusted reads per calendar month, UTC):
 
@@ -176,6 +221,7 @@ JSON error bodies with a stable shape: `{ error, message }`. Codes in use:
 | 400  | `invalid_json`                   | body is not valid JSON                                       |
 | 401  | `unauthorized`                   | missing or invalid `lgk_` key                                |
 | 402  | `quota_exceeded` / `cost_fuse`   | free account over its monthly quota or the free cost fuse    |
+| 402  | `trial_used_up`                  | a trial and this month's Free reads are both used up         |
 | 402  | (x402 `PaymentRequirements`)     | MCP `tools/call` with no key and no settled payment          |
 | 405  | `method_not_allowed`             | wrong HTTP method on a POST-only route (with `Allow` header) |
 | 422  | `invalid_request`                | wrong arity or a malformed argument                          |
@@ -222,4 +268,4 @@ ships.
 
 ---
 
-Last reviewed: 2026-07-06.
+Last reviewed: 2026-10-27.

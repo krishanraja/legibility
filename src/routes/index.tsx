@@ -4,7 +4,9 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { capture, identify } from "@/lib/analytics";
+import { capture, identify, trackGrowth } from "@/lib/analytics";
+import { channelLabel } from "@/lib/api/attribution";
+import { currentTouch } from "@/lib/attribution-client";
 import { API_BASE, DEMO_GTIN } from "@/config/product";
 import { REASON_COPY, type FailureReason } from "@/lib/api/readability";
 import calibration from "@/data/calibration.json";
@@ -286,6 +288,9 @@ function CaptureEmail({ result, onSignIn }: { result: CheckResult; onSignIn: () 
       }
       identify(email, { last_checked_host: result.host });
       capture("capture_succeeded", { host: result.host, emailed: Boolean(body.emailed) });
+      // A2: a submitted lead form. Invitation id and channel label only.
+      const touch = currentTouch();
+      trackGrowth("generate_lead", touch?.invitation_id, channelLabel(touch));
       setDone(true);
     } catch {
       setError("That did not work. Try again.");
@@ -511,12 +516,21 @@ function Index() {
               The same engine is a REST API and an MCP server, priced per call. It is the instrument
               behind the index, not the headline.
             </p>
-            <a
-              href="/docs"
-              className="shrink-0 font-mono text-sm text-signal underline underline-offset-4"
-            >
-              Read the docs →
-            </a>
+            <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+              <a
+                href="/docs"
+                className="font-mono text-sm text-signal underline underline-offset-4"
+              >
+                Read the docs →
+              </a>
+              {/* A3: builders try it on their own product before anything else is asked. */}
+              <Link
+                to="/founding-200"
+                className="font-mono text-sm text-signal underline underline-offset-4"
+              >
+                Building an agent? Test it on your own product →
+              </Link>
+            </div>
           </div>
           <div className="mx-auto max-w-[1280px] px-6 pb-14">
             <pre className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground">

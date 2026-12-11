@@ -7,3 +7,22 @@ package-lock.json
 bun.lock
 routeTree.gen.ts
 coverage
+# Written by the ai-harness repository administration publisher, which pins
+# their exact bytes (managed-region hashes and the closeout hook's sha256).
+# Reformatting them would fail the harness's own checks.
+AGENTS.md
+docs/HARNESS_CONTEXT.md
+.claude/hooks/harness-closeout.mjs
+
+# The growth engine's validator, vendored byte for byte at a pinned commit; its sha256 is
+# checked against that commit's contracts/manifest.json, so it must never be reformatted.
+src/test/vendor/
+
+# The auth email templates are applied byte for byte to the hosted Supabase project, so the
+# repository copy must stay exactly what is sent.
+supabase/templates/
+
+# The fleet's branch sweep, copied byte for byte from krishanraja/ai-harness; every repository
+# must carry the identical file, so it must never be reformatted here.
+.github/workflows/branch-sweep.yml
+.github/scripts/branch_sweep.py

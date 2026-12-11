@@ -64,8 +64,9 @@ flatten it. If a new tint is needed, upload a new asset.
 The wordmark's left glyphs are near-black. It is legible on the cream
 `--background` the site actually ships. The `.dark` token block in
 `src/styles.css` is defined but never applied (nothing adds the class), so this
-is not a live problem; it would become one if dark mode is ever switched on. A 1200x630 OG social card is not wired yet (roadmap):
-`head()` sets og:title and og:description but no og:image.
+is not a live problem; it would become one if dark mode is ever switched on. Every route's `head()` uses `pageMeta()` (`src/lib/seo.ts`), which sets og:image to
+`public/og.png` (1200x630) unless the route passes its own; the answer hub uses
+`public/og-answers.png`.
 
 ## Shipped surfaces
 
@@ -92,8 +93,11 @@ mobile.
 
 ### Dashboard
 
-`/dashboard` (`dashboard.tsx`) is a left-nav shell over six tabs: Overview,
-API keys, Usage, Billing, Webhooks, Metrics. The active tab is marked with
+`/dashboard` (`dashboard.tsx`) is a left-nav shell over seven tabs: Overview,
+API keys, Usage, Billing, Webhooks, Metrics and Waitlist. Metrics and Waitlist
+are admin surfaces: everyone else sees an "admins only" message rather than a
+hidden tab. Waitlist holds two views, the waitlist itself and Trials (A8),
+where an admin grants or ends a 30-day trial. The active tab is marked with
 `bg-surface text-signal`. Every copy-pasteable curl in the dashboard and
 docs comes from `demoCurl()` in `src/config/product.ts` and must succeed
 verbatim once a real key is substituted. Never point a sample at a domain
@@ -102,11 +106,34 @@ that does not resolve.
 ### Metrics (admin only)
 
 `/dashboard/metrics` is the North Star surface, gated to Legibility admins. It
-shows trusted-reads-per-account, the moat metric (golden precision at gate,
+leads with the North Star number for this ISO week (external keys with a trusted
+read, from `northstar_weekly_keys`, or "not measured" when the read fails), then
+trusted-reads-per-account, the moat metric (golden precision at gate,
 with its Wilson lower bound and calibration version), gate-pass rate by
-method (labelled clearly as gate-pass, NOT correctness), and the kill
+method (labelled clearly as gate-pass, NOT correctness), the internal list
+(the accounts and keys left out of the number, kept by an admin), and the kill
 dashboard. It reads near zero until real accounts make repeat trusted calls,
 and the page says so. Keep that honesty: do not dress a zero up as traction.
+
+### The Founding 200 page
+
+`/founding-200` (`src/routes/founding-200.tsx`, views in
+`src/components/founding/FoundingViews.tsx`) is run-first: one product URL or
+barcode, the result inline with no account, and only then an email for a
+sign-in link; after it, the key once, the report, and a curl and an MCP config
+with the builder's own input. The words live in `src/lib/api/founding.ts`
+(`COPY`, `REFUSALS`); the offer follows `FOUNDING_AUTO_TRIAL` (`offerText`).
+`FORBIDDEN_COPY` keeps every state free of a booking link, an em dash, a
+mainnet claim, "unlimited", a waived charge or a dollar price, and the tests
+render every state against it. A call is offered only to an entrant whose
+product was read with confidence, by email to the role address. Without the
+Turnstile keys the page says the test is paused.
+
+### The MCP docs page
+
+`/docs/mcp` (`src/components/docs/McpDocs.tsx`) renders the tool list the
+server serves (`TOOLS`), the key auth and a link to `/.well-known/mcp.json`.
+It says x402 is on testnet and claims no mainnet date.
 
 ## Voice
 
@@ -134,4 +161,4 @@ and the page says so. Keep that honesty: do not dress a zero up as traction.
 
 ---
 
-Last reviewed: 2026-07-06.
+Last reviewed: 2026-10-27.

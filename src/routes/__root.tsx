@@ -16,6 +16,7 @@ import { pageMeta } from "@/lib/seo";
 import appCss from "../styles.css?url";
 import { reportError } from "../lib/error-reporting";
 import { GA_INLINE, GA_SCRIPT_SRC } from "@/lib/google-tag";
+import { recordLanding } from "@/lib/attribution-client";
 import { AuthProvider } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -98,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "author", content: "Legibility" },
       // Browser chrome colour, matched to the page background (cream). One tag only: TanStack
       // keeps a single meta per name, so a light/dark pair would silently lose one half.
-      { name: "theme-color", content: "#F4EFE6" },
+      { name: "theme-color", content: "#F4EDE5" },
     ],
     // JSON-LD structured data: what Google rich results AND AI answer engines consume.
     // Fitting for a product-data company to ship clean structured data about itself.
@@ -273,6 +274,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // A2: keep the touch a page load carries (utm tags or an MCP directory), once per load.
+  useEffect(() => recordLanding(), []);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -21,3 +21,8 @@ src/test/vendor/
 # The auth email templates are applied byte for byte to the hosted Supabase project, so the
 # repository copy must stay exactly what is sent.
 supabase/templates/
+
+# The fleet's branch sweep, copied byte for byte from krishanraja/ai-harness; every repository
+# must carry the identical file, so it must never be reformatted here.
+.github/workflows/branch-sweep.yml
+.github/scripts/branch_sweep.py

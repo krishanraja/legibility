@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-11
-head: 68a034a
+as_of: 2026-12-12
+head: aab068d
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-11)
+## Where it is right now (as of 2026-12-12)
 
 <!-- north-star-state {"week_of": "2026-10-26", "week_target": 1, "current": 0, "current_as_of": "2026-10-27", "current_source": "northstar_weekly_keys() on the production database, internal accounts excluded (migration 20261027120000 applied 2026-10-27)", "urgency": 4, "urgency_reason": "0 against 1 this week, under 40%"} --> **North Star number: U4, far behind.** Production agents making trusted reads this week: 0 against 1 this week (measured 27 Oct with `northstar_weekly_keys`, internal accounts excluded), on the way to 1,000 by 29 March 2027. A bold swing every day; work that does not move the number waits.
 
@@ -42,7 +42,6 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
-- A page-reading key (Firecrawl) and a web-search key (Parallel) were added on 2026-11-20 to the edge function secrets of the Supabase project this repository runs on; checked by name only, no value read, nothing uses them and no spend has happened. They are readable only from that project's edge functions, not from GitHub Actions, Vercel or Python unless mirrored (a secret write that needs Krish's approval). (2026-11-20)
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`).
 - The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); its last recorded run, on 19 Oct, succeeded (GitHub Actions readback, 22 Oct).
 - The answer hub at `/answers` (`docs/ANSWER-HUB.md`), and the public errors and rate-limits pages, which render from `src/content/api-reference.ts` and are checked by tests against the code (`346c1c3`).
@@ -60,13 +59,13 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
-- 2026-11-20 Nothing in this repository; the extraction lives in the separate worker, so any page-reading fallback belongs there, compared against the worker's own extractor on a sample first, keeping the 100 percent coverage rule for anything added under src/lib/api.
+- **2026-12-11: the fleet's weekly branch sweep was added** (`aab068d`, #96): a scheduled workflow (`.github/workflows/branch-sweep.yml`) that deletes branches whose work is already on main and lists the rest, per the canon's branch-hygiene ruling. The same day the canon block in `AGENTS.md` was synced to v2026.12.10.9 (`57b4b5f`, #95). No product code changed.
 - **2026-11-20: Firecrawl (page reading) and Parallel (web search) keys exist for this project, unused.** They were added to the edge function secrets of the Supabase project this repository runs on; checked by name only, no value read, no spend yet. They are readable from that project's edge functions only, not from GitHub Actions, Vercel or Python unless mirrored (a secret write that needs Krish's approval). The extraction lives in the separate worker, so any page-reading fallback belongs there: compare it against the worker's own extractor on a sample first, and keep the 100 percent coverage rule for anything added under `src/lib/api` (`5cf64af`; closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md`).
 - **2026-11-15: Fincept Terminal evaluated, none of it integrated, one real defect fixed.** Fincept (AGPL-3.0-or-later, C++/Qt desktop with Python connectors) was assessed for Legibility and none of it was integrated: it is market and macro data, outside product data for agents, and copying its code into this network service would put the app under AGPL. The evaluation found one real defect in compare_products, fixed and live: price_delta no longer computes a spread across currencies (USD 110 against GBP 66 used to return a spread of 44 "USD"); it returns null with price_delta_reason "mixed_currencies", and same-currency output is unchanged (`f47e333`, PR 67; production deploy READY by Vercel API readback, 15 Nov). Cross-currency conversion is deliberately not built; if Krish wants it, it reads ECB reference rates directly, never Fincept code.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-11-20): none until the worker's weak pages are listed.
+- Next: nothing queued here; any page-reading work waits for the worker's weak pages to be listed.
 - Create the MCP Registry publishing key, publish `server.json`, and submit the directory listings (the 5 November date has passed; whether it was met is unverified) (`docs-internal/ops.md`, "Publish to the MCP Registry").
 - Give the growth export a dedicated token, so rotating the engine's Control Center bearer cannot break it (`docs-internal/ops.md`, "Growth export token").
 - Mark `generate_lead`, `sign_up` and `test_run` as key events in Google Analytics admin.

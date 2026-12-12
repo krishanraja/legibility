@@ -4,6 +4,12 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-12
+
+- reconciled at `aab068d`: three commits since `68a034a` (canon sync, closeout fold, branch sweep) touched no product code; NOW.md re-stamped with a bullet for the sweep. Audit fixes: "Where it is right now" cut to 8 bullets, an open-ended "Next" line rewritten without a stale date.
+- rolled from NOW.md: the 2026-11-20 fragment bullet "Nothing in this repository; the extraction lives in the separate worker..." and the duplicate Firecrawl/Parallel bullet under "Where it is right now"; both are covered by the 2026-11-20 entry in "What changed recently".
+- the North Star check (2026-11-20) is left for the next session to re-date; the steward does not write `holds`.
+
 ## 2026-12-06
 
 - stamped at `ec09b87`: no non-steward commits since; NOW.md as_of re-stamped. The closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md` is still malformed for the fold (its content is already in NOW.md), so it stays for a person; the North Star check dated 2026-11-15 is left for the next session to re-date.

@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-13
+
+- reconciled at `d2acb94`: one commit since `aab068d` synced the canon block in AGENTS.md only; no documentation consequence, so NOW.md was re-stamped (head and as_of). The North Star check line (2026-11-20) stays as written: only a session that re-read the North Star can re-date it.
+
 ## 2026-12-12
 
 - reconciled at `aab068d`: three commits since `68a034a` (canon sync, closeout fold, branch sweep) touched no product code; NOW.md re-stamped with a bullet for the sweep. Audit fixes: "Where it is right now" cut to 8 bullets, an open-ended "Next" line rewritten without a stale date.

@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-14
+as_of: 2026-12-15
 head: d2acb94
 lifecycle: beta
 production_url: https://legibility.io

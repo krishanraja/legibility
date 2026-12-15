@@ -44,7 +44,11 @@ export default {
     // Counts AI crawler visits (host, path, bot slug only). Fire-and-forget: it never changes,
     // delays or blocks the response, swallows every error, and does nothing without
     // AEO_CRAWLER_TOKEN. See src/lib/crawler-visits.ts.
-    reportCrawlerVisit(request, { env: process.env, waitUntil: findWaitUntil(request, ctx) });
+    try {
+      reportCrawlerVisit(request, { env: process.env, waitUntil: findWaitUntil(request, ctx) });
+    } catch {
+      /* counting must never affect the page, findWaitUntil included */
+    }
     try {
       // Markdown copies of the answer and /why pages (/answers/<slug>.md and friends). Handled
       // here rather than as routes because /answers/$slug would otherwise claim "<slug>.md".

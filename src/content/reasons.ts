@@ -1,4 +1,11 @@
-import { FAILURE_REASONS, type FailureReason } from "@/lib/api/readability";
+import {
+  FAILURE_REASONS,
+  REASON_COPY,
+  REASON_FIX,
+  type FailureReason,
+} from "@/lib/api/readability";
+import { APP_ORIGIN } from "@/config/product";
+import { WHY_HUB } from "@/content/hubs";
 
 /**
  * Page-length content for each failure reason.
@@ -187,4 +194,59 @@ export const REASON_PAGE_ORDER: FailureReason[] = [
 // placed here fails immediately rather than quietly vanishing from the hub page.
 if (REASON_PAGE_ORDER.length !== FAILURE_REASONS.length) {
   throw new Error("REASON_PAGE_ORDER must list every FailureReason exactly once.");
+}
+
+/** The section headings a reason page renders, held once for the page and its Markdown copy. */
+export const REASON_SECTIONS = {
+  what: "What is actually happening",
+  cost: "What it costs",
+  fix: "The fix",
+  who: "Who does it.",
+};
+
+/* ------------------------------------------------------------------ markdown copies */
+
+/**
+ * The Markdown copy of each reason page, served at /why/<reason>.md, and of the hub, at
+ * /why.md. Built from the same strings the pages render, in the order they render them, and
+ * checked against the rendered pages by src/lib/markdown-mirror.test.tsx.
+ */
+export const WHY_MIRROR_PATH = "/why.md";
+
+export const reasonUrl = (reason: FailureReason) => `${APP_ORIGIN}/why/${reason}`;
+export const reasonMirrorUrl = (reason: FailureReason) => `${reasonUrl(reason)}.md`;
+
+export function reasonMarkdown(reason: FailureReason): string {
+  const page = REASON_PAGES[reason];
+  return [
+    `# ${page.title}`,
+    "",
+    page.summary,
+    "",
+    REASON_COPY[reason],
+    "",
+    `## ${REASON_SECTIONS.what}`,
+    "",
+    page.what.join("\n\n"),
+    "",
+    `## ${REASON_SECTIONS.cost}`,
+    "",
+    page.cost.join("\n\n"),
+    "",
+    `## ${REASON_SECTIONS.fix}`,
+    "",
+    REASON_FIX[reason],
+    "",
+    `${REASON_SECTIONS.who} ${page.effort}`,
+    "",
+  ].join("\n");
+}
+
+export function whyIndexMarkdown(): string {
+  const out = [`# ${WHY_HUB.heading}`, "", WHY_HUB.intro, "", WHY_HUB.closedSet];
+  for (const r of REASON_PAGE_ORDER) {
+    out.push("", `## [${REASON_PAGES[r].title}](${reasonMirrorUrl(r)})`, "", REASON_COPY[r]);
+  }
+  out.push("", WHY_HUB.outro, "");
+  return out.join("\n");
 }

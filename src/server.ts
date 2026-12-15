@@ -2,6 +2,8 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { findWaitUntil, reportCrawlerVisit } from "./lib/crawler-visits";
+import { markdownMirrorResponse } from "./lib/markdown-mirror";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -39,7 +41,15 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Counts AI crawler visits (host, path, bot slug only). Fire-and-forget: it never changes,
+    // delays or blocks the response, swallows every error, and does nothing without
+    // AEO_CRAWLER_TOKEN. See src/lib/crawler-visits.ts.
+    reportCrawlerVisit(request, { env: process.env, waitUntil: findWaitUntil(request, ctx) });
     try {
+      // Markdown copies of the answer and /why pages (/answers/<slug>.md and friends). Handled
+      // here rather than as routes because /answers/$slug would otherwise claim "<slug>.md".
+      const mirror = markdownMirrorResponse(request);
+      if (mirror) return mirror;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

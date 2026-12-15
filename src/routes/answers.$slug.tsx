@@ -3,7 +3,13 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Blocks, Inline } from "@/components/answers/Prose";
 import { ANSWERS_BY_SLUG } from "@/content/answers";
-import { ANSWERS_FEED_PATH, ANSWERS_PATH, answerUrl, inlineToText } from "@/lib/answers";
+import {
+  ANSWERS_FEED_PATH,
+  ANSWERS_PATH,
+  answerMirrorUrl,
+  answerUrl,
+  inlineToText,
+} from "@/lib/answers";
 import { ANSWERS_OG_IMAGE, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { APP_ORIGIN } from "@/config/product";
 
@@ -49,6 +55,7 @@ export const Route = createFileRoute("/answers/$slug")({
           title: "Legibility answers",
           href: `${APP_ORIGIN}${ANSWERS_FEED_PATH}`,
         },
+        { rel: "alternate", type: "text/markdown", href: answerMirrorUrl(a.slug) },
       ],
       scripts: [
         {

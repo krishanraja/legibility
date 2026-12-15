@@ -5,6 +5,8 @@ import { REASON_COPY } from "@/lib/api/readability";
 import { REASON_PAGES, REASON_PAGE_ORDER } from "@/content/reasons";
 import { APP_ORIGIN } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
+import { WHY_HUB } from "@/content/hubs";
+import { WHY_MIRROR_PATH } from "@/content/reasons";
 
 /**
  * The hub for the eight findings.
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/why/")({
       description: SUMMARY,
       path: "/why",
     }),
+    links: [{ rel: "alternate", type: "text/markdown", href: `${APP_ORIGIN}${WHY_MIRROR_PATH}` }],
     scripts: [
       {
         type: "application/ld+json",
@@ -79,21 +82,13 @@ function WhyIndex() {
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-[820px] px-6 py-20">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              The closed set
+              {WHY_HUB.eyebrow}
             </p>
             <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
-              Unreadable is not one problem.
+              {WHY_HUB.heading}
             </h1>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-              When a machine cannot read a page, the reason matters more than the verdict. A site
-              that refuses crawlers made a decision. A site that renders only in JavaScript did not.
-              A site with clean HTML and no markup is one afternoon away from being fixed. Those are
-              different problems with different costs, so they are recorded separately.
-            </p>
-            <p className="mt-4 text-lg leading-relaxed text-foreground">
-              This is the whole list. There is no ninth reason and no free-text judgement of your
-              site anywhere in this product.
-            </p>
+            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{WHY_HUB.intro}</p>
+            <p className="mt-4 text-lg leading-relaxed text-foreground">{WHY_HUB.closedSet}</p>
           </div>
         </section>
 
@@ -122,10 +117,7 @@ function WhyIndex() {
 
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-[820px] px-6 py-16">
-            <p className="text-muted-foreground">
-              To find out which of these applies to your own site, the check on the front page reads
-              one page and returns one of exactly these eight answers.
-            </p>
+            <p className="text-muted-foreground">{WHY_HUB.outro}</p>
             <a
               href="/#check"
               className="mt-5 inline-block rounded-sm bg-signal px-4 py-2 font-mono text-xs text-background hover:opacity-90"

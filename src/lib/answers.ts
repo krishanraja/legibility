@@ -433,3 +433,38 @@ export function buildRss(answers: Answer[]): string {
     .join("\n")
     .concat("\n");
 }
+
+/* ------------------------------------------------------------------ markdown copies */
+
+/**
+ * The Markdown copy of each answer, served at /answers/<slug>.md, and of the index, at
+ * /answers.md. Not a rewrite: the post's own source file with its frontmatter title as the
+ * heading and the body verbatim, so it carries the same words in the same order as the page.
+ * src/lib/markdown-mirror.test.tsx renders the pages and checks that this holds.
+ */
+export const ANSWERS_MIRROR_PATH = "/answers.md";
+
+export const answerMirrorUrl = (slug: string) => `${answerUrl(slug)}.md`;
+
+export function answerMarkdown(title: string, raw: string): string {
+  const { body } = parseFrontmatter(raw);
+  return `# ${title}\n\n${body.trim()}\n`;
+}
+
+export function answersIndexMarkdown(
+  answers: Answer[],
+  hub: { heading: string; description: string },
+): string {
+  const out = [`# ${hub.heading}`, "", hub.description];
+  for (const a of answers) {
+    out.push(
+      "",
+      `## [${a.title}](${answerMirrorUrl(a.slug)})`,
+      "",
+      a.answer,
+      "",
+      `Updated ${a.updated} · ${a.tags.join(", ")}`,
+    );
+  }
+  return `${out.join("\n")}\n`;
+}

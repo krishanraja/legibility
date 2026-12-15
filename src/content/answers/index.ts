@@ -1,4 +1,4 @@
-import { parseAnswer, sortAnswers, type Answer } from "@/lib/answers";
+import { parseAnswer, slugFromFilename, sortAnswers, type Answer } from "@/lib/answers";
 
 /**
  * Every answer post, parsed once at module load.
@@ -13,6 +13,11 @@ const files = import.meta.glob("./*.md", {
   import: "default",
   eager: true,
 }) as Record<string, string>;
+
+/** Each post's source file, keyed by slug, for its Markdown copy at /answers/<slug>.md. */
+export const ANSWER_SOURCES: Record<string, string> = Object.fromEntries(
+  Object.entries(files).map(([file, raw]) => [slugFromFilename(file), raw]),
+);
 
 export const ANSWERS: Answer[] = sortAnswers(
   Object.entries(files).map(([file, raw]) => parseAnswer(file, raw)),

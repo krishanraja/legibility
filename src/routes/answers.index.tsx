@@ -3,9 +3,10 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Inline } from "@/components/answers/Prose";
 import { ANSWERS } from "@/content/answers";
-import { ANSWERS_FEED_PATH, ANSWERS_PATH, answerUrl } from "@/lib/answers";
+import { ANSWERS_FEED_PATH, ANSWERS_MIRROR_PATH, ANSWERS_PATH, answerUrl } from "@/lib/answers";
 import { ANSWERS_OG_IMAGE, absoluteUrl, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { APP_ORIGIN } from "@/config/product";
+import { ANSWERS_HUB } from "@/content/hubs";
 
 /**
  * The answer hub index: every post, newest first.
@@ -16,8 +17,7 @@ import { APP_ORIGIN } from "@/config/product";
  */
 
 const TITLE = "Answers · Legibility";
-const DESCRIPTION =
-  "Direct answers to the questions developers and agents ask about MCP servers, paying per call in USDC with x402, and reading typed product data with a calibrated confidence.";
+const DESCRIPTION = ANSWERS_HUB.description;
 
 export const Route = createFileRoute("/answers/")({
   head: () => ({
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/answers/")({
         title: "Legibility answers",
         href: `${APP_ORIGIN}${ANSWERS_FEED_PATH}`,
       },
+      { rel: "alternate", type: "text/markdown", href: `${APP_ORIGIN}${ANSWERS_MIRROR_PATH}` },
     ],
     scripts: [
       {
@@ -79,9 +80,11 @@ function AnswersIndex() {
       <main id="main-content">
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-[820px] px-6 py-16">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">Answers</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
+              {ANSWERS_HUB.eyebrow}
+            </p>
             <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
-              Straight answers for agent builders.
+              {ANSWERS_HUB.heading}
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{DESCRIPTION}</p>
             <p className="mt-4 font-mono text-xs text-muted-foreground">

@@ -66,13 +66,26 @@ Coverage today: Shopify stores (currency resolved through the storefront's own m
 
 ## Answers
 
-Direct answers to questions developers and agents ask, each with a short answer first. Index: https://legibility.io/answers. Feed: https://legibility.io/answers/feed.xml. Full text of every answer is in https://legibility.io/llms-full.txt.
+Direct answers to questions developers and agents ask, each with a short answer first. Index: https://legibility.io/answers. Feed: https://legibility.io/answers/feed.xml. Full text of every answer is in https://legibility.io/llms-full.txt. Each answer also has a Markdown copy with the same words as the page, at its URL plus .md; the index of copies is https://legibility.io/answers.md.
 
-- How can an AI agent pay per API call in USDC?: https://legibility.io/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc
-- How do I connect an AI agent to a remote MCP server over HTTP?: https://legibility.io/answers/how-do-i-connect-an-ai-agent-to-a-remote-mcp-server
-- How can an AI agent get typed product data from a URL or a barcode?: https://legibility.io/answers/how-can-an-ai-agent-get-typed-product-data-from-a-url-or-barcode
-- What does a calibrated confidence score mean when an agent reads product data?: https://legibility.io/answers/what-does-a-calibrated-confidence-score-mean-for-an-agent
-- Why can't an AI agent read a product page?: https://legibility.io/answers/why-cant-an-ai-agent-read-a-product-page
+- [How can an AI agent pay per API call in USDC?](https://legibility.io/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc): The x402 flow an agent uses to pay per call in USDC with no account: the 402 quote, the signed authorization, the X-PAYMENT header and settlement. Markdown: https://legibility.io/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc.md
+- [How do I connect an AI agent to a remote MCP server over HTTP?](https://legibility.io/answers/how-do-i-connect-an-ai-agent-to-a-remote-mcp-server): The three JSON-RPC calls an agent makes to a remote MCP server, shown against Legibility's live endpoint, with the errors and auth you will meet. Markdown: https://legibility.io/answers/how-do-i-connect-an-ai-agent-to-a-remote-mcp-server.md
+- [How can an AI agent get typed product data from a URL or a barcode?](https://legibility.io/answers/how-can-an-ai-agent-get-typed-product-data-from-a-url-or-barcode): One read_product call turns a product URL or a GTIN into a typed object with a price band, calibrated confidence and the cost of the call. Markdown: https://legibility.io/answers/how-can-an-ai-agent-get-typed-product-data-from-a-url-or-barcode.md
+- [What does a calibrated confidence score mean when an agent reads product data?](https://legibility.io/answers/what-does-a-calibrated-confidence-score-mean-for-an-agent): Why a calibrated confidence is a probability an agent can gate on, how Legibility measured its own, and where the number is looser. Markdown: https://legibility.io/answers/what-does-a-calibrated-confidence-score-mean-for-an-agent.md
+- [Why can't an AI agent read a product page?](https://legibility.io/answers/why-cant-an-ai-agent-read-a-product-page): The eight reasons a machine fails to read a page, from a refusal to a JavaScript-only render, and what a site owner or an agent can do about each. Markdown: https://legibility.io/answers/why-cant-an-ai-agent-read-a-product-page.md
+
+## Why pages
+
+One page per reason a machine cannot read a page, each with a Markdown copy carrying the same words. Index: https://legibility.io/why. Markdown index: https://legibility.io/why.md.
+
+- [The content is assembled by JavaScript](https://legibility.io/why/js_shell): The page arrived, but the facts on it are built in the browser after load. A crawler that does not run scripts sees an empty frame. Markdown: https://legibility.io/why/js_shell.md
+- [The page has no structured data](https://legibility.io/why/no_structured_data): The page reads fine as prose and carries nothing typed, so a machine has to infer what any of it means. Inference is where models invent things. Markdown: https://legibility.io/why/no_structured_data.md
+- [The site refused the request](https://legibility.io/why/blocked): The server answered a plain request with a refusal rather than a page. That is a decision the site made, and it is often the right one. Markdown: https://legibility.io/why/blocked.md
+- [The extraction did not clear the trust gate](https://legibility.io/why/low_confidence): Typed data was there and something was extracted, but not well enough to rely on, so nothing is returned rather than something uncertain. Markdown: https://legibility.io/why/low_confidence.md
+- [robots.txt asked us not to read the page](https://legibility.io/why/robots_disallowed): Your robots.txt disallows this crawler, so the page was never requested. That is recorded as a finding and never worked around. Markdown: https://legibility.io/why/robots_disallowed.md
+- [The page is not a product page](https://legibility.io/why/not_a_product): The page was read successfully. Nothing on it identifies it as a product, because it probably is not one. Markdown: https://legibility.io/why/not_a_product.md
+- [The page did not answer in time](https://legibility.io/why/timeout): Twelve seconds passed without a response. No verdict about the markup is possible, because no markup arrived. Markdown: https://legibility.io/why/timeout.md
+- [The result was inconclusive](https://legibility.io/why/error): Something went wrong that we cannot attribute to your site. We would rather say we do not know than publish a finding we cannot stand behind. Markdown: https://legibility.io/why/error.md
 
 ## Docs
 

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ANSWERS, ANSWERS_BY_SLUG } from "./index";
 import { answerFiles, loadAnswersFromDisk } from "@/lib/answers-fs";
-import { answerUrl, buildRss, inlineToText, validateAnswers } from "@/lib/answers";
+import { answerMirrorUrl, answerUrl, buildRss, inlineToText, validateAnswers } from "@/lib/answers";
 
 /**
  * The quality bar for the answer hub, enforced on every committed post.
@@ -50,7 +50,12 @@ describe("answer hub content", () => {
     const llms = read("public/llms.txt");
     expect(llms).toContain("https://legibility.io/answers/feed.xml");
     for (const a of ANSWERS) {
-      expect(llms, `${a.slug} missing from llms.txt`).toContain(`${a.title}: ${answerUrl(a.slug)}`);
+      expect(llms, `${a.slug} missing from llms.txt`).toContain(
+        `[${a.title}](${answerUrl(a.slug)}): `,
+      );
+      expect(llms, `${a.slug} Markdown copy missing from llms.txt`).toContain(
+        `Markdown: ${answerMirrorUrl(a.slug)}`,
+      );
     }
   });
 

@@ -20,7 +20,9 @@ server, or how to read typed product data, and be pointed at Legibility with a c
 - **Listed everywhere a machine looks:** `public/sitemap.xml` (generated at build, with each
   post's `updated` date as `lastmod`), `public/llms.txt` (the `## Answers` list),
   `public/llms-full.txt` (full text, generated), the RSS feed at `/answers/feed.xml`, and the
-  `/answers` index.
+  `/answers` index. Each post also has a Markdown copy at `/answers/<slug>.md` (title as the
+  heading, body verbatim, same words as the page, checked by `src/lib/markdown-mirror.test.tsx`),
+  linked from its page with `rel="alternate"` and kept out of the sitemap.
 - **Structured.** Each post carries `Article`, `FAQPage` and `BreadcrumbList` JSON-LD, a
   canonical URL, Open Graph article tags and the answers social card. The publisher and author
   are the Legibility organisation.
@@ -103,7 +105,9 @@ the disagreement is a bug to report rather than a fact to repeat.
    lists, inline code, bold and links. Nothing else is rendered, and raw HTML is shown as text.
 
 3. Add the question and URL to the `## Answers` list in `public/llms.txt`, in the form
-   `- <title>: https://legibility.io/answers/<slug>`.
+   `- [<title>](https://legibility.io/answers/<slug>): <description> Markdown: https://legibility.io/answers/<slug>.md`.
+   The Markdown copy at that `.md` URL is served automatically from the post's own file
+   (`src/lib/markdown-mirror.ts`); `bun scripts/check-geo.ts` fails if it is not listed.
 4. Remove the candidate from `docs/answers-backlog.md`.
 5. Regenerate the derived files: `bun scripts/build-llms-full.ts`, then `bun run build` (which
    rewrites `public/sitemap.xml`).

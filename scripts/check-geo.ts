@@ -16,7 +16,18 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadAnswersFromDisk } from "../src/lib/answers-fs";
-import { answerUrl, validateAnswers } from "../src/lib/answers";
+import {
+  ANSWERS_MIRROR_PATH,
+  answerMirrorUrl,
+  answerUrl,
+  validateAnswers,
+} from "../src/lib/answers";
+import {
+  REASON_PAGE_ORDER,
+  WHY_MIRROR_PATH,
+  reasonMirrorUrl,
+  reasonUrl,
+} from "../src/content/reasons";
 import { DEFAULT_OG_IMAGE, ANSWERS_OG_IMAGE } from "../src/lib/seo";
 import { mcpManifest, overclaims, TOOLS } from "../src/lib/api/mcp-tools";
 
@@ -288,6 +299,7 @@ function checkBannedPhrasing() {
     "public/llms.txt",
     "src/lib/api/readability.ts",
     "src/content/reasons.ts",
+    "src/content/hubs.ts",
     ...readdirSync(resolve(ROOT, "src/content/answers"))
       .filter((f) => f.endsWith(".md"))
       .map((f) => `src/content/answers/${f}`),
@@ -455,6 +467,38 @@ function checkAnswers() {
   }
 }
 
+/* --------------------------------------------------------------- markdown copies */
+
+/**
+ * Every answer and every failure-reason page has a Markdown copy (served by
+ * src/lib/markdown-mirror.ts and checked word for word against the rendered page in its test).
+ * A copy nobody can find is no use, so each must be listed in llms.txt next to its page, and
+ * none may be in the sitemap, which lists the HTML pages only.
+ */
+function checkMarkdownMirrors() {
+  const llms = read("public/llms.txt");
+  const sitemap = read("public/sitemap.xml");
+  const pairs: Array<[string, string, string]> = [
+    ...loadAnswersFromDisk(ROOT).map(
+      (a) => [a.slug, answerUrl(a.slug), answerMirrorUrl(a.slug)] as [string, string, string],
+    ),
+    ...REASON_PAGE_ORDER.map(
+      (r) => [r, reasonUrl(r), reasonMirrorUrl(r)] as [string, string, string],
+    ),
+  ];
+  for (const [name, html, md] of pairs) {
+    const line = llms.split("\n").find((l) => l.includes(`(${html})`));
+    if (!line) fail("mirrors", `${name}: llms.txt has no list entry for ${html}`);
+    else if (!line.includes(md))
+      fail("mirrors", `${name}: llms.txt does not list ${md} beside its page`);
+  }
+  for (const hub of [ANSWERS_MIRROR_PATH, WHY_MIRROR_PATH]) {
+    if (!llms.includes(`${ORIGIN}${hub}`))
+      fail("mirrors", `llms.txt does not list ${ORIGIN}${hub}`);
+  }
+  if (/\.md<\/loc>/.test(sitemap)) fail("mirrors", "sitemap.xml lists a Markdown copy");
+}
+
 /* ---------------------------------------------------------------------- runner */
 
 checkRobots();
@@ -466,6 +510,7 @@ checkIconsAndCards();
 checkRouteMeta();
 checkAgentDiscovery();
 checkAnswers();
+checkMarkdownMirrors();
 
 if (failures.length) {
   for (const f of failures) console.error(`::error::${f}`);
@@ -473,5 +518,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  "GEO check passed: robots groups and AI agents, sitemap, plan claims, brand strings, copy register, icons and cards, per-route social meta, agent discovery, answer hub.",
+  "GEO check passed: robots groups and AI agents, sitemap, plan claims, brand strings, copy register, icons and cards, per-route social meta, agent discovery, answer hub, Markdown copies.",
 );

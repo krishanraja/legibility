@@ -7,7 +7,12 @@ import {
   REASON_FIX,
   type FailureReason,
 } from "@/lib/api/readability";
-import { REASON_PAGES, REASON_PAGE_ORDER } from "@/content/reasons";
+import {
+  REASON_PAGES,
+  REASON_PAGE_ORDER,
+  REASON_SECTIONS,
+  reasonMirrorUrl,
+} from "@/content/reasons";
 import { APP_ORIGIN } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
 
@@ -47,6 +52,7 @@ export const Route = createFileRoute("/why/$reason")({
         path: `/why/${params.reason}`,
         type: "article",
       }),
+      links: [{ rel: "alternate", type: "text/markdown", href: reasonMirrorUrl(params.reason) }],
       scripts: [
         {
           type: "application/ld+json",
@@ -111,8 +117,8 @@ function ReasonPage() {
           </div>
         </section>
 
-        <Block n="01" heading="What is actually happening" paras={page.what} />
-        <Block n="02" heading="What it costs" paras={page.cost} surface />
+        <Block n="01" heading={REASON_SECTIONS.what} paras={page.what} />
+        <Block n="02" heading={REASON_SECTIONS.cost} paras={page.cost} surface />
 
         <section className="border-b border-hairline">
           <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
@@ -120,12 +126,12 @@ function ReasonPage() {
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
                 §03 · what would change it
               </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">The fix.</h2>
+              <h2 className="font-display mt-3 text-4xl text-balance">{REASON_SECTIONS.fix}.</h2>
             </div>
             <div className="space-y-6 text-muted-foreground">
               <p className="text-foreground">{REASON_FIX[reason]}</p>
               <p>
-                <span className="text-foreground">Who does it. </span>
+                <span className="text-foreground">{REASON_SECTIONS.who} </span>
                 {page.effort}
               </p>
               <div className="rounded-md border border-hairline bg-surface p-6">

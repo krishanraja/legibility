@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-15
-head: d2acb94
+as_of: 2026-12-16
+head: 9a7d74f
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-15)
+## Where it is right now (as of 2026-12-16)
 
 <!-- north-star-state {"week_of": "2026-10-26", "week_target": 1, "current": 0, "current_as_of": "2026-10-27", "current_source": "northstar_weekly_keys() on the production database, internal accounts excluded (migration 20261027120000 applied 2026-10-27)", "urgency": 4, "urgency_reason": "0 against 1 this week, under 40%"} --> **North Star number: U4, far behind.** Production agents making trusted reads this week: 0 against 1 this week (measured 27 Oct with `northstar_weekly_keys`, internal accounts excluded), on the way to 1,000 by 29 March 2027. A bold swing every day; work that does not move the number waits.
 
@@ -42,7 +42,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
-- Built on branch claude/gallant-heisenberg-dki52y, not yet deployed. Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
+- Merged to main on 15 Dec (#102, `bee16da`); the production deploy is unverified here. Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`).
 - The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); its last recorded run, on 19 Oct, succeeded (GitHub Actions readback, 22 Oct).
 - The answer hub at `/answers` (`docs/ANSWER-HUB.md`), and the public errors and rate-limits pages, which render from `src/content/api-reference.ts` and are checked by tests against the code (`346c1c3`).
@@ -67,7 +67,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-15): after merge, the coordinator sets AEO_CRAWLER_TOKEN on the Vercel project and confirms one crawler visit lands at the ingest.
+- Next (2026-12-16): the coordinator sets AEO_CRAWLER_TOKEN on the Vercel project and confirms one crawler visit lands at the ingest.
 - Create the MCP Registry publishing key, publish `server.json`, and submit the directory listings (the 5 November date has passed; whether it was met is unverified) (`docs-internal/ops.md`, "Publish to the MCP Registry").
 - Give the growth export a dedicated token, so rotating the engine's Control Center bearer cannot break it (`docs-internal/ops.md`, "Growth export token").
 - Mark `generate_lead`, `sign_up` and `test_run` as key events in Google Analytics admin.

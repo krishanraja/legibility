@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-16
+
+- reconciled at `9a7d74f`: #102 (`bee16da`) added Markdown copies of answer and /why pages and AI crawler visit counts; its session already wrote the NOW.md bullet and the ANSWER-HUB.md text, which match the diff. NOW.md head and as_of re-stamped; the "not yet deployed" line now says merged to main with the deploy unverified; `docs/ANSWER-HUB.md` Last verified bumped after checking it against the diff. The North Star check line is a session's and is left as written.
+
 ## 2026-12-14
 
 - re-stamped at `d2acb94`: no non-steward commit since; NOW.md as_of moved only. The audit finding on the North Star check (dated 2026-11-20) is left: the steward may not write `holds`, so a session that re-reads the North Star must re-date it.

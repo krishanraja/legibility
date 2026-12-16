@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-10-21
+Last verified: 2026-12-16
 
 The answer hub is a shelf of direct answers to questions developers and agents ask, at
 `https://legibility.io/answers`. It exists for the North Star: an agent, or the developer

@@ -2,7 +2,7 @@
 repo: krishanraja/legibility
 product: Legibility
 as_of: 2026-12-19
-head: d2acb94
+head: 3b90a40
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -43,21 +43,20 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 Live and recorded as verified:
 
 - The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. (2026-12-19)
-- Built on branch claude/gallant-heisenberg-dki52y, not yet deployed. Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
+- Merged to main in #102; deploy not verified here. Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`).
+- The answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages, checked by tests against the code (`346c1c3`).
 - The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); its last recorded run, on 19 Oct, succeeded (GitHub Actions readback, 22 Oct).
-- The answer hub at `/answers` (`docs/ANSWER-HUB.md`), and the public errors and rate-limits pages, which render from `src/content/api-reference.ts` and are checked by tests against the code (`346c1c3`).
 - Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 27 Oct (#52, GitHub Actions readback).
 
 Built but not live:
 
-- x402 settles on Base Sepolia only; the flow reaches the facilitator and returns `insufficient_balance`, so only a funded buyer wallet is missing (`docs/OUTSTANDING.md`).
-- Metered overage is measured but not reported to Stripe (`README.md`, "Billing"); the Bright Data unblocker is built and deliberately off (`README.md`, "Honest scope").
+- x402 settles on Base Sepolia only; the flow reaches the facilitator and returns `insufficient_balance`, so only a funded buyer wallet is missing (`docs/OUTSTANDING.md`). Metered overage is measured but not reported to Stripe, and the Bright Data unblocker is built and deliberately off (`README.md`, "Billing", "Honest scope").
 
 Broken, blocked or waiting:
 
 - **No checkout can complete.** The live Stripe account reports card payments inactive, which only Stripe onboarding can clear (`docs/OUTSTANDING.md`; `8a9e7ea`).
-- Fuzzy-name resolve needs Exa credits; exposed secrets still wait to be rotated (`docs/OUTSTANDING.md`, "Founder actions").
+- Also waiting: Exa credits for fuzzy-name resolve, and rotation of exposed secrets (`docs/OUTSTANDING.md`, "Founder actions").
 
 ## What changed recently
 
@@ -65,7 +64,6 @@ Broken, blocked or waiting:
 - 2026-12-15 Answer and /why pages now have Markdown copies with the same words, so assistants can read and cite them; this helps developers find the API but does not move this week's production-agent count directly.
 - **2026-12-11: the fleet's weekly branch sweep was added** (`aab068d`, #96): a scheduled workflow (`.github/workflows/branch-sweep.yml`) that deletes branches whose work is already on main and lists the rest, per the canon's branch-hygiene ruling. The same day the canon block in `AGENTS.md` was synced to v2026.12.10.9 (`57b4b5f`, #95). No product code changed.
 - **2026-11-20: Firecrawl (page reading) and Parallel (web search) keys exist for this project, unused.** They were added to the edge function secrets of the Supabase project this repository runs on; checked by name only, no value read, no spend yet. They are readable from that project's edge functions only, not from GitHub Actions, Vercel or Python unless mirrored (a secret write that needs Krish's approval). The extraction lives in the separate worker, so any page-reading fallback belongs there: compare it against the worker's own extractor on a sample first, and keep the 100 percent coverage rule for anything added under `src/lib/api` (`5cf64af`; closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md`).
-- **2026-11-15: Fincept Terminal evaluated, none of it integrated, one real defect fixed.** Fincept (AGPL-3.0-or-later, C++/Qt desktop with Python connectors) was assessed for Legibility and none of it was integrated: it is market and macro data, outside product data for agents, and copying its code into this network service would put the app under AGPL. The evaluation found one real defect in compare_products, fixed and live: price_delta no longer computes a spread across currencies (USD 110 against GBP 66 used to return a spread of 44 "USD"); it returns null with price_delta_reason "mixed_currencies", and same-currency output is unchanged (`f47e333`, PR 67; production deploy READY by Vercel API readback, 15 Nov). Cross-currency conversion is deliberately not built; if Krish wants it, it reads ECB reference rates directly, never Fincept code.
 
 ## What is next and what is waiting on Krish
 

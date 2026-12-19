@@ -56,3 +56,9 @@ jobs:
             exit 0
           fi
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file brief-body.md
+
+      # The brief alone goes green forever. From 2026-11-16 to 2026-12-15 it reissued the same
+      # three candidates every Monday while no post was published after 2026-10-21. Fail the
+      # run when the newest post is older than STALL_DAYS so a frozen hub shows red.
+      - name: Fail if the hub has stalled
+        run: bun scripts/answers-brief.ts --check-stall

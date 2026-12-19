@@ -6,7 +6,7 @@ describes current behaviour; NOW.md and the state doc do.
 
 ## 2026-12-19
 
-- reconciled at `3b90a40`: NOW.md re-stamped; "Where it is right now" cut from 9 bullets to 7 (audit `where_too_many`) by merging neighbours, and the #102 bullet no longer calls its work an unmerged branch.
+- reconciled at `3b90a40`: NOW.md re-stamped; "Where it is right now" cut from 10 bullets to 8 (audit `where_too_many`) by merging neighbours, and the #102 bullet no longer calls its work an unmerged branch.
 - rolled from NOW.md: **2026-11-15: Fincept Terminal evaluated, none of it integrated, one real defect fixed.** Fincept (AGPL-3.0-or-later, C++/Qt desktop with Python connectors) was assessed for Legibility and none of it was integrated: it is market and macro data, outside product data for agents, and copying its code into this network service would put the app under AGPL. The evaluation found one real defect in compare_products, fixed and live: price_delta no longer computes a spread across currencies (USD 110 against GBP 66 used to return a spread of 44 "USD"); it returns null with price_delta_reason "mixed_currencies", and same-currency output is unchanged (`f47e333`, PR 67; production deploy READY by Vercel API readback, 15 Nov). Cross-currency conversion is deliberately not built; if Krish wants it, it reads ECB reference rates directly, never Fincept code.
 
 ## 2026-12-14

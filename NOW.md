@@ -55,8 +55,7 @@ Built but not live:
 
 Broken, blocked or waiting:
 
-- **No checkout can complete.** The live Stripe account reports card payments inactive, which only Stripe onboarding can clear (`docs/OUTSTANDING.md`; `8a9e7ea`).
-- Also waiting: Exa credits for fuzzy-name resolve, and rotation of exposed secrets (`docs/OUTSTANDING.md`, "Founder actions").
+- **No checkout can complete.** The live Stripe account reports card payments inactive, which only Stripe onboarding can clear (`docs/OUTSTANDING.md`; `8a9e7ea`). Also waiting: Exa credits for fuzzy-name resolve, and rotation of exposed secrets ("Founder actions").
 
 ## What changed recently
 

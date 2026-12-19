@@ -8,6 +8,21 @@ import { ANSWER_MAX_WORDS, ANSWER_MIN_WORDS } from "./answers";
 
 const PER_WEEK = 3;
 
+/** A hub with no new post for this many days is stalled: the weekly job fails loudly. */
+export const STALL_DAYS = 21;
+
+/**
+ * Days from the newest `published` date to `day`, or null with no posts. The weekly job
+ * used to go green every Monday while reissuing the same three candidates for weeks with no
+ * post written; this is the number that makes that visible.
+ */
+export function daysSinceLastPost(day: string, publishedDates: string[]): number | null {
+  const dates = publishedDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (dates.length === 0) return null;
+  const last = Date.parse(`${dates[dates.length - 1]}T00:00:00Z`);
+  return Math.floor((Date.parse(`${day}T00:00:00Z`) - last) / 86_400_000);
+}
+
 export type Candidate = { slug: string; question: string; grounding: string };
 
 /** Parse `- slug | question | grounding` lines under "## Candidates". */

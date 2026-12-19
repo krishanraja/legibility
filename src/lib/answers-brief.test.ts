@@ -1,12 +1,26 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { briefBody, briefTitle, parseBacklog, weekOf } from "./answers-brief";
+import {
+  STALL_DAYS,
+  briefBody,
+  briefTitle,
+  daysSinceLastPost,
+  parseBacklog,
+  weekOf,
+} from "./answers-brief";
 import { answerFiles } from "./answers-fs";
 
 const ROOT = resolve(__dirname, "../..");
 
 describe("weekly brief", () => {
+  it("measures days since the newest post so a frozen hub can fail", () => {
+    expect(daysSinceLastPost("2026-12-15", ["2026-10-21", "2026-10-01", ""])).toBe(55);
+    expect(daysSinceLastPost("2026-10-21", ["2026-10-21"])).toBe(0);
+    expect(daysSinceLastPost("2026-12-15", [])).toBeNull();
+    expect(55 > STALL_DAYS).toBe(true);
+  });
+
   it("dates the brief by the Monday of the week", () => {
     expect(weekOf("2026-10-21")).toBe("2026-10-19");
     expect(weekOf("2026-10-19")).toBe("2026-10-19");

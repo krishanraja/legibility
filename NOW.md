@@ -42,6 +42,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The daily reader uses the existing weekly external key RPC and requests only a count. The metric stays unchanged on a missing or invalid response. (2026-12-20)
 - The quickstart now links signed-in developers directly to key creation and offers magic-link sign-in for new builders. The shared example guards against an unset key and explains a below-threshold result. (2026-12-20)
 - The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. (2026-12-19)
 - Merged to main in #102; deploy not verified here. Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
@@ -60,6 +61,7 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-20 Weekly builder accounts and external production keys are separate measures. The UTC reader uses the existing production-key definition and ladder.
 - 2026-12-20 Six docs tests passed against the quickstart and MCP entry paths. No authenticated production read was made.
 - 2026-12-19 answers-weekly.yml gained a stall check (scripts/answers-brief.ts --check-stall) so a frozen hub shows red instead of green.
 - 2026-12-15 Answer and /why pages now have Markdown copies with the same words, so assistants can read and cite them; this helps developers find the API but does not move this week's production-agent count directly.
@@ -68,7 +70,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-20): Verify a first trusted GTIN read against the live worker with an approved QA account.
+- Next (2026-12-20): Check the first scheduled result against the dashboard weekly count.
 - Create the MCP Registry publishing key, publish `server.json`, and submit the directory listings (the 5 November date has passed; whether it was met is unverified) (`docs-internal/ops.md`, "Publish to the MCP Registry").
 - Give the growth export a dedicated token, so rotating the engine's Control Center bearer cannot break it (`docs-internal/ops.md`, "Growth export token").
 - Mark `generate_lead`, `sign_up` and `test_run` as key events in Google Analytics admin.

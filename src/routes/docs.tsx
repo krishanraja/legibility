@@ -113,7 +113,7 @@ function DocsLayout() {
             </ul>
           </div>
         </aside>
-        <main id="main-content" className="prose-editorial max-w-3xl">
+        <main id="main-content" className="prose-editorial min-w-0 max-w-3xl">
           <Outlet />
         </main>
       </div>

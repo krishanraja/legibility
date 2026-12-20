@@ -36,7 +36,7 @@ Objection it answers: "AI product data is guesswork." Legibility returns `produc
 
 ## Where it is right now (as of 2026-12-20)
 
-<!-- north-star-state {"week_of": "2026-10-26", "week_target": 1, "current": 0, "current_as_of": "2026-10-27", "current_source": "northstar_weekly_keys() on the production database, internal accounts excluded (migration 20261027120000 applied 2026-10-27)", "urgency": 4, "urgency_reason": "0 against 1 this week, under 40%"} --> **North Star number: U4, far behind.** Production agents making trusted reads this week: 0 against 1 this week (measured 27 Oct with `northstar_weekly_keys`, internal accounts excluded), on the way to 1,000 by 29 March 2027. A bold swing every day; work that does not move the number waits.
+<!-- north-star-state {"week_of":"2026-12-14","week_target":32,"current":0,"current_as_of":"2026-12-20","current_source":"northstar_weekly_keys, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running"} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 32 (external keys, measured 2026-12-20 UTC).
 
 Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 runs on testnet only.
 

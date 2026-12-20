@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { demoCurl } from "@/config/product";
 import { AuthModal } from "@/components/auth/AuthModal";
 
 export function FirstRead({ signedIn }: { signedIn: boolean }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const command = demoCurl("${LEGIBILITY_API_KEY:?Set LEGIBILITY_API_KEY first}");
@@ -26,7 +28,12 @@ export function FirstRead({ signedIn }: { signedIn: boolean }) {
             Open API keys
           </a>
         ) : (
-          <button type="button" className="text-signal underline" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            disabled={!ready}
+            className="text-signal underline"
+            onClick={() => setOpen(true)}
+          >
             Sign in
           </button>
         )}{" "}
@@ -50,6 +57,7 @@ export function FirstRead({ signedIn }: { signedIn: boolean }) {
       <div>
         <button
           type="button"
+          disabled={!ready}
           className="min-h-11 rounded-sm bg-signal px-4 text-background"
           onClick={copy}
         >

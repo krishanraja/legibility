@@ -1,0 +1,34 @@
+name: Production reader count
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: production-reader-count
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test scripts/production-readers.test.mjs
+      - name: Read the two UTC weeks without returning any key IDs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/production-readers.mjs
+      - name: Publish only the aggregate to the existing state line
+        run: |
+          git diff --quiet -- NOW.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- NOW.md
+          git commit -m "docs(metrics): refresh the external key count"
+          git push origin HEAD:main

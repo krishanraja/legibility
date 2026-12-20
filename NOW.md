@@ -2,7 +2,7 @@
 repo: krishanraja/legibility
 product: Legibility
 as_of: 2026-12-20
-head: 3b90a40
+head: 4d66099
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md

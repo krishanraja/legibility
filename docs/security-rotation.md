@@ -4,6 +4,8 @@ Standing rule: any credential that has ever appeared in a chat transcript, commi
 
 ## Current rotation queue (as of 2026-07-05, founder actions)
 
+No rotation below is recorded as done. Krish does each in its provider's dashboard, then ticks "Rotate the exposed secrets" in [`OUTSTANDING.md`](OUTSTANDING.md), which tracks what is still open. Not re-verified on 2026-12-21.
+
 1. Stripe: DELETE both exposed live secret keys in the dashboard (the 2026-06-11 chat-pasted key and any other chat-pasted sk_live). Create a fresh restricted key for the app; put it in Vercel env `STRIPE_SECRET_KEY` (sensitive) only.
 2. Supabase, the old project (used until 2026-09-23, now CTRL's): reset the exposed service-role key. Legibility no longer uses that project; its own project is the one named in `supabase/config.toml`, rotated the same way (reset, then update Vercel env on BOTH projects, legibility and legibility-worker, and `~/.claude/secrets/legibility.env`).
 3. Railway OAuth client secret: rotate (exposed in an earlier session).

@@ -53,9 +53,11 @@ Web Unlocker (`worker/src/unblock.ts`). The margin and legal posture is fixed in
   touch this path.
 - PAY PER SUCCESS, cost-capped: Bright Data charges only on a returned page, the cost
   is stamped on the response, and we escalate at most once per request.
-- DORMANT today: inert unless `BRIGHTDATA_API_TOKEN` and `BRIGHTDATA_ZONE` are set,
-  which is a founder decision pending a Bright Data payment method and zone. Until
-  then bot-hard retailers are best-effort and out of the trusted scope below.
+- CONFIGURED in the worker's production environment (both variables set, names read
+  2026-11-15; Krish ruled that day to keep it). It is inert without them. No trusted read
+  of a bot-hard retailer is recorded, so they stay best-effort and out of the trusted
+  scope below. The public copy still says the unblocker is switched off: align it, or
+  switch the fallback off, before counsel reviews `/terms` and `/privacy`.
 
 ## Honest data-source provenance
 
@@ -109,7 +111,7 @@ verification."
 
 We do not custody customer funds. Settlements are per-call and immediate, straight to
 `X402_RECIPIENT`. x402 runs on Base Sepolia (testnet) in the current beta: there is NO
-live settlement yet, and the code is not to be described as processing real value.
+live settlement yet (it was off in production on 2026-12-21, with no payee address set), and the code is not to be described as processing real value.
 For mainnet GA, move the payee to a secured wallet (multisig recommended). We do not
 pool, lend, or rehypothecate received USDC.
 
@@ -117,8 +119,7 @@ pool, lend, or rehypothecate received USDC.
 
 Supabase (the project named in `supabase/config.toml`) hosts the primary database; the app and the
 extractor worker both run on Vercel. The worker is deployable per region; v1 runs in a
-single region. Customers with residency requirements should be quoted on the Custom
-plan. The live surface today is `legibility.io`, delegated to Vercel with SSL issued.
+single region. There is no plan with a residency guarantee; bring such a request to Krish. The live surface today is `legibility.io`, delegated to Vercel with SSL issued.
 
 ## Audit
 

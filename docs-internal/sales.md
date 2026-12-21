@@ -8,15 +8,16 @@ opaque `legibility_id`, and the per-call cost** out. Confidence is a
 calibrated probability, so the 0.7 gate means "about 70% likely correct."
 Four tools ship today: `read_product`, `resolve_product` (synchronous,
 takes `{name}`), `compare_products`, and `brief_product`. An MCP server is
-live at `/api/mcp` (read + resolve), and x402 is live on Base Sepolia
-(testnet).
+live at `/api/mcp` (read + resolve). x402 is built for Base Sepolia (testnet)
+but was off in production on 2026-12-21, waiting on a payee address.
 
 **Coverage, honestly.** Trusted coverage today is **structured data**:
 serving JSON-LD, Shopify storefronts, GTIN/barcodes, and verified
 OpenGraph. That is a large slice of commerce and it returns real objects
 right now. **Bot-hostile retailers (Apple, Nike, Lego) block the
 datacenter IP and do not return a trusted read today.** A residential-proxy
-fallback (Bright Data Web Unlocker) is built but dormant; hard-retailer
+fallback (Bright Data Web Unlocker) is configured in the worker but has no
+recorded trusted read there; hard-retailer
 coverage is a premium and roadmap story, not a today claim. Do not sell
 "any URL." Sell "structured retail and barcodes today, hard retailers next."
 
@@ -70,14 +71,14 @@ a residential-proxy fallback for the hard retailers is on the roadmap
 you pay.
 
 **"Base Sepolia / x402 sounds risky."**
-It is testnet today, opt-in, and you can ignore it entirely and pay with a
-card. No live settlement has happened yet; mainnet is later. The agent
-surface is a bonus, not a dependency.
+It is testnet, opt-in, and you can ignore it entirely: an API key on the Free
+plan needs no card and no wallet. No live settlement has happened yet; mainnet
+is later. (Card checkout cannot complete yet either; see
+[../docs/OUTSTANDING.md](../docs/OUTSTANDING.md) before promising a paid plan.)
 
 **"What about Bright Data / Apify?"**
 Different shape. They sell access to crawlers; we sell typed answers.
-Customers using them as data sources are a good fit. (We use a Bright Data
-fallback ourselves for hard retailers.)
+Customers using them as data sources are a good fit.
 
 ## Pricing tiers
 
@@ -87,8 +88,10 @@ fallback ourselves for hard retailers.)
   burn quota.
 - **Starter ($29/mo):** 5,000 trusted reads, $0.01/read overage.
 - **Growth ($199/mo):** 50,000 trusted reads, $0.005/read overage, higher
-  limits, Slack channel, SLA.
-- **Custom:** quote on high volume or any on-prem extractor request.
+  limits.
+
+There is **no Custom or Enterprise plan, no Slack channel and no SLA**. Do not
+offer one; bring a high-volume or on-prem request to Krish.
 
 Do **not** sell webhooks. They do not exist; webhook delivery is roadmap,
 not a Starter feature.
@@ -101,8 +104,8 @@ not a Starter feature.
    the same call the live hero shows.
 2. Same call to the MCP server (`/api/mcp`) with no key -> **402** with
    payment instructions.
-3. Pay over x402 (Base Sepolia testnet) -> same response. (Flag it as
-   testnet; card is the default path.)
+3. Skip the x402 payment step until `/api/health` says `x402: configured` and a
+   test wallet has settled once. Explain the 402 body instead.
 4. `resolve_product` with `{name: "Sony WH-1000XM5"}` -> resolves
    synchronously to a typed object (works when Exa has credits).
 5. Show the dashboard: one trusted read, one cost line, the `legibility_id`,
@@ -114,4 +117,4 @@ returns a trusted object today.
 
 ---
 
-Last reviewed: 2026-07-06.
+Last reviewed: 2026-12-21.

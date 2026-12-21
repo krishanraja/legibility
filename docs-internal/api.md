@@ -165,7 +165,8 @@ Two independent paths. A `tools/call` (or any billed REST tool) needs one of the
   settled or failed, writes one `x402_settlements` row (no wallet address, payload or header; see
   `docs-internal/data-model.md`, "x402 payments").
 - **Network is Base Sepolia (testnet). There is no live settlement yet:** the on-chain path is
-  wired and testable but not carrying real money, pending a funded recipient. We do not custody
+  wired and testable but not carrying real money, pending a payee address
+  (`/api/health` said `x402: off` on 2026-12-21) and then a funded buyer wallet. We do not custody
   funds; payment goes straight to `X402_RECIPIENT`.
 
 ## Rate limits
@@ -241,11 +242,11 @@ New codes are additive. In MCP, tool-level input errors are returned inside a JS
 
 Trusted coverage is A-reduced by design (`worker/docs/decisions/og-scope.md`): structured data
 (serving JSON-LD, Shopify via `/meta.json` for currency, GTIN/barcode) plus verified OpenGraph. A
-content-validity stage (`worker/src/isproduct.ts`, deterministic-first, with a Haiku verifier behind
-`PLINTH_LLM_VERIFY`) rejects non-products (404s, homepages, block pages) before scoring. Bot-hostile
+content-validity stage (`worker/src/isproduct.ts`, deterministic-first, with a Haiku verifier, off with
+`LEGIBILITY_LLM_VERIFY=0`) rejects non-products (404s, homepages, block pages) before scoring. Bot-hostile
 retailers (Apple, Nike, Lego) block the datacenter IP; a Bright Data Web Unlocker fallback exists
-(`worker/src/unblock.ts`, fallback-only, pay-per-success, cost-capped) but is **dormant** pending a
-Bright Data payment method and zone.
+(`worker/src/unblock.ts`, fallback-only, pay-per-success, cost-capped) and is configured in the
+worker's production environment (read 2026-11-15), with no recorded trusted read of those retailers.
 
 ## Webhooks
 

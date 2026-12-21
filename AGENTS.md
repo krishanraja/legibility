@@ -13,6 +13,12 @@ This repository's North Star is [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md): an a
 - Only Krish changes it.
 <!-- north-star:end -->
 
+**The outcome every session here serves:** 1,000 production agents making trusted reads every week by
+29 March 2027. This week's reading, the gap to this week's rung and the one next step are in
+[`NOW.md`](NOW.md); what is stuck, and whose move it is, is in
+[`docs/OUTSTANDING.md`](docs/OUTSTANDING.md). Take the step that puts an outside agent on the API before
+any other work.
+
 ## Cursor Cloud specific instructions
 
 Legibility is a single TanStack Start app (React 19 + TypeScript + Vite + Nitro, Supabase

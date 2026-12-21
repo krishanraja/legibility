@@ -15,15 +15,19 @@ The public site also measures whether a machine can read a
 website (the free check, the `/readability` index and the `/why` pages); the
 API above is the same reading engine sold to developers.
 
-**Status (2026-10-27): live and in private beta** at https://legibility.io.
+**What every task here serves:** 1,000 production agents making trusted reads
+every week by 29 March 2027 ([../docs/NORTH_STAR.md](../docs/NORTH_STAR.md)). The
+current reading and the next step are in [../NOW.md](../NOW.md).
+
+**Status (2026-12-21): live and in private beta** at https://legibility.io.
 All four tools, key auth, metering, rate limiting, the dashboard, Stripe
 checkout wiring and the MCP server are deployed. No card payment can
-complete yet (the Stripe account cannot charge), and x402 is wired on Base
-Sepolia (testnet) with no settlement yet. The growth engine's app contract,
+complete yet (the Stripe account cannot charge), and x402, wired for Base
+Sepolia (testnet), is off in production until a payee address is set. The growth engine's app contract,
 A1 to A8 (internal list, attribution, growth export, Founding 200 page, x402
 ledger, MCP metadata and registry entry, 30-day trial), is deployed: the Founding 200
 page stays paused until the Turnstile keys exist, and `server.json` is not yet
-published. What still needs Krish is in [../docs/OUTSTANDING.md](../docs/OUTSTANDING.md) and the
+published (it was due by 5 November). What still needs Krish is in [../docs/OUTSTANDING.md](../docs/OUTSTANDING.md) and the
 runbooks in [ops.md](./ops.md). The developer-facing front door is the
 repo-root [README.md](../README.md).
 

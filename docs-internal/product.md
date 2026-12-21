@@ -55,14 +55,15 @@ Bot-hostile retailers (Apple, Nike, Lego and similar) block the datacenter
 IP outright, so their pages are out of trusted scope from the current egress.
 A Bright Data Web Unlocker fallback exists in the worker
 (`worker/src/unblock.ts`): it is fallback-only, pay-per-success, and
-cost-capped, but it is DORMANT. It needs a Bright Data payment method and a
-zone before it turns on. Fuzzy-name resolve (Exa) works whenever Exa has
+cost-capped. The worker's production environment has had it configured since at
+least 2026-11-15, but no trusted Apple, Nike or Lego read is recorded, so it
+is not a coverage claim. Fuzzy-name resolve (Exa) works whenever Exa has
 credits. The full scope decision is `worker/docs/decisions/og-scope.md`.
 
 ## Magic moments
 
-Three moments the product is built to produce. All three are reachable today
-on trusted scope.
+Three moments the product is built to produce. The first two are reachable today
+on trusted scope; the third waits on a payee address.
 
 1. **First trusted object.** A first call on a real URL, a Shopify product,
    or a GTIN returns a typed object at honest, calibrated confidence, in one
@@ -72,8 +73,10 @@ on trusted scope.
    the hit. The cache now stores and returns `field_confidence`, alongside the
    stable `legibility_id` and `calibration_version`.
 3. **The agent pays for itself.** An agent hits a 402, settles over x402, and
-   gets the answer with no human signup. Proven on Base Sepolia (testnet). A
-   recorded live mainnet settlement is roadmap, not shipped.
+   gets the answer with no human signup. Built for Base Sepolia (testnet), with
+   no settlement yet, and **not reachable today**: production has no payee
+   address set (`/api/health` said `x402: off` on 2026-12-21). Mainnet, which
+   the North Star needs, is roadmap.
 
 ## Roadmap
 
@@ -85,7 +88,7 @@ auth, single secret API key (`lgk_`), all four tools over REST (`read_product`,
 content-validity stage, calibrated confidence, and price bands, per-plan
 quota enforcement, trusted-read metering, Stripe billing (checkout + portal +
 webhook, verified to live Stripe), x402 verify-and-settle on Base Sepolia
-(testnet), the full data model with RLS, `/api/health`, CI, and interim legal
+(testnet; shipped, but off in production on 2026-12-21), the full data model with RLS, `/api/health`, CI, and interim legal
 pages.
 
 `resolve_product` is **synchronous**: it takes `{ name }` and returns the
@@ -106,21 +109,22 @@ monitoring plus a kill-floor alert at a 0.60 trust rate run on `pg_cron`.
 no async events in the sync-tool v1, so webhooks do not exist), automatic
 metered overage billed to Stripe (founder-gated on a live canary), mainnet
 x402, SDKs (TS first, then Python), `compare_products` / `brief_product` over
-MCP, the Bright Data unblock fallback (dormant pending a payment method and
-zone), and regional caches.
+MCP, coverage of bot-hostile retailers (the unblock fallback is configured in
+the worker, unproven), and regional caches.
 
 **Founder-gated before paid GA:** counsel review of the interim legal, the
 paid-GA flip, a live Stripe canary to prove the subscription-activation
 webhook and metered overage end to end, an Exa credit top-up for name-resolve,
-the Base Sepolia faucet for a recorded live x402 settlement, and the
-`legibility.io` DNS cutover.
+and an x402 payee address plus a Base Sepolia faucet drip for a recorded
+settlement. Each has its way out in [../docs/OUTSTANDING.md](../docs/OUTSTANDING.md).
 
 ## Success metrics
 
-The North Star and stop conditions are the decision record in
-[../docs/KILL-CRITERIA.md](../docs/KILL-CRITERIA.md). In short:
-
-- **North Star:** weekly trusted reads per active account. A trusted read is a
+- **North Star:** production agents making trusted reads this week, 1,000 by
+  29 March 2027 ([../docs/NORTH_STAR.md](../docs/NORTH_STAR.md)), counted by
+  `northstar_weekly_keys()`. The reading is in [../NOW.md](../NOW.md).
+- **Kill metric:** weekly trusted reads per active account, with the stop
+  conditions in [../docs/KILL-CRITERIA.md](../docs/KILL-CRITERIA.md). A trusted read is a
   call that returned a product at confidence >= 0.7. Because confidence is now
   a calibrated probability (see the glossary), the 0.7 gate means "at least
   70% likely correct." The metric is instrumented (`northstar_weekly`) and
@@ -148,4 +152,4 @@ issued. Do not reference `onplinth.io`, `plinth-tan.vercel.app` or `plinth.sh`. 
 
 ---
 
-Last reviewed: 2026-07-06.
+Last reviewed: 2026-12-21.

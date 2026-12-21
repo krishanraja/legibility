@@ -31,8 +31,8 @@ fitted version is stamped on every call as `calibration_version`.
 **Confidence.** Overall score from 0 to 1, plus per-field scores. It is a
 calibrated probability (see Calibration): 0.7 means roughly a 70% chance the
 object is correct. A content-validity stage (`worker/src/isproduct.ts`,
-deterministic-first with an optional Haiku verifier behind
-`PLINTH_LLM_VERIFY`) rejects non-product pages before scoring, so a 404 or a
+deterministic-first with a Haiku verifier, off with
+`LEGIBILITY_LLM_VERIFY=0`) rejects non-product pages before scoring, so a 404 or a
 category page scores near zero instead of passing on field coverage.
 
 **GTIN.** Global Trade Item Number. The 8/12/13/14-digit barcode.
@@ -106,10 +106,11 @@ If a piece of copy or a product decision does not ladder to a wedge,
 ask why we're shipping it.
 
 **x402.** Open HTTP 402 micropayment standard. Legibility accepts test USDC
-on Base Sepolia (testnet): the verify-and-settle flow is proven there, and
-there is no mainnet settlement yet. Each attempt is one `x402_settlements`
+on Base Sepolia (testnet): the verify-and-settle flow is built for it,
+nothing has settled yet, and it was off in production on 2026-12-21 (no payee
+address set). Each attempt is one `x402_settlements`
 row.
 
 ---
 
-Last reviewed: 2026-10-27.
+Last reviewed: 2026-12-21.

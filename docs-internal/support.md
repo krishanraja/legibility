@@ -1,8 +1,7 @@
 # Support
 
 Internal support guide. Legibility is live and in private beta on
-https://legibility.io (the custom domain legibility.io is being
-pointed at Vercel and DNS is still propagating). Every Legibility call is
+https://legibility.io. Every Legibility call is
 synchronous: the caller sends a request and gets the typed product object,
 its confidence, and the per-call cost back in the same response. There is no
 async job, no polling, and no webhook to wait on.
@@ -30,9 +29,8 @@ below the calibrated gate. What to tell the customer:
 3. A better reference lifts confidence. A GTIN or a structured-data product
    URL (JSON-LD or Shopify) beats a fuzzy name. Bot-hostile retailers
    (Apple, Nike, Lego) block our datacenter egress today, so those URLs
-   legitimately return null until the residential-proxy fallback is switched
-   on (built but dormant, founder-gated on a Bright Data zone and payment
-   method).
+   usually return null. The worker's unblock fallback is configured but
+   has no recorded trusted read there, so do not promise one.
 
 ## Common tickets
 
@@ -91,11 +89,14 @@ are used up.
 
 ### "x402 payment failed"
 
-1. Confirm the network: Base Sepolia. x402 is testnet-only right now. There
+1. Check `/api/health` first. If it says `x402: off` (as on 2026-12-21), no
+   payee address is set and no payment can settle: tell the customer to use an
+   API key, and point Krish to `docs/OUTSTANDING.md`.
+2. Confirm the network: Base Sepolia. x402 is testnet-only right now. There
    is no live mainnet settlement yet.
-2. Confirm the asset is USDC on Base Sepolia.
-3. Confirm the recipient matches `X402_RECIPIENT`.
-4. If they are pointing at mainnet, that is the problem: mainnet settlement
+3. Confirm the asset is USDC on Base Sepolia.
+4. Confirm the recipient matches `X402_RECIPIENT`.
+5. If they are pointing at mainnet, that is the problem: mainnet settlement
    is not live.
 
 ### "Where are the webhooks?"

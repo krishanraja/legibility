@@ -31,7 +31,8 @@ verified OpenGraph) plus GTIN/barcodes **today**; bot-hostile retailers
 - **X / dev Twitter:** focus on the agent + calibrated-confidence angle.
   The x402 piece is testnet, so pitch it as a preview, not a live rail.
 - **MCP directories:** list the MCP server now (read + resolve are live at
-  `/api/mcp`); note that x402 settlement is Base Sepolia testnet.
+  `/api/mcp`; the registry listing missed its 5 November date, and the runbook is
+  in [ops.md](./ops.md), "Publish to the MCP Registry"); note that x402 settlement is Base Sepolia testnet.
 - **Base ecosystem:** the x402 wedge is novel here; lean in, but call it
   testnet until a live settlement lands.
 - **Targeted DMs:** Diffbot / Firecrawl power users complaining about
@@ -60,12 +61,13 @@ og:url match the route, never the homepage.
       `onplinth.io`, `plinth-tan.vercel.app` or `plinth.sh`, which are dead.
 - [x] `APP_ORIGIN` set to `legibility.io` in `src/config/product.ts`.
 - [ ] Owner email + support@ alias.
-- [ ] x402 wallet set in `X402_RECIPIENT`; note settlement is testnet until
+- [ ] x402 wallet set in `X402_RECIPIENT` (not set in production on
+      2026-12-21, so x402 is off); note settlement is testnet until
       a live Base Sepolia payment lands.
 - [ ] Stripe live; Free/Starter/Growth SKUs live; live checkout canary run
       once before pushing conversion.
 - [ ] First waitlist approvals batched and emailed.
-- [ ] Metrics dashboard live (`/dashboard/metrics`: North Star weekly, trust
+- [x] Metrics dashboard live (`/dashboard/metrics`: North Star weekly, trust
       rate by method, golden-eval runs).
 - [ ] Status page live.
 - [ ] HN post drafted, demo recorded on a URL that wins today.
@@ -85,4 +87,4 @@ og:url match the route, never the homepage.
 
 ---
 
-Last reviewed: 2026-07-06.
+Last reviewed: 2026-12-21.

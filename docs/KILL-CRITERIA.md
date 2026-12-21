@@ -81,7 +81,7 @@ investigate the source method; it is not by itself a kill.
 
 - Low raw call volume early (private beta, small N, honest zero baseline in the metrics today).
 - A single noisy source (fix the source, which `trust_rate_by_method` will isolate, not the product).
-- Bot-hostile retailers returning null (a known, documented scope reduction, unblocked later by the
-  dormant Bright Data fallback, not a trust-model failure).
-- x402 settlement volume near zero in beta (it runs on Base Sepolia testnet with no live settlement
-  yet; the wedge is discovery and trust first, settlement follows once agents depend on the data).
+- Bot-hostile retailers returning null (a known, documented scope reduction, not a trust-model
+  failure; the Bright Data fallback is configured in the worker but has no recorded trusted read there).
+- x402 settlement volume near zero in beta (it is testnet only, with no live settlement yet, and
+  is off in production until a payee address is set; the wedge is discovery and trust first, settlement follows once agents depend on the data).

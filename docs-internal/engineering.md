@@ -11,8 +11,8 @@
   Postgres 17, RLS on every table, PostgREST, Auth, `pg_cron` for the cache purge and the daily
   ops rollup / kill-floor check.
 - **Extraction:** a separate worker (see below). The core extractor path is deterministic-first;
-  an LLM content-validity check runs only on the ambiguous tail (behind `PLINTH_LLM_VERIFY`, with a
-  conservative fallback), and `resolve_product` uses Exa for name retrieval.
+  an LLM content-validity check runs only on the ambiguous tail (on when the worker has
+  `ANTHROPIC_API_KEY`, off with `LEGIBILITY_LLM_VERIFY=0`, with a conservative fallback), and `resolve_product` uses Exa for name retrieval.
 
 ## Architecture (request path)
 
@@ -23,7 +23,7 @@ agent / MCP client
        -> worker on Vercel  (POST /extract, Bearer LEGIBILITY_EXTRACTOR_TOKEN)
             fetch (browser UA, never throws)
             deterministic extractors: JSON-LD, Shopify, OpenGraph, barcode/GTIN
-            [unblock fallback: Bright Data Web Unlocker, blocked pages only, DORMANT]
+            [unblock fallback: Bright Data Web Unlocker, blocked pages only]
             [render fallback: Browserless, only when no strong structured data]
             content-validity stage (isproduct.ts): deterministic-first + Haiku verifier
             confidence.ts (raw score) -> calibrate.ts (calibrated probability) -> 0.7 gate
@@ -108,12 +108,13 @@ A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). `worker/src/`
   domains (Amazon, Walmart, Target, Best Buy, eBay): structured-data-only there.
 - **`unblock.ts`** Bright Data Web Unlocker fallback for bot-hostile retailers that block the
   datacenter IP. Fallback-only (escalates once, only when the plain fetch looks blocked and no strong
-  structured source was found), pay-per-success, cost stamped. DORMANT unless `BRIGHTDATA_API_TOKEN`
-  and `BRIGHTDATA_ZONE` are set.
+  structured source was found), pay-per-success, cost stamped. Inert unless `BRIGHTDATA_API_TOKEN`
+  and `BRIGHTDATA_ZONE` are set; both are set in the worker's production environment (names read
+  2026-11-15).
 - **`isproduct.ts`** the content-validity stage: "is this ONE specific, purchasable product?"
   Deterministic-first (hard non-products such as 404 / homepage / listing / off-host redirect
-  collapse to ~0; title + price + id scores ~0.98), with a Haiku 4.5 verifier (`PLINTH_LLM_VERIFY`,
-  `ANTHROPIC_API_KEY`) only on the genuinely ambiguous tail. If the verifier is unavailable, an
+  collapse to ~0; title + price + id scores ~0.98), with a Haiku 4.5 verifier (`ANTHROPIC_API_KEY`;
+  `LEGIBILITY_LLM_VERIFY=0` turns it off) only on the genuinely ambiguous tail. If the verifier is unavailable, an
   ambiguous page falls back BELOW the gate, so an unverified page is never served as trusted.
 - **`confidence.ts`** the aggregation rewrite. Noisy-or over method priors (OpenGraph prior raised
   to 0.72, not structurally capped), titles clustered by normalized Jaccard similarity so a benign
@@ -137,7 +138,8 @@ the A-reduced coverage scope (structured data + verified OpenGraph; bot-hard ret
 
 - `LEGIBILITY_EXTRACTOR_URL`, `LEGIBILITY_EXTRACTOR_TOKEN`: the worker.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`: billing.
-- `X402_RECIPIENT`: the Base Sepolia (testnet) payee. `X402_FACILITATOR`, `X402_NETWORK`,
+- `X402_RECIPIENT`: the Base Sepolia (testnet) payee. Unset or zero, `/api/health` says
+  `x402: off` and the 402 quotes the zero address, as it did on 2026-12-21. `X402_FACILITATOR`, `X402_NETWORK`,
   `X402_ASSET`, `X402_PRICE_ATOMIC` are optional (sane Base Sepolia defaults live in `x402.server.ts`).
 - `APP_ORIGIN` (in `src/config/product.ts`, `https://legibility.io`) is the one public origin.
   `APP_BASE_URL` optionally overrides it for Stripe checkout and portal return links only.
@@ -151,8 +153,8 @@ the A-reduced coverage scope (structured data + verified OpenGraph; bot-hard ret
 - Supabase URL + publishable key (`VITE_*`) for the client; service role for server-only admin.
 
 Worker env (names as the worker repository defines them): the shared worker token, `EXA_API_KEY` (resolve), `BROWSERLESS_API_KEY` (render),
-`ANTHROPIC_API_KEY` + `PLINTH_LLM_VERIFY` (content-validity verifier), `BRIGHTDATA_API_TOKEN` +
-`BRIGHTDATA_ZONE` (Web Unlocker, dormant), Supabase service role. `process.env.*` is server-only:
+`ANTHROPIC_API_KEY`, `LEGIBILITY_LLM_VERIFY` and `LEGIBILITY_VERIFY_MODEL` (content-validity verifier), `BRIGHTDATA_API_TOKEN` +
+`BRIGHTDATA_ZONE` (Web Unlocker), Supabase service role. `process.env.*` is server-only:
 read it inside the handler, never at shared-module scope.
 
 ## Local dev and deploy

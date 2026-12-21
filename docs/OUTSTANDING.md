@@ -1,9 +1,15 @@
 # Legibility: outstanding checklist
 
-The 2026-07 fix run is complete and verified. The engine now works (it returns real trusted objects
-and separates products from non-products at measured precision), billing runs on the trusted-read
-unit with quota enforced, and the trust instrumentation and monitoring are live. What remains is a
-short list of items that need a human action or an external clock. Last updated 2026-10-27.
+This list exists to clear the way to the North Star: 1,000 production agents making trusted reads a
+week by 29 March 2027 ([`NORTH_STAR.md`](NORTH_STAR.md); the reading is in `NOW.md`). The engine,
+trusted-read billing, quota and monitoring work. What stops an outside agent finding Legibility and
+paying it is below, most valuable first, with whose move it is. Last updated 2026-12-21.
+
+**Clear these three first. Each one is a door an agent cannot get through today:**
+
+1. **Discovery.** Publish `server.json` to the MCP Registry (Krish; missed its 5 November date).
+2. **Payment.** Set the x402 payee address in Vercel (Krish; x402 is off in production).
+3. **Trial.** Create the Turnstile keys that open the Founding 200 page (Krish).
 
 ## Founder actions from the growth engine's app contract (A1 to A8, 2026-10-27)
 
@@ -13,7 +19,9 @@ needs Krish:
 - [ ] **Create the Turnstile keys** to open the Founding 200 page, which shows "paused" until then
       (`docs-internal/ops.md`, "Open the Founding 200 page").
 - [ ] **Create the MCP Registry publishing key, publish `server.json`, and submit the directory
-      listings by 5 November** (`docs-internal/ops.md`, "Publish to the MCP Registry").
+      listings** (`docs-internal/ops.md`, "Publish to the MCP Registry"). **Missed: it was due by
+      5 November.** On 2026-12-21 the registry returned nothing for "legibility" and
+      `/.well-known/mcp-registry-auth` was still 404. Done when both answer.
 - [ ] **Mark the three key events in Google Analytics admin**: `generate_lead`, `sign_up` and
       `test_run`.
 - [ ] **Give the growth export a dedicated token.** Today it accepts the growth engine's Control
@@ -27,16 +35,21 @@ needs Krish:
 
 ## Founder actions (blocking GA)
 
+- [ ] **Set the x402 payee address.** `/api/health` reported `x402: off` on 2026-12-21, and an
+      unpaid `tools/call` on `/api/mcp` quoted the zero address as payee, so no agent can pay.
+      `docs/PHASE-0-RECONCILIATION.md` recorded the variable as set on 2026-08-06; when it was lost
+      is not recorded. Set `X402_RECIPIENT` (a public wallet address) in Vercel, Production, and
+      redeploy. Done when `/api/health` says `x402: configured`.
+
 - [ ] **Rotate the exposed secrets.** Delete the old `sk_live` Stripe secret keys that were pasted
       in chat (Stripe Dashboard, Developers, API keys), and reset the service-role key of the old
       Supabase project (used until 2026-09-23, now CTRL's). Creating a new key does not revoke the old one, and nothing in production depends on the
       old ones anymore. A `gitleaks` gate is now in CI to stop future leaks.
 
-- [ ] **Add a Bright Data payment method and zone.** The Web Unlocker fallback for bot-hostile
-      retailers (Apple, Nike, Lego and similar) is built and cost-capped in the worker
-      (`worker/src/unblock.ts`) but **dormant**: it needs a Bright Data account with a payment method
-      and a configured zone before those domains can return a trusted object. Until then, the honest
-      scope is structured data plus verified OpenGraph (see `worker/docs/decisions/og-scope.md`).
+- [x] **Add a Bright Data payment method and zone.** The worker's production environment has the
+      Web Unlocker token and zone set (names read 2026-11-15 in the worker repository), and Krish
+      ruled the same day to keep it. The fallback is therefore on for blocked pages. What is still
+      open is proof, under "Agent-doable follow-ups".
 
 - [ ] **Top up Exa credits.** Fuzzy-name `resolve_product` is wired and synchronous, but neural
       search returns nothing when the Exa account is out of credits. Fund Exa to make name-resolve
@@ -92,9 +105,12 @@ needs Krish:
       `/api/health` still reports `worker: ok`, then detach `plinth-worker.vercel.app` from the
       worker project.
 
-- [ ] **Rename the worker service string.** Its health body still self-identifies as
-      `{"service":"plinth-worker"}` on both hosts. That lives in the worker repo, which is not
-      part of this one.
+- [x] **Rename the worker service string.** Done: `/health` answers `legibility-worker` on both
+      hosts (read 2026-12-21).
+
+- [ ] **Detach `plinth-worker.vercel.app` from the worker project.** It still served the worker on
+      2026-12-21, and `/api/health` reports `worker: ok` on the new host, so nothing here needs it
+      (Vercel, the worker project, Domains).
 
 - [x] **Generated a Protection Bypass for Automation secret** (2026-08-07), scope
       `automation-bypass`, so CI can reach preview deployments without disabling SSO. Previews
@@ -118,9 +134,9 @@ needs Krish:
 
 ## Founder actions (optional / verification)
 
-- [ ] **x402 live settlement.** The full flow is proven end to end: a real signed payment reaches the
-      facilitator and returns `insufficient_balance`, so only funds are missing. For an on-chain
-      `200`, the agent generates a persistent buyer wallet, you drip it a little Base Sepolia USDC
+- [ ] **x402 live settlement.** Earlier in the beta a real signed payment reached the facilitator and
+      returned `insufficient_balance`. Today the payee address comes first (above); then funds. For an
+      on-chain `200`, the agent generates a persistent buyer wallet, you drip it a little Base Sepolia USDC
       from a faucet, and the agent runs the buyer client once.
 
 - [ ] **Design partners.** The moat is outcome-closing traffic: agents reporting, via
@@ -130,14 +146,24 @@ needs Krish:
 
 ## Agent will do automatically when unblocked
 
-- [ ] **Repoint to `legibility.io`** the moment DNS resolves to Vercel (see above).
+- [x] **Repoint to `legibility.io`**: done, `APP_ORIGIN` is `https://legibility.io` (see above).
 - [ ] **Enable metered overage** once the Stripe live canary passes.
-- [ ] **Turn on the Bright Data fallback path** once the account, payment method, and zone exist.
+- [x] **Turn on the Bright Data fallback path**: configured in the worker's production environment
+      (read 2026-11-15).
 - [ ] **Update the Vercel env** if any further key rotations happen (paste the new key).
 
 ## Agent-doable follow-ups (not yet built)
 
-- [ ] **Onboarding "Run it now" inline first call** (the magic-moment UX on the dashboard).
+- [ ] **Publish the next answer.** The hub's newest post is 2026-10-21, and the weekly job fails until
+      a new one ships (`docs/ANSWER-HUB.md`; the first candidate in `docs/answers-backlog.md` is
+      `what-is-a-trusted-read-and-when-is-an-api-call-billed`).
+- [ ] **Prove or withdraw the hard-retailer fallback.** Read one Apple, one Nike and one Lego product
+      through the API, record confidence, method and cost, then make `public/llms.txt`, the site
+      and the internal docs say the same thing. Public copy still says the unblocker is switched off.
+
+- [ ] **Onboarding "Run it now" inline first call** (the magic-moment UX on the dashboard). The
+      quickstart page has linked sign-in, key creation and a guarded first read since 2026-12-20;
+      the call inside the dashboard is still to build.
 - [ ] **Alert delivery** (Resend via `pg_net`) for the kill-floor alert, once the channel and key
       exist. The alert itself already computes and records; only outbound delivery is pending.
 - [ ] **Metered-overage reporter**, verified end to end (blocked on the Stripe live canary above).
@@ -145,7 +171,7 @@ needs Krish:
 ## Done and verified (the fix run)
 
 - **Engine works.** Content-validity stage (`worker/src/isproduct.ts`, deterministic-first with a
-  Haiku verifier behind `PLINTH_LLM_VERIFY`), rewritten `confidence.ts` (coverage trap killed, fuzzy
+  Haiku verifier, off with `LEGIBILITY_LLM_VERIFY=0`), rewritten `confidence.ts` (coverage trap killed, fuzzy
   title clustering, OpenGraph prior), and isotonic calibration (`worker/src/calibrate.ts` +
   `calibration.json`). Confidence is now a calibrated probability. On a held-out golden split:
   precision at the gate 1.0 (Wilson lower bound 0.832), adversarial rejection 1.0, GTIN recall 1.0,

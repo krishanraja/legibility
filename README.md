@@ -5,10 +5,15 @@ product name into a typed product object with per-field confidence, a price expr
 the source method, and the per-call cost stamped in the response. It is exposed over both REST and
 MCP, and payable either with an API key or per call in USDC over x402.
 
-**Status: live.** App at https://legibility.io (DNS delegated to Vercel, SSL issued, serving
-today). All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe
-billing, and the MCP server are deployed. x402 runs on Base Sepolia (testnet; no live on-chain
-settlement yet). Private beta. The former hosts `onplinth.io`, `plinth-tan.vercel.app` and
+**What it is here to achieve:** 1,000 production agents making trusted reads every week by
+29 March 2027 ([`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md)). This week's reading, the gap and the one
+next step are in [`NOW.md`](./NOW.md). Work that does not put an outside agent on the API comes second.
+
+**Status: live, private beta.** App at https://legibility.io. All four tools, key auth, trusted-read
+metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server are deployed. Two
+payment paths are still shut: no card payment can complete until the Stripe account can charge, and
+x402 (Base Sepolia testnet) reports `off` in `/api/health`, read 2026-12-21, because no payee address
+is set. Both ways out are in [`docs/OUTSTANDING.md`](./docs/OUTSTANDING.md). The former hosts `onplinth.io`, `plinth-tan.vercel.app` and
 `plinth.sh` are dead: use the URL above.
 
 ## Why Legibility (the five wedges)
@@ -33,10 +38,11 @@ Legibility's trusted coverage is **structured and verified data**, not "any URL"
 
 Everything else is scored honestly and usually returns `product: null` at low confidence rather than
 a guess. In particular, **bot-hostile retailers (Apple, Nike, Lego and similar) block the datacenter
-IP** and do not return a trusted object today. A Bright Data Web Unlocker fallback exists in the
-worker (fallback-only, pay-per-success, cost-capped) but is **dormant** pending a Bright Data payment
-method and zone. Fuzzy-name resolve (Exa) works when the Exa account has credits. This scope
-reduction is recorded in `worker/docs/decisions/og-scope.md`.
+IP** and do not return a trusted object today. The worker's Bright Data Web Unlocker
+fallback (fallback-only, pay-per-success, cost-capped) is configured in its production environment
+(read 2026-11-15), but no trusted read of those retailers is recorded, so do not promise one. Fuzzy-name resolve (Exa) works when the Exa account has credits. This scope
+reduction is recorded in `worker/docs/decisions/og-scope.md`. (Every `worker/` path in this repository's
+documents means the separate `krishanraja/legibility-worker` repository.)
 
 A `null` or below-gate read is not a failure of billing: it costs the caller nothing and does not
 consume quota (see Billing).
@@ -88,8 +94,10 @@ step (an earlier draft of the docs described one; it was never built).
   sha256-hashed at rest and shown once.
 - **x402 (agents, no key):** MCP discovery is free. `tools/call` returns HTTP 402 with payment
   requirements; the agent pays in USDC on **Base Sepolia** (testnet), resends with an `X-PAYMENT`
-  header, and the facilitator verifies and settles. The full flow is wired; live on-chain settlement
-  is pending a funded buyer wallet (a Base Sepolia faucet drip). See
+  header, and the facilitator verifies and settles. The flow is wired but
+  switched off in production until a payee address is set (`X402_RECIPIENT`): on 2026-12-21 the 402
+  quoted the zero address, so do not pay against it. After that, the first settlement needs a funded
+  buyer wallet. See
   [docs-internal/api.md](./docs-internal/api.md).
 
 ## Billing
@@ -119,12 +127,12 @@ automatically only when `FOUNDING_AUTO_TRIAL=true` (off). Nothing about a trial 
 ## Trust, calibration, and instrumentation
 
 - **Content validity.** The worker separates real products from 404s, block pages, and homepage
-  redirects with a deterministic-first content check, backed by an optional Haiku verifier behind the
-  `PLINTH_LLM_VERIFY` flag (`worker/src/isproduct.ts`).
+  redirects with a deterministic-first content check, backed by a Haiku verifier on ambiguous pages. It is on when the
+  worker has an Anthropic key and off with `LEGIBILITY_LLM_VERIFY=0` (`worker/src/isproduct.ts`).
 - **Calibrated confidence.** Confidence is passed through an isotonic calibration
   (`worker/src/calibrate.ts` + `calibration.json`) fit on a held-out golden split, so the number is a
   probability, not a coverage proxy. On that split: precision at the gate 1.0 (Wilson lower bound
-  0.832), adversarial rejection 1.0, GTIN recall 1.0, zero crashes.
+  0.832), adversarial rejection 1.0, GTIN recall 1.0, zero crashes (measured 2026-07-06, n=63).
 - **Stable identity.** Every trusted product mints an opaque `legibility_id` that is stable across reads
   and returned in the response and stored in `product_cache`.
 - **Every call is an observation.** Each call is stamped with its confidence, method, domain,

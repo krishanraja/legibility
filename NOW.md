@@ -68,7 +68,6 @@ Broken, blocked or waiting:
 - 2026-12-19 answers-weekly.yml gained a stall check (scripts/answers-brief.ts --check-stall) so a frozen hub shows red instead of green.
 - 2026-12-15 Answer and /why pages now have Markdown copies with the same words, so assistants can read and cite them; this helps developers find the API but does not move this week's production-agent count directly.
 - **2026-12-11: the fleet's weekly branch sweep was added** (`aab068d`, #96): a scheduled workflow (`.github/workflows/branch-sweep.yml`) that deletes branches whose work is already on main and lists the rest, per the canon's branch-hygiene ruling. The same day the canon block in `AGENTS.md` was synced to v2026.12.10.9 (`57b4b5f`, #95). No product code changed.
-- **2026-11-20: Firecrawl (page reading) and Parallel (web search) keys exist for this project, unused.** They were added to the edge function secrets of the Supabase project this repository runs on; checked by name only, no value read, no spend yet. They are readable from that project's edge functions only, not from GitHub Actions, Vercel or Python unless mirrored (a secret write that needs Krish's approval). The extraction lives in the separate worker, so any page-reading fallback belongs there: compare it against the worker's own extractor on a sample first, and keep the 100 percent coverage rule for anything added under `src/lib/api` (`5cf64af`; closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md`).
 
 ## What is next and what is waiting on Krish
 

@@ -8,6 +8,7 @@ describes current behaviour; NOW.md and the state doc do.
 
 - documentation sweep at `e8cbdf3`: README, AGENTS.md, `docs/OUTSTANDING.md`, `docs-internal/`, the GTM banners and NOW.md reconciled with the code, the live site and GitHub. The North Star outcome now leads the README and AGENTS.md.
 - replaced in NOW.md: "Next (2026-12-20): Check the first scheduled result against the dashboard weekly count." The scheduled run published 0 on 2026-12-21; the comparison itself stays open in NOW.md as its own item.
+- rolled from NOW.md: **2026-11-20: Firecrawl (page reading) and Parallel (web search) keys exist for this project, unused.** They were added to the edge function secrets of the Supabase project this repository runs on; checked by name only, no value read, no spend yet. They are readable from that project's edge functions only, not from GitHub Actions, Vercel or Python unless mirrored (a secret write that needs Krish's approval). The extraction lives in the separate worker, so any page-reading fallback belongs there: compare it against the worker's own extractor on a sample first, and keep the 100 percent coverage rule for anything added under `src/lib/api` (`5cf64af`; closeout note `now-notes/2026-11-20-firecrawl-parallel-keys.md`).
 
 ## 2026-12-19
 

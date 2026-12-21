@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-10-21
+Last verified: 2026-12-21
 
 The answer hub is a shelf of direct answers to questions developers and agents ask, at
 `https://legibility.io/answers`. It exists for the North Star: an agent, or the developer
@@ -35,7 +35,10 @@ Weekly. Every Monday at 07:23 UTC, `.github/workflows/answers-weekly.yml` opens 
 service other than GitHub issues. It can also be run by hand from the Actions tab; a second run
 in the same week does not open a duplicate.
 
-Aim for one to three posts a week. A week with none is better than a week with a weak one.
+Aim for one to three posts a week. A week with none is better than a week with a weak one, but three
+in a row is a stall: the job fails when the newest post is older than 21 days, and only a new post
+clears it. **Stalled as of 2026-12-21:** the newest post is dated 2026-10-21 and that day's run failed
+on that check. Any session can clear it by publishing the first candidate in the backlog.
 
 ## Sourcing questions
 

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-10-21
+Last verified: 2026-12-21
 
 Candidate questions for the answer hub at `/answers`. The weekly workflow
 (`.github/workflows/answers-weekly.yml`) reads this file, skips any slug that is already

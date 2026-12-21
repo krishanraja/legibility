@@ -10,7 +10,7 @@ gate) is logged for calibration and metrics but charges nothing and does
 
 Confidence is a **calibrated probability**, not a heuristic score. The
 worker runs a content-validity stage (`worker/src/isproduct.ts`, a Haiku
-verifier behind `PLINTH_LLM_VERIFY`, deterministic-first), a rewritten
+verifier, off with `LEGIBILITY_LLM_VERIFY=0`, deterministic-first), a rewritten
 `confidence.ts`, and isotonic calibration (`worker/src/calibrate.ts` +
 `calibration.json`). Because the score is calibrated, the 0.7 gate means
 "about 70% likely to be correct." That is the North Star unit: we take
@@ -28,7 +28,6 @@ zero crashes. Each billable read stamps `confidence`, `method`, `domain`,
 | Free    | none (no card)       | none                | $0            | 1,000                  | none, hard stop |
 | Starter | `Legibility Starter` | `plinth_starter_v1` | $29           | 5,000                  | $0.01/read      |
 | Growth  | `Legibility Growth`  | `plinth_growth_v1`  | $199          | 50,000                 | $0.005/read     |
-| Custom  | quote                | quote               | quote         | quote                  | quote           |
 
 The lookup keys still read `plinth_*`. A Stripe lookup key cannot be
 edited in place; changing one means minting a new price, which would
@@ -128,7 +127,8 @@ paragraph is part of the change, not a follow-up to it.
 
 - **Status:** implemented on **Base Sepolia** (testnet). The verify-then-
   settle path exists in code, but **no live settlement has occurred yet**;
-  it is blocked on a Base Sepolia faucet top-up (founder action). Treat
+  it is blocked first on a payee address (`/api/health` said `x402: off` on
+  2026-12-21) and then on a Base Sepolia faucet top-up, both founder actions. Treat
   x402 revenue as **$0 to date**. Mainnet is a later milestone, not GA-gated
   copy we should ship as if live.
 - Per-call USDC settles directly to `X402_RECIPIENT`; we do not custody funds.
@@ -162,9 +162,9 @@ Cost structure by path:
 - **Hard, bot-hostile retailers** (Apple, Nike, Lego): the datacenter IP is
   blocked. A **Bright Data Web Unlocker fallback** exists
   (`worker/src/unblock.ts`, fallback-only, pay-per-success, cost-capped) at
-  roughly **$0.003 per successful read**. It is currently **DORMANT**,
-  pending a Bright Data payment method and zone. When enabled, margin on
-  these hard reads runs about **40% to 75%**: against the $0.005 Growth
+  roughly **$0.003 per successful read**. The worker's production
+  environment has it configured (read 2026-11-15), with no recorded trusted read
+  of those retailers yet. Margin on these hard reads would run about **40% to 75%**: against the $0.005 Growth
   overage rate a $0.003 success is ~40%, and against the $0.01 Starter
   overage rate it is ~70%. Bundled into an included allotment the effective
   margin sits inside that band. Because it is fallback-only and
@@ -179,7 +179,6 @@ one with a true per-success external cost.
 ## Invoicing
 
 - Stripe invoices are mirrored to the `invoices` table for in-app history.
-- Custom plans get a manual invoice via Stripe.
 - Tax: collected via Stripe Tax once domiciled.
 
 ## Revenue recognition
@@ -188,7 +187,6 @@ one with a true per-success external cost.
 - Overage: at invoice date (once metered reporting is live; today it is a
   measured figure only).
 - x402: at settlement (none to date).
-- Custom annuals: ratable over the term.
 
 ## Refunds
 

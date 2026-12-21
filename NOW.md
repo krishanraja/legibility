@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-20
+as_of: 2026-12-21
 head: 4d66099
 lifecycle: beta
 production_url: https://legibility.io
@@ -34,26 +34,27 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-20)
+## Where it is right now (as of 2026-12-21)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-21","current_source":"northstar_weekly_keys, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running"} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-21 UTC).
 
-Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 runs on testnet only.
+Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 is off.
 
 Live and recorded as verified:
 
-- The daily reader uses the existing weekly external key RPC and requests only a count. The metric stays unchanged on a missing or invalid response. (2026-12-20)
+- **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and an unpaid `tools/call` quotes the zero address as payee; no card payment can complete. An API key on the Free plan is the one path open.
+- The daily reader uses the existing weekly external key RPC and requests only a count; its first scheduled run published 0 on 2026-12-21. The metric stays unchanged on a missing or invalid response. (2026-12-21)
 - The quickstart now links signed-in developers directly to key creation and offers magic-link sign-in for new builders. The shared example guards against an unset key and explains a below-threshold result. (2026-12-20)
-- The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. (2026-12-19)
-- Merged to main in #102; deploy not verified here. Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
+- The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
+- Live since #102 (`/answers.md` answered on 2026-12-21). Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`).
 - The answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages, checked by tests against the code (`346c1c3`).
-- The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); its last recorded run, on 19 Oct, succeeded (GitHub Actions readback, 22 Oct).
-- Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 27 Oct (#52, GitHub Actions readback).
+- The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback).
+- Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
 
 Built but not live:
 
-- x402 settles on Base Sepolia only; the flow reaches the facilitator and returns `insufficient_balance`, so only a funded buyer wallet is missing (`docs/OUTSTANDING.md`). Metered overage is measured but not reported to Stripe, and the Bright Data unblocker is built and deliberately off (`README.md`, "Billing", "Honest scope").
+- x402 is built for Base Sepolia only and is off in production: it needs a payee address, then a funded buyer wallet, then mainnet (`docs/OUTSTANDING.md`). Metered overage is measured but not reported to Stripe. The worker's Bright Data fallback is configured (read 2026-11-15) with no recorded trusted read of a hard retailer (`README.md`, "Honest scope").
 
 Broken, blocked or waiting:
 
@@ -61,6 +62,7 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-21 The current documents were checked against the code, the live site and GitHub. Corrected: x402 described as live, the Bright Data fallback as off, the worker's old flag name, a Custom plan with Slack and an SLA that does not exist, and DNS "still propagating". `docs/OUTSTANDING.md` now opens with the three doors to clear first.
 - 2026-12-20 Weekly builder accounts and external production keys are separate measures. The UTC reader uses the existing production-key definition and ladder.
 - 2026-12-20 Six docs tests passed against the quickstart and MCP entry paths. No authenticated production read was made.
 - 2026-12-19 answers-weekly.yml gained a stall check (scripts/answers-brief.ts --check-stall) so a frozen hub shows red instead of green.
@@ -70,8 +72,11 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-20): Check the first scheduled result against the dashboard weekly count.
-- Create the MCP Registry publishing key, publish `server.json`, and submit the directory listings (the 5 November date has passed; whether it was met is unverified) (`docs-internal/ops.md`, "Publish to the MCP Registry").
+- Next (2026-12-21): Krish creates the MCP Registry publishing key and publishes `server.json`, 46 days past its 5 November date, so agents can find the server (`docs-internal/ops.md`, "Publish to the MCP Registry"; five steps). Proof: a registry search for "legibility" returns `io.legibility/mcp`.
+- **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
+- **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
+- **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
+- **Compare the reader with the dashboard (Krish or a session with admin sign-in):** the scheduled 0 of 2026-12-21 has not been checked against the weekly count on `/dashboard/metrics`.
 - Give the growth export a dedicated token, so rotating the engine's Control Center bearer cannot break it (`docs-internal/ops.md`, "Growth export token").
 - Mark `generate_lead`, `sign_up` and `test_run` as key events in Google Analytics admin.
 - Confirm or change A8's defaults (5,000 reads, the clock from the grant, Free from day 30, automatic Founding 200 trials off).
@@ -79,12 +84,12 @@ Broken, blocked or waiting:
 - Proposed for Krish, since only he edits `docs/NORTH_STAR.md`: its line "Its weekly measure stays the trusted-reads North Star metric in `docs/KILL-CRITERIA.md`" should cite `northstar_weekly_keys()`, which is what the number counts; the metric in `docs/KILL-CRITERIA.md` is now named the kill metric, a looser per-account measure.
 - Activate card payments on the live Stripe account (only Stripe onboarding can clear it), then allow the live canary that closes the last billing gaps and turns on metered overage (`docs/OUTSTANDING.md`).
 - Rotate the exposed secrets named in `docs/OUTSTANDING.md` and `docs/security-rotation.md`.
-- Drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`, "optional / verification"); mainnet settlement is what the North Star needs.
 - Page-reading (Firecrawl) and web-search (Parallel) keys sit in the project's edge function secrets, unused; nothing is adopted until the worker's weak pages are listed and measured.
-- Fund Exa for fuzzy-name resolve; decide on a Bright Data payment method and zone; line up 2 to 3 design partners; counsel review of `/terms` and `/privacy`; the paid GA decision (`docs/OUTSTANDING.md`).
+- Fund Exa for fuzzy-name resolve; line up 2 to 3 design partners; counsel review of `/terms` and `/privacy`; the paid GA decision (`docs/OUTSTANDING.md`).
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-20): holds.
+- **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
+- North Star check (2026-12-21): holds.
 
 ## Read next
 
@@ -92,7 +97,7 @@ Broken, blocked or waiting:
 2. `public/llms.txt` and `public/llms-full.txt`: the current, CI-gated statements of what exists; where `docs/gtm/` disagrees with them, they win (`docs/gtm/README.md`).
 3. `README.md`: the developer front door: tools, auth, billing and honest scope.
 4. `docs-internal/README.md`: the routing table to the role docs (engineering, data model, API, billing, ops, security, legal).
-5. `docs/KILL-CRITERIA.md`: the weekly North Star metric and the kill floor.
+5. `docs/KILL-CRITERIA.md`: the kill metric and the kill floor.
 6. `docs/OUTSTANDING.md`: what still needs a human action.
 7. `docs/ANSWER-HUB.md`: how the answer hub is written and kept.
 
@@ -102,4 +107,5 @@ Broken, blocked or waiting:
 - `docs/AUDIT-2026-08-06.md`, `docs/AUTONOMOUS-HARDENING-PLAN.md` and `docs/PHASE-0-RECONCILIATION.md`: point-in-time records from 2026-08-06, written before the database move and the repositioning; current state is in `README.md` and `docs/OUTSTANDING.md`.
 - `docs/security-rotation.md`'s queue "as of 2026-07-05": the open rotation is tracked in `docs/OUTSTANDING.md`.
 - Comments in the applied migrations under `supabase/migrations/` still name the old Supabase project; they are history and are not edited once applied. Apply new migrations only to the project named in `supabase/config.toml`.
-- The worker's own variable names (for example its LLM verifier flag) are quoted in the docs as the worker repository had them and are not checked here.
+- `public/llms.txt`, the site pages and one answer still say the Bright Data unblocker is switched off; the worker's production environment has it configured (read 2026-11-15). The free check uses one plain request, so the statement holds there, not for the API. The hard-retailer reads above settle what to say.
+- The repository's homepage field on GitHub points at `plinth-tan.vercel.app`, which is dead (404 on 2026-12-21). The site is https://legibility.io; Krish changes the field in the repository settings.

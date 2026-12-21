@@ -20,16 +20,19 @@
 > a human in the loop, and an agent acting on them would have made claims the
 > product cannot support:
 >
-> - The Bright Data unblocker is **dormant and deliberately switched off**. It
->   was described as live with named retailers verified. The front page,
+> - The Bright Data unblocker must **not be pitched**. The worker has had it
+>   configured since at least 2026-11-15, but no trusted read of a named
+>   retailer is recorded and the public copy still says it is off. It was
+>   described here as live with named retailers verified. The front page,
 >   `public/llms.txt` and `docs-internal/product.md` all say a site being
 >   unreadable without it _is the finding_, so pitching it inverts the
 >   argument the product rests on.
 > - There is **no Custom or Enterprise plan, no Slack channel and no SLA**.
 >   `scripts/check-geo.ts` fails the build if those claims reappear in
 >   `llms.txt`, because they were removed from there once already.
-> - The cohort index is **built and has never been run**, so no cohort figure
->   exists. Do not cite one.
+> - The cohort index had **never been run** when this was written. It has run
+>   since 2026-09-23 and is swept every Monday, so cite only the figure shown
+>   at `/readability`, with its date.
 >
 > The current, accurate statements of what exists are `public/llms.txt` and
 > `public/llms-full.txt`, both of which are gated in CI. Where this directory
@@ -211,8 +214,7 @@ read charges nothing and consumes no quota).**
 | ------- | ----------- | ------------------------- | ---------------------- | ------------------------------ |
 | Free    | $0, no card | 1,000                     | none, hard stop at cap | key, REST + MCP, email support |
 | Starter | $29/mo      | 5,000                     | $0.01/read             | priority email                 |
-| Growth  | $199/mo     | 50,000                    | $0.005/read            | higher limits, Slack, SLA      |
-| Custom  | quote       | 250,000+/mo               | quote                  | on-prem extractor, residency   |
+| Growth  | $199/mo     | 50,000                    | $0.005/read            | higher limits                  |
 
 Note for agents: overage rates are defined but automatic metering to Stripe
 is founder-gated on a live canary, so do not promise auto-billed overage as

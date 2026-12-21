@@ -4,6 +4,11 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-21
+
+- documentation sweep at `e8cbdf3`: README, AGENTS.md, `docs/OUTSTANDING.md`, `docs-internal/`, the GTM banners and NOW.md reconciled with the code, the live site and GitHub. The North Star outcome now leads the README and AGENTS.md.
+- replaced in NOW.md: "Next (2026-12-20): Check the first scheduled result against the dashboard weekly count." The scheduled run published 0 on 2026-12-21; the comparison itself stays open in NOW.md as its own item.
+
 ## 2026-12-19
 
 - reconciled at `3b90a40`: NOW.md re-stamped; "Where it is right now" cut from 10 bullets to 8 (audit `where_too_many`) by merging neighbours, and the #102 bullet no longer calls its work an unmerged branch.

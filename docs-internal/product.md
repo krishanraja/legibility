@@ -120,8 +120,8 @@ settlement. Each has its way out in [../docs/OUTSTANDING.md](../docs/OUTSTANDING
 
 ## Success metrics
 
-- **North Star:** production agents making trusted reads this week, 1,000 by
-  29 March 2027 ([../docs/NORTH_STAR.md](../docs/NORTH_STAR.md)), counted by
+- **North Star:** production agents making trusted reads this week. The target
+  and deadline are in [../docs/NORTH_STAR.md](../docs/NORTH_STAR.md); it is counted by
   `northstar_weekly_keys()`. The reading is in [../NOW.md](../NOW.md).
 - **Kill metric:** weekly trusted reads per active account, with the stop
   conditions in [../docs/KILL-CRITERIA.md](../docs/KILL-CRITERIA.md). A trusted read is a

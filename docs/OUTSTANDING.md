@@ -1,7 +1,7 @@
 # Legibility: outstanding checklist
 
-This list exists to clear the way to the North Star: 1,000 production agents making trusted reads a
-week by 29 March 2027 ([`NORTH_STAR.md`](NORTH_STAR.md); the reading is in `NOW.md`). The engine,
+This list exists to clear the way to the North Star: outside production agents making trusted
+reads every week ([`NORTH_STAR.md`](NORTH_STAR.md) has the target and deadline, `NOW.md` the reading). The engine,
 trusted-read billing, quota and monitoring work. What stops an outside agent finding Legibility and
 paying it is below, most valuable first, with whose move it is. Last updated 2026-12-21.
 

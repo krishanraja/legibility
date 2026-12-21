@@ -57,8 +57,7 @@ answers your agent could actually trust. Lead with that line every time.
 | ------- | ----------- | ------------------------- | ---------------------- | ------------------------------ |
 | Free    | $0, no card | 1,000                     | none, hard stop at cap | key, REST + MCP, email support |
 | Starter | $29/mo      | 5,000                     | $0.01/read             | priority email                 |
-| Growth  | $199/mo     | 50,000                    | $0.005/read            | higher limits, Slack, SLA      |
-| Custom  | quote       | 250,000+/mo               | quote                  | on-prem extractor, residency   |
+| Growth  | $199/mo     | 50,000                    | $0.005/read            | higher limits                  |
 
 **Overage honesty rule.** The overage rates above are defined, but automatic
 metering to Stripe is not shipped (`00` section 5). Never promise auto-billed
@@ -69,13 +68,13 @@ way: "you will not get a surprise bill; you hit the cap and we talk."
 **Tier-by-volume decision rule.** Estimate the prospect's monthly trusted
 reads from the qualifying call (`{{monthly_read_estimate}}`), then:
 
-| Estimated trusted reads/mo                               | Quote                                                        |
-| -------------------------------------------------------- | ------------------------------------------------------------ |
-| Under 1,000, evaluating                                  | **Free.** No card. Let the product prove itself.             |
-| 1,000 to 5,000                                           | **Starter, $29/mo.**                                         |
-| 5,000 to 50,000                                          | **Growth, $199/mo.**                                         |
-| Over 50,000, or needs on-prem extractor / data residency | **Custom quote.** Do not name a number; escalate to founder. |
-| Any volume, but moat-critical target                     | **Design-partner offer (section 4), not a tier.**            |
+| Estimated trusted reads/mo                               | Quote                                                           |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| Under 1,000, evaluating                                  | **Free.** No card. Let the product prove itself.                |
+| 1,000 to 5,000                                           | **Starter, $29/mo.**                                            |
+| 5,000 to 50,000                                          | **Growth, $199/mo.**                                            |
+| Over 50,000, or needs on-prem extractor / data residency | No plan covers this. Do not name a number; escalate to founder. |
+| Any volume, but moat-critical target                     | **Design-partner offer (section 4), not a tier.**               |
 
 Rule of thumb for the quote: quote the tier whose cap comfortably covers
 their estimate with headroom, not the tier they will immediately overflow.
@@ -486,7 +485,7 @@ they are not a beta design partner. Offer Free and revisit later.
   wants more free time, the ask is: is `report_outcome` flowing and is the
   `legibility_id` stored? If yes, extending is easy. If no, there is nothing to
   extend.
-- **Custom / on-prem / residency: do not name a number.** Escalate to founder.
+- **On-prem or residency: no plan covers it, so do not name a number.** Escalate to founder.
 - **Never promise roadmap as a term.** Not Apple coverage, not webhooks, not
   mainnet x402, not SDKs, not auto-billed overage.
 

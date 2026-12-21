@@ -15,9 +15,9 @@ The public site also measures whether a machine can read a
 website (the free check, the `/readability` index and the `/why` pages); the
 API above is the same reading engine sold to developers.
 
-**What every task here serves:** 1,000 production agents making trusted reads
-every week by 29 March 2027 ([../docs/NORTH_STAR.md](../docs/NORTH_STAR.md)). The
-current reading and the next step are in [../NOW.md](../NOW.md).
+**What every task here serves:** outside production agents making trusted
+reads every week. The target and deadline are in
+[../docs/NORTH_STAR.md](../docs/NORTH_STAR.md). The current reading and the next step are in [../NOW.md](../NOW.md).
 
 **Status (2026-12-21): live and in private beta** at https://legibility.io.
 All four tools, key auth, metering, rate limiting, the dashboard, Stripe

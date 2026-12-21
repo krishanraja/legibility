@@ -214,8 +214,7 @@ read charges nothing and consumes no quota).**
 | ------- | ----------- | ------------------------- | ---------------------- | ------------------------------ |
 | Free    | $0, no card | 1,000                     | none, hard stop at cap | key, REST + MCP, email support |
 | Starter | $29/mo      | 5,000                     | $0.01/read             | priority email                 |
-| Growth  | $199/mo     | 50,000                    | $0.005/read            | higher limits, Slack, SLA      |
-| Custom  | quote       | 250,000+/mo               | quote                  | on-prem extractor, residency   |
+| Growth  | $199/mo     | 50,000                    | $0.005/read            | higher limits                  |
 
 Note for agents: overage rates are defined but automatic metering to Stripe
 is founder-gated on a live canary, so do not promise auto-billed overage as

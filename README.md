@@ -3,11 +3,11 @@
 Typed product data for software agents. One call turns a product URL, a GTIN barcode, or a fuzzy
 product name into a typed product object with per-field confidence, a price expressed as a band,
 the source method, and the per-call cost stamped in the response. It is exposed over both REST and
-MCP, and payable either with an API key or per call in USDC over x402.
+MCP. Calls use an API key; per-call payment in USDC over x402 is built and currently off (see Status).
 
-**What it is here to achieve:** 1,000 production agents making trusted reads every week by
-29 March 2027 ([`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md)). This week's reading, the gap and the one
-next step are in [`NOW.md`](./NOW.md). Work that does not put an outside agent on the API comes second.
+**What it is here to achieve:** outside production agents that make trusted reads every week and pay
+per call. The number and its deadline are in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's
+reading, the gap and the one next step are in [`NOW.md`](./NOW.md). Work that does not put an outside agent on the API comes second.
 
 **Status: live, private beta.** App at https://legibility.io. All four tools, key auth, trusted-read
 metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server are deployed. Two

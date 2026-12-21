@@ -23,7 +23,7 @@ Legibility measures whether a machine can read a website, and records why when i
 
 ## Who it is for and why it matters for Mindmake
 
-Two buyers, per the repo. The front page is "written for a commercial buyer, not a developer": the commercial owner of a catalogue whose site AI assistants cannot read, so the assistant answers from a marketplace or a competitor and the brand never sees the visit (`docs/gtm/README.md`; `public/llms.txt`). The API is for developers building agents that need product facts they can gate on (`README.md`). The North Star is about the second: agents paying per call on mainnet (`docs/NORTH_STAR.md`): 1,000 production agents making trusted reads a week by 29 March 2027, on a ladder that asks for 43 this week and has 0.
+Two buyers, per the repo. The front page is "written for a commercial buyer, not a developer": the commercial owner of a catalogue whose site AI assistants cannot read, so the assistant answers from a marketplace or a competitor and the brand never sees the visit (`docs/gtm/README.md`; `public/llms.txt`). The API is for developers building agents that need product facts they can gate on (`README.md`). The North Star is about the second: agents paying per call on mainnet (`docs/NORTH_STAR.md`).
 
 What it proves for Mindmake: Krish sees a shift (assistants reading pages instead of people) and makes it measurable while it still counts, with every published figure carrying its method and its limits. Angles a writer can use:
 
@@ -42,7 +42,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
-- **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and an unpaid `tools/call` quotes the zero address as payee; no card payment can complete. An API key on the Free plan is the one path that works.
+- **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and an unpaid `tools/call` quotes the zero address as payee; no card payment can complete. An API key on the Free plan is the one path open.
 - The daily reader uses the existing weekly external key RPC and requests only a count; its first scheduled run published 0 on 2026-12-21. The metric stays unchanged on a missing or invalid response. (2026-12-21)
 - The quickstart now links signed-in developers directly to key creation and offers magic-link sign-in for new builders. The shared example guards against an unset key and explains a below-threshold result. (2026-12-20)
 - The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
@@ -63,7 +63,6 @@ Broken, blocked or waiting:
 ## What changed recently
 
 - 2026-12-21 The current documents were checked against the code, the live site and GitHub. Corrected: x402 described as live, the Bright Data fallback as off, the worker's old flag name, a Custom plan with Slack and an SLA that does not exist, and DNS "still propagating". `docs/OUTSTANDING.md` now opens with the three doors to clear first.
-
 - 2026-12-20 Weekly builder accounts and external production keys are separate measures. The UTC reader uses the existing production-key definition and ladder.
 - 2026-12-20 Six docs tests passed against the quickstart and MCP entry paths. No authenticated production read was made.
 - 2026-12-19 answers-weekly.yml gained a stall check (scripts/answers-brief.ts --check-stall) so a frozen hub shows red instead of green.
@@ -85,7 +84,6 @@ Broken, blocked or waiting:
 - Proposed for Krish, since only he edits `docs/NORTH_STAR.md`: its line "Its weekly measure stays the trusted-reads North Star metric in `docs/KILL-CRITERIA.md`" should cite `northstar_weekly_keys()`, which is what the number counts; the metric in `docs/KILL-CRITERIA.md` is now named the kill metric, a looser per-account measure.
 - Activate card payments on the live Stripe account (only Stripe onboarding can clear it), then allow the live canary that closes the last billing gaps and turns on metered overage (`docs/OUTSTANDING.md`).
 - Rotate the exposed secrets named in `docs/OUTSTANDING.md` and `docs/security-rotation.md`.
-
 - Page-reading (Firecrawl) and web-search (Parallel) keys sit in the project's edge function secrets, unused; nothing is adopted until the worker's weak pages are listed and measured.
 - Fund Exa for fuzzy-name resolve; line up 2 to 3 design partners; counsel review of `/terms` and `/privacy`; the paid GA decision (`docs/OUTSTANDING.md`).
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).

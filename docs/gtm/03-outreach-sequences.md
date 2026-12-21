@@ -172,16 +172,16 @@ saves a call.
 
 <!-- Corrected 2026-09-23: this template claimed hard retailers were reachable
      "through a Web Unlocker (Nike, Lego, MediaMarkt are verified)". The
-     unblocker is built and switched off. Sending that sentence would have
+     unblocker has no recorded trusted read of them. Sending that sentence would have
      promised a capability the product does not have, in an email whose whole
      purpose is to state the honest boundary. -->
 
 Legibility returns trusted objects today on Shopify, barcodes/GTIN, and
 cooperating JSON-LD. Sites that refuse a plain server request, which includes
 Apple and most top-tier anti-bot retailers, return a graceful null at no charge
-rather than a made-up object. We do not route around a refusal: a proxy
-fallback exists and is deliberately switched off, because a site being
-unreadable without one is the finding. Price is a band, not a live
+rather than a made-up object. A proxy fallback exists for refused pages, but
+it has no recorded trusted read of those retailers, so I will not promise one.
+Price is a band, not a live
 spot guarantee. If your targets are mostly Amazon or Apple, I will tell you
 before you spend a cent.
 

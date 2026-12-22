@@ -27,6 +27,7 @@ const v1 = readdirSync(resolve(root, "src/routes/api/v1"))
 const restSources = [
   ...v1,
   read("src/lib/api/http.ts"),
+  read("src/lib/api/unavailable.ts"),
   read("src/integrations/supabase/entitlement.server.ts"),
 ].join("\n");
 const mcp = read("src/routes/api/mcp.ts");

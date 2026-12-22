@@ -35,8 +35,15 @@ needs Krish:
 
 ## Founder actions (blocking GA)
 
-- [ ] **Set the x402 payee address.** `/api/health` reported `x402: off` on 2026-12-21, and an
-      unpaid `tools/call` on `/api/mcp` quoted the zero address as payee, so no agent can pay.
+- [ ] **Apply migration `20261222010000_takedown_marker_and_view_rights.sql`** to the project in
+      `supabase/config.toml`, by the usual route (`docs-internal/ops.md`, "Deploy"). It keeps a
+      taken-down page from being read again, and closes the two index views to the public key.
+      Nothing in the app waits for it. Done when the Supabase security advisor no longer lists
+      `domain_latest` and `cohort_readability`.
+
+- [ ] **Set the x402 payee address.** `/api/health` reported `x402: off` on 2026-12-21, so no agent
+      can pay. Since 2026-12-22 a call without a key is told how to get a free one, where it used to
+      be asked to pay the zero address, and a payment is taken only for a trusted read.
       `docs/PHASE-0-RECONCILIATION.md` recorded the variable as set on 2026-08-06; when it was lost
       is not recorded. Set `X402_RECIPIENT` (a public wallet address) in Vercel, Production, and
       redeploy. Done when `/api/health` says `x402: configured`.
@@ -164,8 +171,8 @@ needs Krish:
 - [ ] **Onboarding "Run it now" inline first call** (the magic-moment UX on the dashboard). The
       quickstart page has linked sign-in, key creation and a guarded first read since 2026-12-20;
       the call inside the dashboard is still to build.
-- [ ] **Alert delivery** (Resend via `pg_net`) for the kill-floor alert, once the channel and key
-      exist. The alert itself already computes and records; only outbound delivery is pending.
+- [ ] **Alert delivery by email** (Resend via `pg_net`), once the channel and key exist. Until then
+      the production reader workflow fails twice a day while an alert or a takedown request waits.
 - [ ] **Metered-overage reporter**, verified end to end (blocked on the Stripe live canary above).
 
 ## Done and verified (the fix run)

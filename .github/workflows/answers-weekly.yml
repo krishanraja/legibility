@@ -57,6 +57,24 @@ jobs:
           fi
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file brief-body.md
 
+      # Each brief replaces the last one. Until 2026-12-22 they were never closed and nine piled up.
+      - name: Close the briefs this week's replaces
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '.[] | select(.title | startswith("Answer hub brief: week of ")) | "\(.number)\t\(.title)"' > briefs.tsv
+          title="$(cat brief-title.txt)"
+          current="$(awk -F '\t' -v t="$title" '$2 == t { print $1; exit }' briefs.tsv)"
+          if [ -z "$current" ]; then
+            echo "This week's brief is not open, so nothing replaces the older ones."
+            exit 0
+          fi
+          awk -F '\t' -v t="$title" '$2 != t { print $1 }' briefs.tsv | while read -r number; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason "not planned" \
+              --comment "Replaced by this week's brief, #$current."
+          done
+
       # The brief alone goes green forever. From 2026-11-16 to 2026-12-15 it reissued the same
       # three candidates every Monday while no post was published after 2026-10-21. Fail the
       # run when the newest post is older than STALL_DAYS so a frozen hub shows red.

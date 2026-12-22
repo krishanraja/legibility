@@ -18,14 +18,14 @@ The interim pages are honest about real behaviour. Counsel review is required be
 1. Request via `/takedown` or `legal@<domain>`.
 2. Acknowledge within 24h.
 3. Verify the requester has standing (rights holder or authorised agent).
-4. Purge cache rows keyed on the URL.
-5. This app keeps no blocklist and returns no 451 (the public errors page dropped the 451 on
-   2026-10-21 because the API never returned it). A later call can read and cache the URL again,
-   so do not promise blocking; it would need building first.
+4. Set `takedown = true` on every cache row keyed on the URL (`ops.md`, "Takedown received").
+5. A flagged page is not read again: calls for it return `product: null`. The flag is per page, not
+   per site, and there is no 451. It lasts only once migration `20261222010000` is applied; before
+   that the purge deletes the flag within 30 minutes, so do not promise blocking until then.
 6. Notify the requester. Log the action.
 
-The `product_cache` purge cron (every 30 minutes) also reaps any row flagged
-`takedown = true`, so a takedown is enforced promptly even between reads.
+The `product_cache` purge cron (every 30 minutes) empties any row flagged `takedown = true` and keeps
+the flag. The Production reader count workflow fails twice a day while a request is unanswered.
 
 ## Fetch posture (robots / ToS / CFAA)
 

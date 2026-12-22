@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { postOnly } from "@/lib/api/http";
+import { orUnavailable } from "@/lib/api/unavailable";
 import { priceDelta } from "@/lib/api/price-delta";
 
 // v1 REST: compare_products. Extracts 2 to 5 product URLs (via the worker) and returns a
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/api/v1/compare_products")({
   server: {
     handlers: {
       ...postOnly,
-      POST: async ({ request }) => {
+      POST: orUnavailable(async ({ request }) => {
         const WORKER_URL = process.env.LEGIBILITY_EXTRACTOR_URL;
         const WORKER_TOKEN = process.env.LEGIBILITY_EXTRACTOR_TOKEN;
         if (!WORKER_URL || !WORKER_TOKEN)
@@ -137,42 +138,23 @@ export const Route = createFileRoute("/api/v1/compare_products")({
         );
         const { stampFromResponse } = await import("@/lib/api/meter");
         const stamp = stampFromResponse(JSON.stringify(best ?? {}), { url: (urls as string[])[0] });
-        try {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          await Promise.all([
-            supabaseAdmin.from("usage_events").insert({
-              user_id: principal.userId,
-              api_key_id: principal.keyId,
-              tool: "compare_products",
-              endpoint: "/api/v1/compare_products",
-              cached,
-              status: 200,
-              cost_usd: cost,
-              latency_ms: Date.now() - started,
-              request_id: stamp.request_id,
-              confidence: stamp.confidence,
-              product_returned: stamp.product_returned,
-              billable: stamp.billable,
-              domain: stamp.domain,
-              envelope_hash: stamp.envelope_hash,
-              calibration_version: stamp.calibration_version,
-              method: stamp.method,
-            }),
-            supabaseAdmin
-              .from("api_keys")
-              .update({ last_used_at: new Date().toISOString() })
-              .eq("id", principal.keyId),
-          ]);
-        } catch {
-          /* metering best-effort */
-        }
+        const { recordUsage } = await import("@/lib/api/usage");
+        await recordUsage({
+          userId: principal.userId,
+          keyId: principal.keyId,
+          tool: "compare_products",
+          endpoint: "/api/v1/compare_products",
+          status: 200,
+          latencyMs: Date.now() - started,
+          stamp: { ...stamp, cost_usd: cost, cached },
+        });
 
         return json(
           { input: { urls }, items, price_delta, price_delta_reason, cost_usd: cost, cached },
           200,
           rlh,
         );
-      },
+      }),
     },
   },
 });

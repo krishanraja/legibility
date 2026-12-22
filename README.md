@@ -92,12 +92,12 @@ step (an earlier draft of the docs described one; it was never built).
 
 - **API key:** `Authorization: Bearer lgk_...`. Create and revoke in the dashboard. Keys are
   sha256-hashed at rest and shown once.
-- **x402 (agents, no key):** MCP discovery is free. `tools/call` returns HTTP 402 with payment
-  requirements; the agent pays in USDC on **Base Sepolia** (testnet), resends with an `X-PAYMENT`
-  header, and the facilitator verifies and settles. The flow is wired but
-  switched off in production until a payee address is set (`X402_RECIPIENT`): on 2026-12-21 the 402
-  quoted the zero address, so do not pay against it. After that, the first settlement needs a funded
-  buyer wallet. See
+- **x402 (agents, no key):** MCP discovery is free. Once a payee address is set (`X402_RECIPIENT`),
+  `tools/call` returns HTTP 402 with payment requirements; the agent signs a USDC payment on
+  **Base Sepolia** (testnet) and resends with an `X-PAYMENT` header. The payment is verified before
+  the read and taken only when a trusted product comes back. The address is not set in production, so
+  a call without a key returns 401 and says where to get a free one. After that, the first settlement
+  needs a funded buyer wallet. See
   [docs-internal/api.md](./docs-internal/api.md).
 
 ## Billing

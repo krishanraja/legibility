@@ -2,6 +2,7 @@
 // Keys are shown once at creation; only the SHA-256 hash is stored (key_hash is service-role-only).
 import { createHash, randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { LookupUnavailable } from "@/lib/api/unavailable";
 
 export function hashKey(key: string): string {
   return createHash("sha256").update(key).digest("hex");
@@ -14,7 +15,9 @@ export function generateKeyMaterial() {
   return { key, prefix: key.slice(0, 12), last_four: key.slice(-4), key_hash: hashKey(key) };
 }
 
-// Validate a presented key: hash -> lookup non-revoked. Returns the principal or null.
+// Validate a presented key: hash -> lookup non-revoked. Returns the principal, or null when the
+// key is unknown or revoked. When the lookup itself fails it throws LookupUnavailable: the caller
+// is still refused, but with a 503, never told that a good key is bad.
 //
 // A2: `client` is the caller's client name (the REST User-Agent's first product token). On a
 // key's first use (last_used_at still null) it is kept as the first client that used the key.
@@ -30,7 +33,8 @@ export async function validateApiKey(
     .eq("key_hash", key_hash)
     .is("revoked_at", null)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw new LookupUnavailable("key", error.code);
+  if (!data) return null;
   // last_used_at is touched alongside the awaited usage write in the caller (serverless
   // freezes the function after the response, so fire-and-forget writes are lost).
   if (opts.client && data.last_used_at == null) await recordKeyClient(data.id, opts.client);

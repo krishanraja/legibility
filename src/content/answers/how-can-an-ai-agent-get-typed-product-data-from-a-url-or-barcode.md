@@ -2,7 +2,7 @@
 title: "How can an AI agent get typed product data from a URL or a barcode?"
 description: "One read_product call turns a product URL or a GTIN into a typed object with a price band, calibrated confidence and the cost of the call."
 published: "2026-10-21"
-updated: "2026-10-21"
+updated: "2026-12-22"
 tags: [product data, read_product, GTIN, API]
 related:
   [
@@ -18,11 +18,11 @@ An agent that has to decide what to buy needs facts it can act on, not a page of
 
 ## A request that works today
 
-The GTIN below is a real barcode that returns a trusted object:
+Put your free API key in `LEGIBILITY_KEY` first. The GTIN below is a real barcode that returns a trusted object:
 
 ```bash
 curl -X POST https://legibility.io/api/v1/read_product \
-  -H "authorization: Bearer lgk_your_key" \
+  -H "authorization: Bearer $LEGIBILITY_KEY" \
   -H "content-type: application/json" \
   -d '{"gtin":"8076800195057"}'
 ```

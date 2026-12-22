@@ -183,7 +183,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
               "@id": "https://legibility.io/#mcp",
               name: "Legibility MCP server",
               description:
-                "Model Context Protocol server (JSON-RPC 2.0 over HTTP POST, protocol 2025-06-18) exposing read_product and resolve_product. Discovery is free. tools/call is paid with an API key or per call in USDC over x402 on Base Sepolia (testnet; no mainnet settlement yet). Discovery document at /.well-known/mcp.json.",
+                "Model Context Protocol server (JSON-RPC 2.0 over HTTP POST, protocol 2025-06-18) exposing read_product and resolve_product. Discovery is free. tools/call needs an API key or, when payments are switched on, a payment per call in USDC over x402 on Base Sepolia (testnet; no mainnet settlement yet). Discovery document at /.well-known/mcp.json.",
               url: MCP_URL,
               documentation: "https://legibility.io/docs/mcp",
               termsOfService: "https://legibility.io/terms",

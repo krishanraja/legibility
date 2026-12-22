@@ -72,8 +72,8 @@ on trusted scope; the third waits on a payee address.
    `product_cache` at a tenth of the cost, with real per-field confidence on
    the hit. The cache now stores and returns `field_confidence`, alongside the
    stable `legibility_id` and `calibration_version`.
-3. **The agent pays for itself.** An agent hits a 402, settles over x402, and
-   gets the answer with no human signup. Built for Base Sepolia (testnet), with
+3. **The agent pays for itself.** An agent hits a 402, pays over x402 when a trusted read
+   comes back, and gets the answer with no human signup. Built for Base Sepolia (testnet), with
    no settlement yet, and **not reachable today**: production has no payee
    address set (`/api/health` said `x402: off` on 2026-12-21). Mainnet, which
    the North Star needs, is roadmap.

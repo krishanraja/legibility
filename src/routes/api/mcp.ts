@@ -8,12 +8,22 @@ import {
   TOOLS,
   toolCallResult,
 } from "@/lib/api/mcp-tools";
+import { APP_ORIGIN } from "@/config/product";
+import { clientIp, createLimiter } from "@/lib/api/rate-limit";
 import { TRIAL_USED_UP_MESSAGE } from "@/lib/api/trial";
+import { LookupUnavailable, RETRY_AFTER_SECONDS, UNAVAILABLE_MESSAGE } from "@/lib/api/unavailable";
+import type { PaymentRequirements } from "@/lib/api/x402.server";
 
 // MCP server (JSON-RPC 2.0 over HTTP POST). Discovery (initialize / tools/list / ping) is free.
-// tools/call requires EITHER a valid lgk_ API key (Bearer) OR a settled x402 payment
-// (X-PAYMENT header, verified + settled on Base Sepolia via a facilitator). Keyed calls are
-// rate-limited and metered; x402 calls are paid on-chain so they skip account metering.
+// tools/call requires EITHER a valid lgk_ API key (Bearer) OR, when a payee address is
+// configured, an x402 payment (X-PAYMENT header, on Base Sepolia via a facilitator). Keyed calls
+// are rate-limited and metered. An x402 payment is verified first and taken only when a trusted
+// product comes back, so an empty read costs the agent nothing.
+
+// A payment that buys nothing is not taken, so it can be presented again. Without a bound, one
+// signature would buy unlimited empty reads. A payment that is taken cannot be reused: the chain
+// refuses its nonce.
+const paymentCalls = createLimiter(60, 60_000);
 
 function rpc(id: unknown, result: unknown, extraHeaders?: Record<string, string>) {
   return new Response(JSON.stringify({ jsonrpc: "2.0", id: id ?? null, result }), {
@@ -27,6 +37,24 @@ function rpcError(id: unknown, code: number, message: string) {
       headers: { "content-type": "application/json" },
     },
   );
+}
+/** A JSON-RPC error with the HTTP status that carries it. */
+function httpError(
+  id: unknown,
+  status: number,
+  code: number,
+  message: string,
+  extraHeaders?: Record<string, string>,
+) {
+  return new Response(
+    JSON.stringify({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }),
+    { status, headers: { "content-type": "application/json", ...(extraHeaders ?? {}) } },
+  );
+}
+function unavailable(id: unknown) {
+  return httpError(id, 503, -32097, UNAVAILABLE_MESSAGE, {
+    "retry-after": String(RETRY_AFTER_SECONDS),
+  });
 }
 function toolResult(
   id: unknown,
@@ -129,27 +157,51 @@ export const Route = createFileRoute("/api/mcp")({
             if (typeof args.min_confidence === "number")
               payload.min_confidence = args.min_confidence;
 
-            // Auth: a lgk_ key OR a settled x402 payment.
+            // Auth: a lgk_ key OR, when payments are on, an x402 payment.
             const authz = request.headers.get("authorization");
             const presented = authz?.startsWith("Bearer ") ? authz.slice(7).trim() : null;
             const { validateApiKey } = await import("@/integrations/supabase/api-keys.server");
-            const principal = await validateApiKey(presented);
+            let principal: Awaited<ReturnType<typeof validateApiKey>>;
+            try {
+              principal = await validateApiKey(presented);
+            } catch (e) {
+              if (e instanceof LookupUnavailable) return unavailable(id);
+              throw e;
+            }
 
+            const WORKER_URL = process.env.LEGIBILITY_EXTRACTOR_URL;
+            const WORKER_TOKEN = process.env.LEGIBILITY_EXTRACTOR_TOKEN;
+
+            let payment: { header: string; reqs: PaymentRequirements } | undefined;
             let xPaymentResponse: string | undefined;
             if (!principal) {
-              const { paymentRequirements, quote402, settle } =
+              const { paymentRequirements, quote402, verifyPayment, x402Recipient } =
                 await import("@/lib/api/x402.server");
+              const payTo = x402Recipient();
+              if (!payTo) {
+                return httpError(
+                  id,
+                  401,
+                  -32096,
+                  `${presented ? "That API key is unknown or revoked." : "An API key is needed."} Send one as "Authorization: Bearer lgk_...". Create a free key at ${APP_ORIGIN}/dashboard/keys. Pay per call is not switched on.`,
+                  { "www-authenticate": 'Bearer realm="legibility"' },
+                );
+              }
               const resource = new URL(request.url).toString();
-              const desc = `Legibility ${name}`;
+              const reqs = paymentRequirements(resource, `Legibility ${name}`, payTo);
               const xpay = request.headers.get("x-payment");
-              if (!xpay) return json402(quote402(resource, desc));
-              const reqs = paymentRequirements(resource, desc);
-              const s = await settle(xpay, reqs);
-              // A5: every attempt is one ledger row, keyed by the payment's own id.
-              const { recordSettlement } = await import("@/lib/api/x402-ledger");
-              await recordSettlement(xpay, reqs, s, name);
-              if (!s.ok) return json402(quote402(resource, desc, { settle_error: s.reason }));
-              xPaymentResponse = s.settleHeader;
+              if (!xpay) return json402(quote402(reqs));
+              if (paymentCalls.limited(clientIp(request))) {
+                return httpError(id, 429, -32099, "Rate limit exceeded.", { "retry-after": "60" });
+              }
+              const v = await verifyPayment(xpay, reqs);
+              if (!v.ok) {
+                // A5: every attempt is one ledger row, keyed by the payment's own id.
+                const { recordSettlement } = await import("@/lib/api/x402-ledger");
+                await recordSettlement(xpay, reqs, v, name);
+                return json402(quote402(reqs, { settle_error: v.reason }));
+              }
+              payment = { header: xpay, reqs };
             }
 
             // Per-plan rate limit (keyed calls only; x402 calls are paid per call on-chain).
@@ -178,7 +230,13 @@ export const Route = createFileRoute("/api/mcp")({
               // Monthly quota + cost fuse for keyed calls (x402 calls are paid per call).
               const { entitlementCheck } =
                 await import("@/integrations/supabase/entitlement.server");
-              const ent = await entitlementCheck(principal.userId);
+              let ent: Awaited<ReturnType<typeof entitlementCheck>>;
+              try {
+                ent = await entitlementCheck(principal.userId);
+              } catch (e) {
+                if (e instanceof LookupUnavailable) return unavailable(id);
+                throw e;
+              }
               if (!ent.allowed) {
                 return new Response(
                   JSON.stringify({
@@ -199,8 +257,6 @@ export const Route = createFileRoute("/api/mcp")({
               }
             }
 
-            const WORKER_URL = process.env.LEGIBILITY_EXTRACTOR_URL;
-            const WORKER_TOKEN = process.env.LEGIBILITY_EXTRACTOR_TOKEN;
             if (!WORKER_URL || !WORKER_TOKEN) {
               return toolResult(
                 id,
@@ -227,49 +283,39 @@ export const Route = createFileRoute("/api/mcp")({
               /* upstream failure */
             }
 
-            // Meter keyed calls (x402 calls are recorded on-chain by the facilitator).
-            if (principal) {
-              const { stampFromResponse } = await import("@/lib/api/meter");
-              const stamp = stampFromResponse(
-                text,
-                payload as { url?: unknown; gtin?: unknown; name?: unknown },
-              );
-              try {
-                const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-                await Promise.all([
-                  supabaseAdmin.from("usage_events").insert({
-                    user_id: principal.userId,
-                    api_key_id: principal.keyId,
-                    tool: name,
-                    endpoint: "/api/mcp",
-                    cached: stamp.cached,
-                    status,
-                    cost_usd: stamp.cost_usd,
-                    latency_ms: Date.now() - started,
-                    request_id: stamp.request_id,
-                    confidence: stamp.confidence,
-                    product_returned: stamp.product_returned,
-                    billable: stamp.billable,
-                    domain: stamp.domain,
-                    envelope_hash: stamp.envelope_hash,
-                    calibration_version: stamp.calibration_version,
-                    method: stamp.method,
-                  }),
-                  supabaseAdmin
-                    .from("api_keys")
-                    .update({ last_used_at: new Date().toISOString() })
-                    .eq("id", principal.keyId),
-                ]);
-              } catch {
-                /* metering best-effort */
-              }
-            }
-
+            const { stampFromResponse } = await import("@/lib/api/meter");
+            const stamp = stampFromResponse(
+              text,
+              payload as { url?: unknown; gtin?: unknown; name?: unknown },
+            );
             // A7: a conforming envelope comes back as structuredContent beside its text; an
             // upstream failure or a body that does not match the output schema is an error.
+            const result = toolCallResult(text, status);
+            if (principal) {
+              const { recordUsage } = await import("@/lib/api/usage");
+              await recordUsage({
+                userId: principal.userId,
+                keyId: principal.keyId,
+                tool: name,
+                endpoint: "/api/mcp",
+                status,
+                latencyMs: Date.now() - started,
+                stamp,
+              });
+            } else if (payment && !result.isError && stamp.billable) {
+              // The same test that makes a keyed read billable. The product is handed over only
+              // once the payment has gone through.
+              const { quote402, settlePayment } = await import("@/lib/api/x402.server");
+              const { recordSettlement } = await import("@/lib/api/x402-ledger");
+              const s = await settlePayment(payment.header, payment.reqs);
+              await recordSettlement(payment.header, payment.reqs, s, name);
+              if (!s.ok) return json402(quote402(payment.reqs, { settle_error: s.reason }));
+              xPaymentResponse = s.settleHeader;
+            }
+
             return rpc(
               id,
-              toolCallResult(text, status),
+              result,
               xPaymentResponse ? { "x-payment-response": xPaymentResponse } : undefined,
             );
           }

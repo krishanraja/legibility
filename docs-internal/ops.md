@@ -25,8 +25,10 @@ Two cron jobs run on the production Postgres. Both are service-role only.
 
 ### Cache TTL purge
 
-`legibility-cache-purge`, every 30 minutes: `DELETE FROM product_cache WHERE expires_at < now()
-OR takedown = true`. Keeps the table small and enforces takedowns promptly between reads.
+`legibility-cache-purge`, every 30 minutes: `purge_product_cache()`. It deletes expired rows and
+empties taken-down ones, keeping each as the marker that stops its page being read again. This is
+migration `20261222010000`. Until it is applied, the live job still deletes a flagged row within 30
+minutes, and the next call reads the page again.
 
 ### Daily rollup + kill-floor alert
 
@@ -41,9 +43,14 @@ OR takedown = true`. Keeps the table small and enforces takedowns promptly betwe
 - `kill_dashboard()` is the one-query monthly review: live trust rate, active accounts,
   outcome-report volume, and hard-domain share, each with its red threshold.
 
-Alert DELIVERY (Resend email via pg_net) is roadmap (P5.3), not wired yet: until the channel and
-key exist, alerts land in `ops_alerts` with `delivered = false`. Check the table (or run
-`kill_dashboard()`) as part of the on-call review.
+Alert DELIVERY by email (Resend via pg_net) is roadmap (P5.3): it needs a channel and key. Until
+then the Production reader count workflow (`.github/workflows/production-readers.yml`, 05:43 and
+17:43 UTC) is what tells a person. It fails while any `ops_alerts` row has `delivered = false` or any
+takedown request is `pending`, and prints counts only, because its log is public. When you have dealt
+with an alert, set `delivered = true` on its row.
+
+The same workflow writes three readings to `NOW.md`: production agents, weekly builders (for
+growth-legibility) and the share of trusted reads served from cache (for the worker).
 
 ## Runbooks
 
@@ -73,13 +80,14 @@ Symptom: a customer reports a wrong `brand` / `model` / `price`.
 ### Takedown received
 
 1. Open the `takedown_requests` row.
-2. Delete every `product_cache` row keyed on the URL, or set `takedown = true` on it (the purge
-   cron reaps those within 30 minutes).
-3. The app has no blocklist and returns no 451: a later call for the same URL reads it again and
-   caches a trusted result. If the rights holder needs re-caching blocked, that has to be built
-   (in the worker or the app) first; say so in the reply rather than promising it.
+2. Set `takedown = true` on every `product_cache` row keyed on the URL. Do not delete the row: it is
+   the marker. If the page was never cached, insert a row for it with the flag set.
+3. A flagged page is not read again. A call for it returns `product: null`, and nothing overwrites
+   the flag. The flag is per page and not per site: a different URL for the same product is a
+   different row. There is no 451.
 4. Reply to the requester within 24h.
-5. Log it in `audit_log`.
+5. Log it in `audit_log`, and set the request's `status` to `resolved` or `rejected`. The
+   Production reader count workflow runs twice a day and stays red while any request is `pending`.
 
 ### API key compromised
 

@@ -29,9 +29,8 @@ export const Route = createFileRoute("/docs/errors")({
       <p className="text-muted-foreground">
         When a page cannot be read at or above the 0.7 trust gate, the call returns{" "}
         <span className="font-mono">200</span> with <span className="font-mono">product: null</span>{" "}
-        and the below-gate <span className="font-mono">confidence</span>. On an API key, a miss is
-        never billed and never uses quota. An x402 call settles its payment before the read runs, so
-        it is paid whatever the read returns.
+        and the below-gate <span className="font-mono">confidence</span>. A miss is never billed: it
+        uses no quota on an API key, and no x402 payment is taken for it.
       </p>
 
       <h2 className="font-display text-2xl mt-8">REST</h2>
@@ -68,11 +67,12 @@ export const Route = createFileRoute("/docs/errors")({
       <h2 className="font-display text-2xl mt-8">MCP</h2>
       <p className="text-muted-foreground">
         <span className="font-mono">POST /api/mcp</span> speaks JSON-RPC 2.0. A{" "}
-        <span className="font-mono">tools/call</span> with no API key and no payment returns HTTP{" "}
-        <span className="font-mono">402</span> with an x402 body,{" "}
+        <span className="font-mono">tools/call</span> with no API key returns HTTP{" "}
+        <span className="font-mono">401</span> while pay per call is switched off. When it is on,
+        the answer is HTTP <span className="font-mono">402</span> with an x402 body,{" "}
         <span className="font-mono">{"{ x402Version, error, accepts }"}</span>, and the same again
-        with <span className="font-mono">settle_error</span> when a payment fails to settle. Bad
-        tool arguments come back as a normal result with{" "}
+        with <span className="font-mono">settle_error</span> when a payment is not valid or does not
+        settle. Bad tool arguments come back as a normal result with{" "}
         <span className="font-mono">isError: true</span>. Everything else is a JSON-RPC error:
       </p>
       <table className={TABLE}>

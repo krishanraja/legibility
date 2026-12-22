@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LookupUnavailable } from "@/lib/api/unavailable";
+
 /**
  * The auth path. validateApiKey decides who gets in, so the cases that matter are the
- * rejections: wrong prefix, revoked, unknown, and a database error (which must fail
- * closed rather than admitting the caller).
+ * rejections: wrong prefix, revoked, unknown, and a database error (which must refuse the
+ * caller without telling them that a good key is bad).
  *
  * The supabase client is mocked at the module boundary so no network or credentials are
  * needed. The chain is .from().select().eq().is().maybeSingle().
@@ -116,17 +118,17 @@ describe("validateApiKey", () => {
     expect(await validateApiKey("lgk_unknown")).toBeNull();
   });
 
-  it("fails closed on a database error rather than admitting the caller", async () => {
+  it("says the lookup failed on a database error, never that the key is unknown", async () => {
     maybeSingle.mockResolvedValue({ data: null, error: { message: "connection lost" } });
-    expect(await validateApiKey("lgk_valid")).toBeNull();
+    await expect(validateApiKey("lgk_valid")).rejects.toBeInstanceOf(LookupUnavailable);
   });
 
-  it("fails closed even when an error arrives alongside data", async () => {
+  it("refuses even when an error arrives alongside data", async () => {
     maybeSingle.mockResolvedValue({
       data: { id: "k", user_id: "u" },
       error: { message: "partial failure" },
     });
-    expect(await validateApiKey("lgk_valid")).toBeNull();
+    await expect(validateApiKey("lgk_valid")).rejects.toBeInstanceOf(LookupUnavailable);
   });
 });
 

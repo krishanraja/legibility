@@ -125,8 +125,8 @@ paragraph is part of the change, not a follow-up to it.
 
 ## x402 settlement
 
-- **Status:** implemented on **Base Sepolia** (testnet). The verify-then-
-  settle path exists in code, but **no live settlement has occurred yet**;
+- **Status:** implemented on **Base Sepolia** (testnet). The code verifies
+  a payment, reads, and settles only for a trusted read, but **no live settlement has occurred yet**;
   it is blocked first on a payee address (`/api/health` said `x402: off` on
   2026-12-21) and then on a Base Sepolia faucet top-up, both founder actions. Treat
   x402 revenue as **$0 to date**. Mainnet is a later milestone, not GA-gated

@@ -72,6 +72,11 @@ export const REST_ERRORS: ErrorRow[] = [
     error: "external_worker_not_configured",
     when: "The extraction worker is not configured. Should not happen in production.",
   },
+  {
+    status: 503,
+    error: "temporarily_unavailable",
+    when: "We could not check your key or your plan. Nothing was read or charged. Wait for retry-after seconds.",
+  },
 ];
 
 /** JSON-RPC errors from POST /api/mcp, with the HTTP status that carries them. */
@@ -86,6 +91,20 @@ export const MCP_ERRORS: McpErrorRow[] = [
     code: -32098,
     when: "Keyed call: monthly quota reached, the Free usage safety limit hit, or a 30-day trial and this month's Free reads are both used up (nothing was charged).",
   },
-  { status: 429, code: -32099, when: "Keyed call: over your plan's per-minute budget." },
+  {
+    status: 401,
+    code: -32096,
+    when: "tools/call without a valid key while pay per call is switched off. The message says where to get a free key.",
+  },
+  {
+    status: 503,
+    code: -32097,
+    when: "We could not check your key or your plan. Nothing was read or charged. Wait for retry-after seconds.",
+  },
+  {
+    status: 429,
+    code: -32099,
+    when: "Over your plan's per-minute budget, or over 60 paid calls a minute from one address.",
+  },
   { status: 405, code: -32000, when: "GET instead of POST." },
 ];

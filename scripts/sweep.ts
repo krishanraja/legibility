@@ -30,6 +30,7 @@ import cohortData from "../src/data/cohorts.json";
 // One implementation of the verdict, shared with the public checker at /api/check. Two
 // copies would drift, and the first public disagreement would end the index's credibility.
 import { classify, isAllowedByRobots, type FailureReason } from "../src/lib/api/readability";
+import { nextObservation, type StoredObservation } from "../src/lib/api/observation-series";
 import { BOT_UA } from "../src/config/product";
 
 /** Identifies the crawler and points at a page explaining it. Never disguised. */
@@ -84,7 +85,7 @@ function dbHeaders(extra: Record<string, string> = {}) {
   };
 }
 
-async function db(path: string, init: RequestInit & { headers?: Record<string, string> }) {
+async function db(path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
     headers: dbHeaders(init.headers),
@@ -341,21 +342,39 @@ async function main() {
   });
   const runId = ((await runRes.json()) as { id: string }[])[0].id;
 
-  // on_conflict names the dedupe index explicitly. Without it, resolution=ignore-duplicates
-  // applies only to the primary key, which is a fresh uuid on every row and so never
-  // conflicts, and a second run raised 23505 against observations_dedupe instead of being
-  // the no-op the schema promises. That index is what makes "re-running the same sweep adds
-  // nothing" true by construction; this is the half that exercises it.
+  // A row is written when a site differs from its own latest stored row, not from any earlier
+  // one. Until 2026-12-22 a site that changed and then changed back matched an old row, the new
+  // one was dropped, and the public index kept showing the state in between.
+  //
+  // on_conflict still names the dedupe index explicitly. Without it, resolution=ignore-duplicates
+  // applies only to the primary key, which is a fresh uuid on every row and so never conflicts.
   let inserted: number;
   try {
-    const insertRes = await db("observations?on_conflict=target,method,envelope_hash&select=id", {
-      method: "POST",
-      headers: { prefer: "return=representation,resolution=ignore-duplicates" },
-      body: JSON.stringify(
-        observations.map((o) => ({ ...o, run_id: runId, observed_at: startedAt })),
-      ),
-    });
-    inserted = ((await insertRes.json()) as unknown[]).length;
+    const changed = (
+      await Promise.all(
+        observations.map(async (o) => {
+          const stored = (await (
+            await db(
+              `observations?target=eq.${encodeURIComponent(o.target)}` +
+                `&select=method,envelope_hash&order=observed_at.desc&limit=2`,
+            )
+          ).json()) as StoredObservation[];
+          return nextObservation(o, stored);
+        }),
+      )
+    ).filter((o) => o !== null);
+    inserted = 0;
+    if (changed.length > 0) {
+      const insertRes = await db("observations?on_conflict=target,method,envelope_hash&select=id", {
+        method: "POST",
+        headers: { prefer: "return=representation,resolution=ignore-duplicates" },
+        body: JSON.stringify(changed.map((o) => ({ ...o, run_id: runId, observed_at: startedAt }))),
+      });
+      inserted = ((await insertRes.json()) as unknown[]).length;
+    }
+    if (inserted !== changed.length) {
+      throw new Error(`${changed.length} sites changed but only ${inserted} rows were stored`);
+    }
   } catch (e) {
     // Close the run as failed rather than leaving it 'running' forever. A row stuck in
     // 'running' is indistinguishable from a sweep still in flight, and the reason the row is
@@ -387,7 +406,7 @@ async function main() {
 
   console.error(
     `recorded run ${runId}: ${inserted} new observation(s) of ${observations.length} ` +
-      `(${observations.length - inserted} already stored)`,
+      `(${observations.length - inserted} unchanged since their last one)`,
   );
 }
 

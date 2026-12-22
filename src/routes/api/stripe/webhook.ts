@@ -10,20 +10,47 @@ import { mapStatus, verifySignature } from "@/lib/api/stripe-signature";
 
 type AdminClient = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
-async function upsertSubscription(admin: AdminClient, userId: string, sub: Record<string, any>) {
+/**
+ * The plan a subscription pays for.
+ *
+ * Never a silent fall back to "free": that downgrades a paying customer for good, because a 200
+ * tells Stripe not to send the event again. Anything unreadable throws, so the handler returns
+ * 5xx and Stripe redelivers. A subscription that has ended is the one exception. It pays for
+ * nothing, so an unknown price must not stop the cancellation from being recorded.
+ */
+async function planFor(admin: AdminClient, sub: Record<string, any>, ended: boolean) {
   const priceId = sub.items?.data?.[0]?.price?.id as string | undefined;
-  let planId = "free";
-  if (priceId) {
-    const { data: plan, error } = await admin
-      .from("plans")
-      .select("id")
-      .eq("stripe_price_id", priceId)
-      .maybeSingle();
-    // Never silently fall back to "free" on a lookup failure: that downgrades a paying
-    // customer. Throw so the handler returns 5xx and Stripe redelivers.
-    if (error) throw new Error(`plans lookup failed for price ${priceId}: ${error.message}`);
-    if (plan?.id) planId = plan.id;
+  if (!priceId) {
+    if (ended) return "free";
+    throw new Error(`subscription ${sub.id ?? "unknown"} has no price`);
   }
+  const { data: plan, error } = await admin
+    .from("plans")
+    .select("id")
+    .eq("stripe_price_id", priceId)
+    .maybeSingle();
+  if (error) throw new Error(`plans lookup failed for price ${priceId}: ${error.message}`);
+  if (plan?.id) return plan.id;
+  if (ended) return "free";
+  throw new Error(`no plan has the price ${priceId}`);
+}
+
+async function fetchSubscription(id: string, secretKey: string): Promise<Record<string, any>> {
+  const res = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${secretKey}` },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`subscription ${id} could not be read (HTTP ${res.status})`);
+  return res.json();
+}
+
+async function upsertSubscription(
+  admin: AdminClient,
+  userId: string,
+  sub: Record<string, any>,
+  ended = false,
+) {
+  const planId = await planFor(admin, sub, ended);
   const { error: upsertError } = await admin.from("subscriptions").upsert(
     {
       user_id: userId,
@@ -75,11 +102,7 @@ export const Route = createFileRoute("/api/stripe/webhook")({
             case "checkout.session.completed": {
               const userId = (obj.client_reference_id as string) ?? obj.metadata?.user_id;
               if (userId && obj.subscription) {
-                const sub = (await (
-                  await fetch(`https://api.stripe.com/v1/subscriptions/${obj.subscription}`, {
-                    headers: { authorization: `Bearer ${sk}` },
-                  })
-                ).json()) as Record<string, any>;
+                const sub = await fetchSubscription(String(obj.subscription), sk);
                 await upsertSubscription(supabaseAdmin, userId, sub);
               }
               break;
@@ -87,7 +110,10 @@ export const Route = createFileRoute("/api/stripe/webhook")({
             case "customer.subscription.updated":
             case "customer.subscription.deleted": {
               const userId = obj.metadata?.user_id as string | undefined;
-              if (userId) await upsertSubscription(supabaseAdmin, userId, obj);
+              if (userId) {
+                const ended = event.type === "customer.subscription.deleted";
+                await upsertSubscription(supabaseAdmin, userId, obj, ended);
+              }
               break;
             }
             case "invoice.paid":

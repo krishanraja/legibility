@@ -9,7 +9,11 @@ import { paymentRequirements } from "@/lib/api/x402.server";
 import { validateSnapshot } from "../vendor/growth-legibility/wire.mjs";
 import { migratedDatabase } from "./supabase-stub";
 
-const REQS = paymentRequirements("https://legibility.io/api/mcp", "Legibility read_product");
+const REQS = paymentRequirements(
+  "https://legibility.io/api/mcp",
+  "Legibility read_product",
+  `0x${"a1".repeat(20)}`,
+);
 const header = (nonceByte: string) =>
   Buffer.from(
     JSON.stringify({

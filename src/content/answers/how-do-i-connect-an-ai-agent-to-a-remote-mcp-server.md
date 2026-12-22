@@ -2,7 +2,7 @@
 title: "How do I connect an AI agent to a remote MCP server over HTTP?"
 description: "The three JSON-RPC calls an agent makes to a remote MCP server, shown against Legibility's live endpoint, with the errors and auth you will meet."
 published: "2026-10-21"
-updated: "2026-10-21"
+updated: "2026-12-22"
 tags: [MCP, agents, JSON-RPC, discovery]
 related:
   [
@@ -34,11 +34,11 @@ curl -X POST https://legibility.io/api/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 ```
 
-Call one. This needs an API key or an x402 payment:
+Call one. This needs an API key, which is free to create, in `LEGIBILITY_KEY`:
 
 ```bash
 curl -X POST https://legibility.io/api/mcp \
-  -H "authorization: Bearer lgk_your_key" \
+  -H "authorization: Bearer $LEGIBILITY_KEY" \
   -H "content-type: application/json" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_product","arguments":{"gtin":"8076800195057"}}}'
 ```
@@ -60,7 +60,7 @@ Two, today: `read_product` (exactly one of `url` or `gtin`, plus an optional `mi
 
 ## Authentication and limits
 
-A `tools/call` needs one of two things. Either an API key sent as `Authorization: Bearer lgk_...`, or an x402 payment in USDC sent as an `X-PAYMENT` header, which is explained in [how an agent pays per call](/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc). Keyed calls are rate limited per plan: over the limit returns HTTP 429 with `retry-after` and JSON-RPC error `-32099`. A free account past its monthly quota receives HTTP 402 with error `-32098` before any work is done.
+A `tools/call` needs an API key sent as `Authorization: Bearer lgk_...`. Without one it returns HTTP 401 and says where to create a free key. When payments are switched on, an x402 payment in USDC sent as an `X-PAYMENT` header works in place of a key, which is explained in [how an agent pays per call](/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc). Keyed calls are rate limited per plan: over the limit returns HTTP 429 with `retry-after` and JSON-RPC error `-32099`. A free account past its monthly quota receives HTTP 402 with error `-32098` before any work is done.
 
 ## Finding the server in the first place
 

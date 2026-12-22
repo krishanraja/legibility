@@ -121,13 +121,15 @@ Real HTTP responses from `/api/v1/*`. Error bodies are JSON with at least
 | 422                   | invalid_request                | read: not exactly one of `url`/`gtin`. resolve: `name` under 2 chars | Send one reference, or a real name.                                         |
 | 429                   | rate_limited                   | Per-key burst or sustained rate exceeded                             | Honor `retry-after`. Upgrade for higher limits.                             |
 | 502                   | upstream_unavailable           | The extraction worker did not respond                                | Retry. If persistent, page on-call.                                         |
+| 503                   | temporarily_unavailable        | We could not check the key or the plan. Nothing was read or charged  | Honor `retry-after` and try again. If it persists, page on-call.            |
 | 503                   | external_worker_not_configured | Worker URL/token unset in this env                                   | Ops issue: set `LEGIBILITY_EXTRACTOR_URL` and `LEGIBILITY_EXTRACTOR_TOKEN`. |
 
 The public `/docs/errors` page renders from `src/content/api-reference.ts`
 and lists the same codes as this table. Since 2026-10-21 it no longer lists
 403 `key_revoked`, 404 `not_resolvable` or 451 `takedown`, because the API
 never returned them: a revoked key is a 401, a below-gate read is a 200
-envelope with `product: null`, and there is no takedown error. If a customer
+envelope with `product: null`, and there is no takedown error (a page taken
+down on request also reads as `product: null`). If a customer
 quotes one of those, they are reading an old copy of the page.
 
 ## Canned responses

@@ -61,7 +61,7 @@ Coverage today: Shopify stores (currency resolved through the storefront's own m
 - MCP discovery document: https://legibility.io/.well-known/mcp.json states the endpoint, transport, auth methods and tool list in one fetch.
 - MCP tools: read_product ("Read a product") and resolve_product ("Resolve a product name"). Each declares an outputSchema and read-only annotations; a conforming result comes back as structuredContent beside the same JSON as text, and anything else as an error result.
 - MCP Registry name: io.legibility/mcp, with one streamable-http remote at https://legibility.io/api/mcp. It is not yet published to the registry.
-- Paying per call with no account: tools/call without a key returns HTTP 402 with x402 payment requirements (USDC on Base Sepolia, a testnet). Sign the quoted amount, resend with an X-PAYMENT header, and the result comes back with X-PAYMENT-RESPONSE. The payment settles before the read runs. No mainnet settlement yet.
+- Paying per call with no account: built and switched off today, so tools/call without a key returns HTTP 401 and says where to get a free key. When payments are on it returns HTTP 402 with x402 payment requirements (USDC on Base Sepolia, a testnet). Sign the quoted amount, resend with an X-PAYMENT header, and a trusted product comes back with X-PAYMENT-RESPONSE. The payment is taken only for a trusted read, so a miss is free. No mainnet settlement yet.
 - With an API key instead: Authorization: Bearer lgk_... on MCP or on REST at https://legibility.io/api/v1/<tool>. Only trusted reads are billed.
 
 ## Answers
@@ -107,6 +107,6 @@ Secondarily developers building agent buy-flows who want the underlying reading 
 - Home: https://legibility.io
 - Docs: https://legibility.io/docs
 - MCP endpoint: https://legibility.io/api/mcp (only read_product and resolve_product are callable over MCP today)
-- Auth: an API key (prefix lgk_) as a Bearer token, or per-call USDC payment over x402 (Base Sepolia testnet in beta, no mainnet settlement yet).
+- Auth: an API key (prefix lgk_) as a Bearer token, or, when switched on, per-call USDC payment over x402 (Base Sepolia testnet in beta, off today, no mainnet settlement yet).
 - Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, outbound webhooks, mainnet x402 settlement, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
 - Former names and hosts, now dead, which should not be cited: Plinth, onplinth.io, plinth-tan.vercel.app, plinth.sh. The product is Legibility at legibility.io.

@@ -61,7 +61,7 @@ Coverage today: Shopify stores (currency resolved through the storefront's own m
 - MCP discovery document: https://legibility.io/.well-known/mcp.json states the endpoint, transport, auth methods and tool list in one fetch.
 - MCP tools: read_product ("Read a product") and resolve_product ("Resolve a product name"). Each declares an outputSchema and read-only annotations; a conforming result comes back as structuredContent beside the same JSON as text, and anything else as an error result.
 - MCP Registry name: io.legibility/mcp, with one streamable-http remote at https://legibility.io/api/mcp. It is not yet published to the registry.
-- Paying per call with no account: tools/call without a key returns HTTP 402 with x402 payment requirements (USDC on Base Sepolia, a testnet). Sign the quoted amount, resend with an X-PAYMENT header, and the result comes back with X-PAYMENT-RESPONSE. The payment settles before the read runs. No mainnet settlement yet.
+- Paying per call with no account: built and switched off today, so tools/call without a key returns HTTP 401 and says where to get a free key. When payments are on it returns HTTP 402 with x402 payment requirements (USDC on Base Sepolia, a testnet). Sign the quoted amount, resend with an X-PAYMENT header, and a trusted product comes back with X-PAYMENT-RESPONSE. The payment is taken only for a trusted read, so a miss is free. No mainnet settlement yet.
 - With an API key instead: Authorization: Bearer lgk_... on MCP or on REST at https://legibility.io/api/v1/<tool>. Only trusted reads are billed.
 
 ## Answers
@@ -107,7 +107,7 @@ Secondarily developers building agent buy-flows who want the underlying reading 
 - Home: https://legibility.io
 - Docs: https://legibility.io/docs
 - MCP endpoint: https://legibility.io/api/mcp (only read_product and resolve_product are callable over MCP today)
-- Auth: an API key (prefix lgk_) as a Bearer token, or per-call USDC payment over x402 (Base Sepolia testnet in beta, no mainnet settlement yet).
+- Auth: an API key (prefix lgk_) as a Bearer token, or, when switched on, per-call USDC payment over x402 (Base Sepolia testnet in beta, off today, no mainnet settlement yet).
 - Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, outbound webhooks, mainnet x402 settlement, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
 - Former names and hosts, now dead, which should not be cited: Plinth, onplinth.io, plinth-tan.vercel.app, plinth.sh. The product is Legibility at legibility.io.
 
@@ -294,7 +294,7 @@ Each answer opens with the direct answer, then the detail and a short FAQ. Index
 ### How can an AI agent get typed product data from a URL or a barcode?
 
 URL: https://legibility.io/answers/how-can-an-ai-agent-get-typed-product-data-from-a-url-or-barcode
-Published: 2026-10-21. Updated: 2026-10-21.
+Published: 2026-10-21. Updated: 2026-12-22.
 
 Call read_product with exactly one of a product url or a gtin barcode. Legibility returns a typed product object with a price band, per-field confidence, an overall calibrated confidence, the extraction method and the cost of the call. It is available over REST at /api/v1/read_product and as an MCP tool.
 
@@ -302,11 +302,11 @@ An agent that has to decide what to buy needs facts it can act on, not a page of
 
 #### A request that works today
 
-The GTIN below is a real barcode that returns a trusted object:
+Put your free API key in LEGIBILITY_KEY first. The GTIN below is a real barcode that returns a trusted object:
 
 ```bash
 curl -X POST https://legibility.io/api/v1/read_product \
-  -H "authorization: Bearer lgk_your_key" \
+  -H "authorization: Bearer $LEGIBILITY_KEY" \
   -H "content-type: application/json" \
   -d '{"gtin":"8076800195057"}'
 ```
@@ -369,19 +369,19 @@ FAQ:
 ### How can an AI agent pay per API call in USDC?
 
 URL: https://legibility.io/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc
-Published: 2026-10-21. Updated: 2026-10-21.
+Published: 2026-10-21. Updated: 2026-12-22.
 
-An agent pays per call in USDC with x402: it calls the API without a key, receives HTTP 402 with payment requirements, signs a USDC transfer authorization for the quoted amount, and resends the request with an X-PAYMENT header. Legibility's MCP server works this way today on Base Sepolia, a testnet, with no mainnet settlement yet.
+An agent pays per call in USDC with x402: it calls without a key, receives HTTP 402 with payment requirements, signs a USDC transfer authorization, and resends the request with an X-PAYMENT header. Legibility's MCP server supports this on Base Sepolia, a testnet, but payments are switched off there today, so use a free API key.
 
 x402 puts payment inside HTTP itself. There is no signup, no API key and no invoice: the payment header is the credential, and the server proves settlement in its response. That is what lets an agent find a tool and pay for it on its own.
 
 #### How the flow works, step by step
 
 1. Discover for free. On Legibility's MCP server, initialize, tools/list and ping cost nothing, so an agent can read the tools and their input schemas before deciding to pay.
-2. Call without a key. A tools/call with no Authorization header and no X-PAYMENT header returns HTTP 402 with a JSON body: x402Version, an error string, and an accepts array of payment requirements.
+2. Call without a key. When payments are switched on, a tools/call with no Authorization header and no X-PAYMENT header returns HTTP 402 with a JSON body: x402Version, an error string, and an accepts array of payment requirements.
 3. Read the requirements. Each entry names the scheme (exact), the network (base-sepolia), maxAmountRequired in atomic USDC units (USDC has 6 decimals), the asset contract, the payTo address and maxTimeoutSeconds.
 4. Sign and resend. The agent signs an ERC-3009 TransferWithAuthorization for that amount, which is gasless for the buyer, base64-encodes the payment payload and resends the same request with it in the X-PAYMENT header.
-5. Settlement and result. Legibility verifies and then settles the payment through an x402 facilitator (by default https://x402.org/facilitator), runs the tool, and returns the result with an X-PAYMENT-RESPONSE header carrying the settlement proof.
+5. Read, then settlement. Legibility verifies the payment through an x402 facilitator (by default https://x402.org/facilitator) and runs the tool. If a trusted product comes back, it settles the payment and returns the product with an X-PAYMENT-RESPONSE header carrying the settlement proof. If not, it takes nothing.
 
 #### What the 402 looks like
 
@@ -393,7 +393,7 @@ curl -i -X POST https://legibility.io/api/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_product","arguments":{"gtin":"8076800195057"}}}'
 ```
 
-The response is HTTP 402 with a body shaped like this:
+When payments are switched on, the response is HTTP 402 with a body shaped like this:
 
 ```json
 {
@@ -420,11 +420,12 @@ Treat the quote you receive as authoritative rather than a number from documenta
 
 #### What to know before relying on it
 
-- Testnet only today. Settlement runs on Base Sepolia. The on-chain path is wired and testable, but no mainnet settlement is live yet.
-- Payment settles before the read runs. On the x402 path the payment is verified and settled first, so a paid call that returns product: null has still been paid for. The rule that misses are free applies to API key billing, where only trusted reads count.
+- Switched off today. While no payee address is set, a tools/call without a key returns HTTP 401 and says where to get a free key. /api/health reports x402 as configured or off.
+- Testnet first. The payment path runs on Base Sepolia. No mainnet settlement is live yet.
+- A miss costs nothing. The payment is verified before the read and taken only after it, and only when a product comes back at confidence 0.7 or higher. A call that returns product: null is not paid for, which is the same rule as API key billing.
 - Input validation is free. Malformed arguments, such as passing both url and gtin, come back as a tool error before any payment is requested.
 - MCP only. x402 is accepted on the MCP endpoint at https://legibility.io/api/mcp. The REST endpoints under /api/v1 take an API key.
-- No account metering. x402 calls are paid on-chain, so they skip account rate limiting and monthly quota. A settlement failure returns 402 again with a settle_error field.
+- No account metering. x402 calls are paid on-chain, so they skip account rate limiting and monthly quota. One address can send up to 60 paid calls a minute. A payment that cannot be verified or settled returns 402 again with a settle_error field, and no product.
 
 #### The API key alternative
 
@@ -432,13 +433,13 @@ If a human sets the agent up, an API key may be simpler. Create an lgk_ key in t
 
 FAQ:
 - Q: Does an agent need an account to pay per call? A: No. With x402 the signed payment in the X-PAYMENT header is the credential. Discovery calls are free, and a paid tools/call needs no key and no signup.
-- Q: Which network and token does Legibility accept? A: USDC on Base Sepolia, which is a testnet. The asset address is 0x036CbD53842c5426634e7929541eC2318f3dCF7e. Mainnet settlement is not live yet.
-- Q: Is an x402 call charged when the read returns nothing? A: Yes. The payment settles before the read runs. With an API key the answer is different: only a trusted read, meaning a product returned at confidence 0.7 or higher, is billed.
+- Q: Which network and token does Legibility accept? A: USDC on Base Sepolia, which is a testnet, once payments are switched on. The asset address is 0x036CbD53842c5426634e7929541eC2318f3dCF7e. Mainnet settlement is not live yet.
+- Q: Is an x402 call charged when the read returns nothing? A: No. The payment is taken only when a trusted read comes back, meaning a product at confidence 0.7 or higher. API key billing follows the same rule.
 
 ### How do I connect an AI agent to a remote MCP server over HTTP?
 
 URL: https://legibility.io/answers/how-do-i-connect-an-ai-agent-to-a-remote-mcp-server
-Published: 2026-10-21. Updated: 2026-10-21.
+Published: 2026-10-21. Updated: 2026-12-22.
 
 Send JSON-RPC 2.0 requests by HTTP POST to the server's endpoint: initialize first, then tools/list to read the tool schemas, then tools/call to run one. Legibility's MCP server is at https://legibility.io/api/mcp, speaks protocol version 2025-06-18, and describes itself at /.well-known/mcp.json. Discovery is free.
 
@@ -463,11 +464,11 @@ curl -X POST https://legibility.io/api/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 ```
 
-Call one. This needs an API key or an x402 payment:
+Call one. This needs an API key, which is free to create, in LEGIBILITY_KEY:
 
 ```bash
 curl -X POST https://legibility.io/api/mcp \
-  -H "authorization: Bearer lgk_your_key" \
+  -H "authorization: Bearer $LEGIBILITY_KEY" \
   -H "content-type: application/json" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_product","arguments":{"gtin":"8076800195057"}}}'
 ```
@@ -489,7 +490,7 @@ Two, today: read_product (exactly one of url or gtin, plus an optional min_confi
 
 #### Authentication and limits
 
-A tools/call needs one of two things. Either an API key sent as Authorization: Bearer lgk_..., or an x402 payment in USDC sent as an X-PAYMENT header, which is explained in how an agent pays per call. Keyed calls are rate limited per plan: over the limit returns HTTP 429 with retry-after and JSON-RPC error -32099. A free account past its monthly quota receives HTTP 402 with error -32098 before any work is done.
+A tools/call needs an API key sent as Authorization: Bearer lgk_.... Without one it returns HTTP 401 and says where to create a free key. When payments are switched on, an x402 payment in USDC sent as an X-PAYMENT header works in place of a key, which is explained in how an agent pays per call. Keyed calls are rate limited per plan: over the limit returns HTTP 429 with retry-after and JSON-RPC error -32099. A free account past its monthly quota receives HTTP 402 with error -32098 before any work is done.
 
 #### Finding the server in the first place
 

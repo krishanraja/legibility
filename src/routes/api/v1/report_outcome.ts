@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { postOnly } from "@/lib/api/http";
+import { orUnavailable } from "@/lib/api/unavailable";
 
 // PLAN P4.5 + MOAT: the outcome-closure channel. An agent reports whether a Legibility
 // answer led to a real outcome (the buy succeeded at the stated price, or it did not).
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/v1/report_outcome")({
   server: {
     handlers: {
       ...postOnly,
-      POST: async ({ request }) => {
+      POST: orUnavailable(async ({ request }) => {
         const authz = request.headers.get("authorization");
         const presented = authz?.startsWith("Bearer ") ? authz.slice(7).trim() : null;
         const { validateApiKey } = await import("@/integrations/supabase/api-keys.server");
@@ -80,7 +81,7 @@ export const Route = createFileRoute("/api/v1/report_outcome")({
         });
         if (error) return json({ error: "insert_failed", message: error.message }, 500);
         return json({ received: true }, 202);
-      },
+      }),
     },
   },
 });

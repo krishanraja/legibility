@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { classify, normaliseDomainInput, isAllowedByRobots } from "@/lib/api/readability";
 import { signVerdict, type Verdict as SignedVerdict } from "@/lib/api/check-signature";
+import { NotPublicError, publicFetch } from "@/lib/api/public-fetch";
 import { createLimiter, clientIp } from "@/lib/api/rate-limit";
 import { BOT_UA } from "@/config/product";
 
@@ -51,8 +52,7 @@ async function get(url: string): Promise<{ status: number; body: string }> {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
-      redirect: "follow",
+    const res = await publicFetch(url, {
       signal: ac.signal,
       headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
     });
@@ -148,7 +148,9 @@ export const Route = createFileRoute("/api/check")({
             method: "none",
             detail: timedOut
               ? "The site did not answer within 12 seconds."
-              : "We could not reach the site.",
+              : e instanceof NotPublicError
+                ? "The site leads to an address that is not on the public internet, so we did not read it."
+                : "We could not reach the site.",
             checked_at: new Date().toISOString(),
           };
           return json({ ...verdict, signature: sign(verdict) });

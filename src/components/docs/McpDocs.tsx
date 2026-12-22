@@ -19,8 +19,8 @@ export function McpDocs() {
       <h1 className="font-display text-5xl">MCP server + x402</h1>
       <p className="text-lg text-muted-foreground">
         Legibility serves its product tools over the Model Context Protocol. Discovery is free. A
-        tool call is paid with a Legibility API key, or per call in USDC over x402 on Base Sepolia,
-        a testnet.
+        tool call needs a Legibility API key or, when payments are switched on, a payment per call
+        in USDC over x402 on Base Sepolia, a testnet.
       </p>
 
       <h2 className="font-display text-2xl mt-6">Endpoint</h2>
@@ -77,11 +77,13 @@ Accept: application/json, text/event-stream`}
 
       <h2 className="font-display text-2xl mt-6">Pay per call (x402)</h2>
       <p className="text-muted-foreground">
-        A <span className="font-mono">tools/call</span> with no valid key and no{" "}
+        While payments are switched off, a <span className="font-mono">tools/call</span> with no
+        valid key returns <span className="font-mono">401 Unauthorized</span> and says where to
+        create a free key. When they are on, a call with no{" "}
         <span className="font-mono">X-PAYMENT</span> header returns{" "}
         <span className="font-mono">402 Payment Required</span> with the payment requirements.
-        Payments settle on <strong>Base Sepolia</strong> (testnet), 0.01 test USDC a call. No
-        mainnet settlement yet.
+        Payments settle on <strong>Base Sepolia</strong> (testnet), 0.01 test USDC a call, and only
+        after a trusted product comes back: a miss is not charged. No mainnet settlement yet.
       </p>
       <pre className={pre}>
         {`402 Payment Required

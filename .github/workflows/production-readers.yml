@@ -2,7 +2,9 @@ name: Production reader count
 on:
   workflow_dispatch:
   schedule:
-    - cron: "43 5 * * *"
+    # Twice a day, so a takedown request is seen at most 12 hours after it arrives. The site
+    # promises to act on one within 24.
+    - cron: "43 5,17 * * *"
 
 permissions:
   contents: write
@@ -19,16 +21,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --test scripts/production-readers.test.mjs
-      - name: Read the two UTC weeks without returning any key IDs
+      - name: Read the counts without publishing any key or account id
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/production-readers.mjs
-      - name: Publish only the aggregate to the existing state line
+      - name: Publish only the aggregates to the existing state lines
         run: |
           git diff --quiet -- NOW.md && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- NOW.md
-          git commit -m "docs(metrics): refresh the external key count"
+          git commit -m "docs(metrics): refresh the production counts"
           git push origin HEAD:main
+      # Red until someone answers. Nothing else tells a person that a request has arrived.
+      - name: Fail if a takedown request or an alert is waiting
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/production-readers.mjs --waiting

@@ -157,8 +157,9 @@ an entrant whose input was read with confidence, and only by email to the role a
 
 ## x402 payments (A5)
 
-Every x402 attempt on MCP `tools/call` writes one row to `x402_settlements`
-(`src/lib/api/x402-ledger.ts`, called right after `settle()`), keyed by the SHA-256 of the
+Every x402 payment that is refused, settled or fails to settle on MCP `tools/call` writes one row to
+`x402_settlements` (`src/lib/api/x402-ledger.ts`). A good payment whose read came back empty is not
+taken and writes none. Rows are keyed by the SHA-256 of the
 payment's EIP-3009 nonce (or of the X-PAYMENT header when there is no nonce), so a retried
 payment never writes a second row; a failed attempt that later settles becomes `settled`.
 `network` is `base-sepolia`, or `base-mainnet` only when the payment was asked for on Base
@@ -286,7 +287,8 @@ channel (Resend via `pg_net`) is a roadmap item, wired when the channel and key 
 ## Retention
 
 - `product_cache`: 7 days default TTL; 1 hour for high-volatility fields (price, availability).
-  Manual purge via admin; automatic purge on takedown.
+  A taken-down row is emptied and kept as the marker that stops the page being read again
+  (migration `20261222010000`; see `ops.md`, "Cache TTL purge").
 - `usage_events`: 90 days at minimum, longer for billing reconciliation.
 - `ops_daily` / `golden_eval_runs` / `outcome_reports`: kept (small, longitudinal, and the moat
   record).

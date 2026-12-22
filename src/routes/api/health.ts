@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getOnly } from "@/lib/api/http";
+import { x402Recipient } from "@/lib/api/x402.server";
 
 // Public health probe: worker reachability + which subsystems are configured.
 // Used for uptime monitoring and a quick GA-readiness read. No auth, never cached.
@@ -23,11 +24,7 @@ export const Route = createFileRoute("/api/health")({
         }
         checks.worker = workerOk ? "ok" : "down";
         checks.billing = process.env.STRIPE_SECRET_KEY ? "configured" : "off";
-        const recipient = process.env.X402_RECIPIENT;
-        checks.x402 =
-          recipient && recipient !== "0x0000000000000000000000000000000000000000"
-            ? "configured"
-            : "off";
+        checks.x402 = x402Recipient() ? "configured" : "off";
 
         const ok = workerOk;
         return new Response(

@@ -9,7 +9,11 @@ const { paymentRequirements } = await import("./x402.server");
 const { USDC_USD, amountUsd, ledgerNetwork, paymentFacts, recordSettlement, settlementRow } =
   await import("./x402-ledger");
 
-const REQS = paymentRequirements("https://legibility.io/api/mcp", "Legibility read_product");
+const REQS = paymentRequirements(
+  "https://legibility.io/api/mcp",
+  "Legibility read_product",
+  `0x${"a1".repeat(20)}`,
+);
 const NONCE = `0x${"ab".repeat(32)}`;
 const header = (payload: unknown) => Buffer.from(JSON.stringify(payload)).toString("base64");
 const PAID = header({

@@ -1,13 +1,14 @@
 // PLAN P2.4: monthly quota + cost fuse, enforced BEFORE the worker call so a free
-// account cannot run unbounded real-cost extractions (closes audit P1-1). Fails SAFE:
-// on an RPC error a free-tier caller is blocked conservatively rather than let through
-// unlimited, while paid callers are allowed (never block a paying call on infra hiccup).
+// account cannot run unbounded real-cost extractions (closes audit P1-1). Fails SAFE: on an
+// RPC error nobody is let through unmetered, and nobody is told their quota is used up. The
+// route answers 503 with retry-after (src/lib/api/unavailable.ts).
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TRIAL_USED_UP_MESSAGE } from "@/lib/api/trial";
+import { LookupUnavailable } from "@/lib/api/unavailable";
 
 export type Entitlement = {
   allowed: boolean;
-  reason: "ok" | "quota_exceeded" | "cost_fuse" | "trial_used_up" | "degraded";
+  reason: "ok" | "quota_exceeded" | "cost_fuse" | "trial_used_up";
   plan_id: string;
   included_calls: number;
   used_billable: number;
@@ -26,16 +27,7 @@ export async function entitlementCheck(userId: string): Promise<Entitlement> {
           }
         | undefined)
     : undefined;
-  if (error || !row) {
-    // Fail-safe: do not grant unlimited free calls on an RPC error.
-    return {
-      allowed: false,
-      reason: "degraded",
-      plan_id: "free",
-      included_calls: 0,
-      used_billable: 0,
-    };
-  }
+  if (error || !row) throw new LookupUnavailable("entitlement", error?.code);
   return {
     allowed: row.allowed,
     reason: (row.reason as Entitlement["reason"]) ?? "ok",

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LookupUnavailable } from "@/lib/api/unavailable";
+
 /**
  * MCP endpoint: JSON-RPC 2.0 conformance plus the x402 paywall.
  *
@@ -9,16 +11,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * where an unauthenticated caller can legitimately proceed, by paying. Getting that branch
  * wrong either gives work away or rejects valid payment.
  *
- * The ordering rule under test: request shape is validated BEFORE any charge, so a
- * malformed call is rejected for free rather than after taking someone's USDC.
+ * The ordering rules under test: request shape is validated BEFORE any charge, and a payment is
+ * verified before the read but taken only after it, once there is a trusted product to hand over.
  */
+
+const PAYEE = `0x${"a1".repeat(20)}`;
 
 const h = vi.hoisted(() => ({
   validateApiKey: vi.fn(),
   recordKeyClient: vi.fn(),
   rateCheck: vi.fn(),
   entitlementCheck: vi.fn(),
-  settle: vi.fn(),
+  verifyPayment: vi.fn(),
+  settlePayment: vi.fn(),
   rpc: vi.fn(async () => ({ data: null, error: null })),
   inserts: [] as Record<string, unknown>[],
 }));
@@ -40,7 +45,7 @@ vi.mock("@/integrations/supabase/entitlement.server", () => ({
 
 vi.mock("@/lib/api/x402.server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/x402.server")>();
-  return { ...actual, settle: h.settle };
+  return { ...actual, verifyPayment: h.verifyPayment, settlePayment: h.settlePayment };
 });
 
 vi.mock("@/integrations/supabase/client.server", () => ({
@@ -89,6 +94,9 @@ beforeEach(() => {
   h.validateApiKey.mockResolvedValue(PRINCIPAL);
   h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
   h.entitlementCheck.mockResolvedValue({ allowed: true });
+  h.verifyPayment.mockResolvedValue({ ok: true });
+  h.settlePayment.mockResolvedValue({ ok: true, settleHeader: "c2V0dGxlZA==" });
+  process.env.X402_RECIPIENT = PAYEE;
 });
 
 describe("MCP: JSON-RPC conformance", () => {
@@ -183,7 +191,8 @@ describe("MCP: tools/call validation happens before charging", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.result.isError).toBe(true);
-    expect(h.settle).not.toHaveBeenCalled();
+    expect(h.verifyPayment).not.toHaveBeenCalled();
+    expect(h.settlePayment).not.toHaveBeenCalled();
   });
 
   it("rejects a read_product call with BOTH url and gtin for free", async () => {
@@ -208,7 +217,8 @@ describe("MCP: tools/call validation happens before charging", () => {
       })
     ).json();
     expect(body.result.isError).toBe(true);
-    expect(h.settle).not.toHaveBeenCalled();
+    expect(h.verifyPayment).not.toHaveBeenCalled();
+    expect(h.settlePayment).not.toHaveBeenCalled();
   });
 });
 
@@ -237,28 +247,88 @@ describe("MCP: the x402 paywall", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("returns 402 with the settlement reason when payment fails to settle", async () => {
+  it("returns 402 with the reason, and reads nothing, when the payment is not good", async () => {
     h.validateApiKey.mockResolvedValue(null);
-    h.settle.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+    h.verifyPayment.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
     const res = await call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
     expect(res.status).toBe(402);
     expect((await res.json()).settle_error).toBe("insufficient_balance");
   });
 
-  it("proceeds to the worker once payment settles", async () => {
+  it("reads first, then takes the payment and returns the proof", async () => {
     h.validateApiKey.mockResolvedValue(null);
-    h.settle.mockResolvedValue({ ok: true, settleHeader: "c2V0dGxlZA==" });
     stubWorker(ENVELOPE);
     const res = await call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
     expect(res.status).toBe(200);
-    expect(h.settle).toHaveBeenCalledOnce();
+    expect(res.headers.get("x-payment-response")).toBe("c2V0dGxlZA==");
+    expect(h.settlePayment).toHaveBeenCalledOnce();
+    expect(vi.mocked(fetch).mock.invocationCallOrder[0]).toBeLessThan(
+      h.settlePayment.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("takes no payment for an empty, untrusted or failed read, or with no worker", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    const paid = () => call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
+    for (const [body, status] of [
+      [JSON.stringify({ product: null, confidence: 0.2 }), 200],
+      [JSON.stringify({ product: { title: "X" }, confidence: 0.4 }), 200],
+      [JSON.stringify({ error: "upstream_unavailable" }), 502],
+      ["not json", 200],
+    ] as const) {
+      stubWorker(body, status);
+      const res = await paid();
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-payment-response")).toBeNull();
+    }
+    delete process.env.LEGIBILITY_EXTRACTOR_URL;
+    expect((await (await paid()).json()).result.isError).toBe(true);
+    expect(h.settlePayment).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("holds the product back when the payment does not go through", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    h.settlePayment.mockResolvedValue({ ok: false, reason: "tx_reverted" });
+    stubWorker(ENVELOPE);
+    const res = await call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
+    expect(res.status).toBe(402);
+    const text = await res.text();
+    expect(JSON.parse(text).settle_error).toBe("tx_reverted");
+    expect(text).not.toContain('"title"');
+  });
+
+  it("bounds how often one address can present a payment", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    stubWorker(JSON.stringify({ product: null, confidence: 0 }));
+    const headers = { "x-payment": "eyJzaWciOiIweCJ9", "x-forwarded-for": "198.51.100.7" };
+    let last = await call(READ, headers);
+    for (let i = 0; i < 60; i++) last = await call(READ, headers);
+    expect(last.status).toBe(429);
+    expect(last.headers.get("retry-after")).toBe("60");
+  });
+
+  it("with payments off, says how to get a key and quotes no address", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    for (const recipient of [undefined, `0x${"0".repeat(40)}`]) {
+      if (recipient) process.env.X402_RECIPIENT = recipient;
+      else delete process.env.X402_RECIPIENT;
+      const res = await call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
+      expect(res.status).toBe(401);
+      expect(res.headers.get("www-authenticate")).toContain("Bearer");
+      const text = await res.text();
+      expect(JSON.parse(text).error.message).toContain("https://legibility.io/dashboard/keys");
+      expect(text).not.toContain("0x0000");
+    }
+    const bad = await (await call(READ, AUTH)).json();
+    expect(bad.error.message).toContain("unknown or revoked");
+    expect(h.verifyPayment).not.toHaveBeenCalled();
   });
 
   it("does not meter an x402 call against any account", async () => {
     // The payment is settled on-chain by the facilitator. Metering it against an account
     // would double-charge, and there is no account to charge in the first place.
     h.validateApiKey.mockResolvedValue(null);
-    h.settle.mockResolvedValue({ ok: true, settleHeader: "c2V0dGxlZA==" });
     stubWorker(ENVELOPE);
     await call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
     expect(h.inserts).toHaveLength(0);
@@ -266,7 +336,6 @@ describe("MCP: the x402 paywall", () => {
 
   it("does not rate-limit or quota-check an x402 call", async () => {
     h.validateApiKey.mockResolvedValue(null);
-    h.settle.mockResolvedValue({ ok: true, settleHeader: "c2V0dGxlZA==" });
     stubWorker(ENVELOPE);
     await call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
     expect(h.rateCheck).not.toHaveBeenCalled();
@@ -277,7 +346,35 @@ describe("MCP: the x402 paywall", () => {
     stubWorker(ENVELOPE);
     const res = await call(READ, AUTH);
     expect(res.status).toBe(200);
-    expect(h.settle).not.toHaveBeenCalled();
+    expect(h.verifyPayment).not.toHaveBeenCalled();
+    expect(h.settlePayment).not.toHaveBeenCalled();
+  });
+});
+
+describe("MCP: a failed lookup is a temporary fault", () => {
+  it("answers 503 for the key and for the plan, and reads nothing", async () => {
+    const READ = {
+      id: 12,
+      method: "tools/call",
+      params: { name: "read_product", arguments: { gtin: "1" } },
+    };
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    h.validateApiKey.mockRejectedValueOnce(new LookupUnavailable("key", "57P01"));
+    const key = await call(READ, AUTH);
+    h.entitlementCheck.mockRejectedValueOnce(new LookupUnavailable("entitlement", undefined));
+    const plan = await call(READ, AUTH);
+    for (const res of [key, plan]) {
+      expect(res.status).toBe(503);
+      expect(res.headers.get("retry-after")).toBe("5");
+      const body = await res.json();
+      expect(body).toMatchObject({ jsonrpc: "2.0", id: 12, error: { code: -32097 } });
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    h.validateApiKey.mockRejectedValueOnce(new Error("bug"));
+    await expect(call(READ, AUTH)).rejects.toThrow("bug");
+    h.entitlementCheck.mockRejectedValueOnce(new Error("bug"));
+    await expect(call(READ, AUTH)).rejects.toThrow("bug");
   });
 });
 
@@ -408,7 +505,6 @@ describe("A5: every x402 attempt is one ledger row", () => {
 
   it("records a settled payment, then serves the call", async () => {
     h.validateApiKey.mockResolvedValue(null);
-    h.settle.mockResolvedValue({ ok: true, settleHeader: "c2V0dGxlZA==" });
     process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
     process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token-for-tests";
     stubWorker(ENVELOPE);
@@ -425,7 +521,7 @@ describe("A5: every x402 attempt is one ledger row", () => {
 
   it("records a failed payment as failed", async () => {
     h.validateApiKey.mockResolvedValue(null);
-    h.settle.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+    h.verifyPayment.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
     const res = await call(CALL, { "x-payment": PAYMENT });
     expect(res.status).toBe(402);
     expect(h.rpc).toHaveBeenCalledWith(
@@ -444,7 +540,7 @@ describe("A8: x402 stays outside the trial", () => {
     };
     h.validateApiKey.mockResolvedValue(null);
     const quote = await (await call(CALL)).text();
-    h.settle.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+    h.verifyPayment.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
     const failed = await (await call(CALL, { "x-payment": "e30=" })).text();
     for (const body of [quote, failed]) {
       expect(body).not.toMatch(/nothing (was )?charged/i);

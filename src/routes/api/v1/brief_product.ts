@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { postOnly } from "@/lib/api/http";
+import { orUnavailable } from "@/lib/api/unavailable";
 import { composeBrief, type BriefEnvelope as Envelope } from "@/lib/api/brief";
 
 // v1 REST: brief_product. One input (url | gtin | name) -> typed product + a short
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/api/v1/brief_product")({
   server: {
     handlers: {
       ...postOnly,
-      POST: async ({ request }) => {
+      POST: orUnavailable(async ({ request }) => {
         const WORKER_URL = process.env.LEGIBILITY_EXTRACTOR_URL;
         const WORKER_TOKEN = process.env.LEGIBILITY_EXTRACTOR_TOKEN;
         if (!WORKER_URL || !WORKER_TOKEN)
@@ -95,35 +96,16 @@ export const Route = createFileRoute("/api/v1/brief_product")({
         const cost = typeof env.cost_usd === "number" ? env.cost_usd : 0;
         const { stampFromResponse } = await import("@/lib/api/meter");
         const stamp = stampFromResponse(JSON.stringify(env), { [provided[0]]: b[provided[0]] });
-        try {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          await Promise.all([
-            supabaseAdmin.from("usage_events").insert({
-              user_id: principal.userId,
-              api_key_id: principal.keyId,
-              tool: "brief_product",
-              endpoint: "/api/v1/brief_product",
-              cached: Boolean(env.cached),
-              status,
-              cost_usd: cost,
-              latency_ms: Date.now() - started,
-              request_id: stamp.request_id,
-              confidence: stamp.confidence,
-              product_returned: stamp.product_returned,
-              billable: stamp.billable,
-              domain: stamp.domain,
-              envelope_hash: stamp.envelope_hash,
-              calibration_version: stamp.calibration_version,
-              method: stamp.method,
-            }),
-            supabaseAdmin
-              .from("api_keys")
-              .update({ last_used_at: new Date().toISOString() })
-              .eq("id", principal.keyId),
-          ]);
-        } catch {
-          /* metering best-effort */
-        }
+        const { recordUsage } = await import("@/lib/api/usage");
+        await recordUsage({
+          userId: principal.userId,
+          keyId: principal.keyId,
+          tool: "brief_product",
+          endpoint: "/api/v1/brief_product",
+          status,
+          latencyMs: Date.now() - started,
+          stamp,
+        });
 
         return json(
           {
@@ -138,7 +120,7 @@ export const Route = createFileRoute("/api/v1/brief_product")({
           200,
           rlh,
         );
-      },
+      }),
     },
   },
 });

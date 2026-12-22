@@ -152,17 +152,22 @@ Two independent paths. A `tools/call` (or any billed REST tool) needs one of the
 
 ### x402 (agent micropayment)
 
-- MCP `initialize`, `tools/list`, `ping` are free. `tools/call` with no key returns **HTTP 402**
-  with a body: `{ x402Version: 1, error, accepts: [PaymentRequirements] }`.
+- MCP `initialize`, `tools/list`, `ping` are free. While `X402_RECIPIENT` is unset or zero,
+  `tools/call` with no key returns **HTTP 401** (`-32096`) and says where to get a free key; no
+  payment quote is sent. Once it is set, the answer is **HTTP 402** with a body: `{ x402Version: 1, error, accepts: [PaymentRequirements] }`.
 - `PaymentRequirements`: `scheme: "exact"`, `network: "base-sepolia"`, `maxAmountRequired` (atomic
   USDC, 6 decimals), `payTo` (`X402_RECIPIENT`), `asset` (Base Sepolia USDC
   `0x036CbD53842c5426634e7929541eC2318f3dCF7e`), `maxTimeoutSeconds`, `extra: { name: "USDC", version: "2" }`.
 - The agent signs an ERC-3009 `TransferWithAuthorization` (gasless for the buyer) and resends with a
-  base64 `X-PAYMENT` header. Legibility verifies and settles via the facilitator
-  (`X402_FACILITATOR`, default `https://x402.org/facilitator`), then returns `200` with an
-  `X-PAYMENT-RESPONSE` header carrying the settlement.
-- x402 calls are paid on-chain, so they skip account metering and rate limiting. Every attempt,
-  settled or failed, writes one `x402_settlements` row (no wallet address, payload or header; see
+  base64 `X-PAYMENT` header. Legibility verifies the payment via the facilitator
+  (`X402_FACILITATOR`, default `https://x402.org/facilitator`), runs the read, and settles only when
+  the read is billable (a product at confidence 0.7 or higher). It then returns `200` with an
+  `X-PAYMENT-RESPONSE` header carrying the settlement. A payment that does not settle gets `402`
+  with `settle_error` and no product. An empty read takes nothing.
+- One address can present 60 payments a minute (per function instance), because an empty read is
+  free and its payment can be presented again.
+- x402 calls are paid on-chain, so they skip account metering and per-plan rate limiting. Every payment
+  refused, settled or failed writes one `x402_settlements` row (no wallet address, payload or header; see
   `docs-internal/data-model.md`, "x402 payments").
 - **Network is Base Sepolia (testnet). There is no live settlement yet:** the on-chain path is
   wired and testable but not carrying real money, pending a payee address
@@ -223,13 +228,14 @@ JSON error bodies with a stable shape: `{ error, message }`. Codes in use:
 | 401  | `unauthorized`                   | missing or invalid `lgk_` key                                |
 | 402  | `quota_exceeded` / `cost_fuse`   | free account over its monthly quota or the free cost fuse    |
 | 402  | `trial_used_up`                  | a trial and this month's Free reads are both used up         |
-| 402  | (x402 `PaymentRequirements`)     | MCP `tools/call` with no key and no settled payment          |
+| 402  | (x402 `PaymentRequirements`)     | MCP `tools/call` with no key and no good payment, x402 on    |
 | 405  | `method_not_allowed`             | wrong HTTP method on a POST-only route (with `Allow` header) |
 | 422  | `invalid_request`                | wrong arity or a malformed argument                          |
 | 429  | `rate_limited`                   | over the per-plan rate window (with `retry-after`)           |
 | 500  | `insert_failed`                  | `report_outcome` could not persist                           |
 | 502  | `upstream_unavailable`           | the extraction worker did not respond                        |
 | 503  | `external_worker_not_configured` | worker URL/token not set (should not happen in prod)         |
+| 503  | `temporarily_unavailable`        | the key or quota lookup failed; nothing was read or charged  |
 
 The public `/docs/errors` and `/docs/rate-limits` pages render from `src/content/api-reference.ts`,
 which `api-reference.test.ts` holds to the API routes and the `rate_check` migration. Add a new code

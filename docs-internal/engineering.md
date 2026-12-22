@@ -139,7 +139,7 @@ the A-reduced coverage scope (structured data + verified OpenGraph; bot-hard ret
 - `LEGIBILITY_EXTRACTOR_URL`, `LEGIBILITY_EXTRACTOR_TOKEN`: the worker.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`: billing.
 - `X402_RECIPIENT`: the Base Sepolia (testnet) payee. Unset or zero, `/api/health` says
-  `x402: off` and the 402 quotes the zero address, as it did on 2026-12-21. `X402_FACILITATOR`, `X402_NETWORK`,
+  `x402: off` and a `tools/call` without a key gets a 401 that says how to get a free one. `X402_FACILITATOR`, `X402_NETWORK`,
   `X402_ASSET`, `X402_PRICE_ATOMIC` are optional (sane Base Sepolia defaults live in `x402.server.ts`).
 - `APP_ORIGIN` (in `src/config/product.ts`, `https://legibility.io`) is the one public origin.
   `APP_BASE_URL` optionally overrides it for Stripe checkout and portal return links only.

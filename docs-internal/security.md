@@ -111,8 +111,10 @@ then the app, so the fail-closed sequence never opens a gap.
   and does not consume quota (`usage_events.billable = product returned AND
 confidence >= 0.7`), so abuse that only produces misses cannot cost the customer
   and is bounded by the free cost fuse.
-- Takedowns purge the cache; there is no blocklist in this app (see
-  `legal-trust.md`).
+- A takedown flag on a cache row stops that page being read again (see
+  `legal-trust.md`); there is no site-wide blocklist.
+- `/api/check` checks every redirect and where the name resolves before it
+  connects (`src/lib/api/public-fetch.ts`).
 - No bulk endpoints, no result pagination in v1.
 - IP-level throttling of repeated unauthenticated 401s is not implemented yet
   (roadmap); today the fail-closed 401s on the app and worker are the floor.

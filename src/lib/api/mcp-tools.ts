@@ -82,7 +82,7 @@ const SCOPE =
 const HONEST_NULL =
   "Below the 0.7 trust gate, or when a page is not safe to read (blocked, a 404, not a product), it returns product: null with a low confidence instead of a guess, and that read is not charged.";
 const PAYMENT =
-  "Pay with a Legibility API key, or per call in USDC over x402 on Base Sepolia (testnet).";
+  "Send a Legibility API key or, when the server has payments switched on, pay per call in USDC over x402 on Base Sepolia (testnet).";
 
 export const TOOLS = [
   {

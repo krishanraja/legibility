@@ -1,14 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { paymentRequirements, quote402, settle } from "./x402.server";
+import {
+  paymentRequirements,
+  quote402,
+  settlePayment,
+  verifyPayment,
+  x402Recipient,
+} from "./x402.server";
 
 /**
- * x402 is how an agent pays per call without holding a key. `settle` talks to an external
+ * x402 is how an agent pays per call without holding a key. Both steps talk to an external
  * facilitator over the network, so every branch here is about what happens when that
  * facilitator misbehaves: unreachable, invalid, or refusing to settle. Getting any of
  * those wrong means either giving away a paid call or rejecting a valid payment.
  */
 
-const REQS = paymentRequirements("https://legibility.io/api/mcp", "read_product");
+const PAYEE = `0x${"a1".repeat(20)}`;
+const REQS = paymentRequirements("https://legibility.io/api/mcp", "read_product", PAYEE);
 
 /** Build a base64 X-PAYMENT header the way a real client would. */
 function xPayment(payload: unknown): string {
@@ -44,9 +51,10 @@ describe("paymentRequirements", () => {
   });
 
   it("carries the resource and description through", () => {
-    const r = paymentRequirements("https://example.com/x", "a description");
+    const r = paymentRequirements("https://example.com/x", "a description", PAYEE);
     expect(r.resource).toBe("https://example.com/x");
     expect(r.description).toBe("a description");
+    expect(r.payTo).toBe(PAYEE);
   });
 
   it("defaults to Base Sepolia testnet, never mainnet", () => {
@@ -60,109 +68,113 @@ describe("paymentRequirements", () => {
   });
 });
 
+describe("x402Recipient", () => {
+  it("is off until a real address is configured", () => {
+    expect(x402Recipient({})).toBeNull();
+    expect(x402Recipient({ X402_RECIPIENT: "  " })).toBeNull();
+    expect(x402Recipient({ X402_RECIPIENT: `0x${"0".repeat(40)}` })).toBeNull();
+    expect(x402Recipient({ X402_RECIPIENT: "0x1234" })).toBeNull();
+    expect(x402Recipient({ X402_RECIPIENT: ` ${PAYEE} ` })).toBe(PAYEE);
+  });
+
+  it("reads the process environment by default", () => {
+    vi.stubEnv("X402_RECIPIENT", PAYEE);
+    expect(x402Recipient()).toBe(PAYEE);
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("quote402", () => {
   it("wraps the requirements in the discovery envelope", () => {
-    const q = quote402("res", "desc");
+    const q = quote402(REQS);
     expect(q.x402Version).toBe(1);
     expect(q.accepts).toHaveLength(1);
-    expect(q.accepts[0].resource).toBe("res");
+    expect(q.accepts[0]).toEqual(REQS);
   });
 
   it("mentions both payment routes in the error string", () => {
     // An agent reads this to work out how to proceed, so it must name the key path too.
-    expect(quote402("r", "d").error).toContain("lgk_");
-    expect(quote402("r", "d").error).toContain("X-PAYMENT");
+    expect(quote402(REQS).error).toContain("lgk_");
+    expect(quote402(REQS).error).toContain("X-PAYMENT");
   });
 
   it("merges extra fields without clobbering the envelope", () => {
-    const q = quote402("r", "d", { hint: "top up" }) as Record<string, unknown>;
+    const q = quote402(REQS, { hint: "top up" }) as Record<string, unknown>;
     expect(q.hint).toBe("top up");
     expect(q.x402Version).toBe(1);
   });
 });
 
-describe("settle", () => {
-  it("rejects a header that is not valid base64 JSON", async () => {
-    const res = await settle("!!!not-base64!!!", REQS);
-    expect(res).toEqual({ ok: false, reason: "malformed X-PAYMENT header" });
-  });
-
-  it("rejects an empty header without calling the facilitator", async () => {
+describe("verifyPayment", () => {
+  it("rejects a header that is not valid base64 JSON, without calling the facilitator", async () => {
     const calls = stubFetch();
-    const res = await settle("", REQS);
-    expect(res.ok).toBe(false);
+    for (const header of ["!!!not-base64!!!", ""]) {
+      expect(await verifyPayment(header, REQS)).toEqual({
+        ok: false,
+        reason: "malformed X-PAYMENT header",
+      });
+    }
     expect(calls).toHaveLength(0);
   });
 
-  it("returns the facilitator's reason when the payment is invalid", async () => {
-    stubFetch({ isValid: false, invalidReason: "insufficient_balance" });
-    const res = await settle(xPayment({ sig: "0xabc" }), REQS);
-    expect(res).toEqual({ ok: false, reason: "insufficient_balance" });
-  });
-
-  it("falls back to a generic reason when the facilitator gives none", async () => {
-    stubFetch({ isValid: false });
-    expect((await settle(xPayment({}), REQS)).reason).toBe("payment not valid");
-  });
-
-  it("does not attempt settlement when verification fails", async () => {
-    const calls = stubFetch({ isValid: false, invalidReason: "nope" });
-    await settle(xPayment({}), REQS);
+  it("asks only the verify endpoint, so no money moves", async () => {
+    const calls = stubFetch({ isValid: true });
+    expect(await verifyPayment(xPayment({ sig: "0xfeed", from: "0xabc" }), REQS)).toEqual({
+      ok: true,
+    });
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toContain("/verify");
+    expect(calls[0].body).toEqual({
+      x402Version: 1,
+      paymentPayload: { sig: "0xfeed", from: "0xabc" },
+      paymentRequirements: REQS,
+    });
   });
 
-  it("reports an unreachable verify endpoint rather than throwing", async () => {
+  it("returns the facilitator's reason when the payment is invalid", async () => {
+    stubFetch({ isValid: false, invalidReason: "insufficient_balance" }, { isValid: false });
+    expect(await verifyPayment(xPayment({}), REQS)).toEqual({
+      ok: false,
+      reason: "insufficient_balance",
+    });
+    expect((await verifyPayment(xPayment({}), REQS)).reason).toBe("payment not valid");
+  });
+
+  it("reports an unreachable endpoint rather than throwing", async () => {
     stubFetch(new Error("network down"));
-    expect(await settle(xPayment({}), REQS)).toEqual({
+    expect(await verifyPayment(xPayment({}), REQS)).toEqual({
       ok: false,
       reason: "facilitator verify unreachable",
     });
   });
+});
 
-  it("reports an unreachable settle endpoint rather than throwing", async () => {
-    stubFetch({ isValid: true }, new Error("network down"));
-    expect(await settle(xPayment({}), REQS)).toEqual({
-      ok: false,
-      reason: "facilitator settle unreachable",
+describe("settlePayment", () => {
+  it("returns a base64 settlement proof on success", async () => {
+    const proof = { success: true, transaction: "0xdeadbeef", network: "base-sepolia" };
+    const calls = stubFetch(proof);
+    const res = await settlePayment(xPayment({ sig: "0xabc" }), REQS);
+    expect(res.ok).toBe(true);
+    expect(JSON.parse(Buffer.from(res.settleHeader!, "base64").toString("utf8"))).toEqual(proof);
+    expect(calls[0].url).toContain("/settle");
+    expect(calls[0].body).toEqual({
+      x402Version: 1,
+      paymentPayload: { sig: "0xabc" },
+      paymentRequirements: REQS,
     });
   });
 
-  it("returns the facilitator's reason when settlement itself fails", async () => {
-    stubFetch({ isValid: true }, { success: false, errorReason: "tx_reverted" });
-    expect(await settle(xPayment({}), REQS)).toEqual({ ok: false, reason: "tx_reverted" });
+  it("returns the facilitator's reason when settlement fails", async () => {
+    stubFetch({ success: false, errorReason: "tx_reverted" }, { success: false });
+    expect(await settlePayment(xPayment({}), REQS)).toEqual({ ok: false, reason: "tx_reverted" });
+    expect((await settlePayment(xPayment({}), REQS)).reason).toBe("settlement failed");
   });
 
-  it("falls back to a generic reason when settlement gives none", async () => {
-    stubFetch({ isValid: true }, { success: false });
-    expect((await settle(xPayment({}), REQS)).reason).toBe("settlement failed");
-  });
-
-  it("returns a base64 settlement proof on success", async () => {
-    const proof = { success: true, transaction: "0xdeadbeef", network: "base-sepolia" };
-    stubFetch({ isValid: true }, proof);
-    const res = await settle(xPayment({ sig: "0xabc" }), REQS);
-    expect(res.ok).toBe(true);
-    expect(JSON.parse(Buffer.from(res.settleHeader!, "base64").toString("utf8"))).toEqual(proof);
-  });
-
-  it("sends the same x402Version and requirements to both endpoints", async () => {
-    const calls = stubFetch({ isValid: true }, { success: true });
-    await settle(xPayment({ sig: "0x1" }), REQS);
-    expect(calls).toHaveLength(2);
-    expect(calls[0].url).toContain("/verify");
-    expect(calls[1].url).toContain("/settle");
-    for (const c of calls) {
-      expect(c.body).toMatchObject({ x402Version: 1, paymentRequirements: REQS });
-    }
-  });
-
-  it("forwards the decoded payment payload, not the raw header", async () => {
-    const calls = stubFetch({ isValid: true }, { success: true });
-    await settle(xPayment({ sig: "0xfeed", from: "0xabc" }), REQS);
-    expect((calls[0].body as { paymentPayload: unknown }).paymentPayload).toEqual({
-      sig: "0xfeed",
-      from: "0xabc",
+  it("reports an unreachable endpoint rather than throwing", async () => {
+    stubFetch(new Error("network down"));
+    expect(await settlePayment(xPayment({}), REQS)).toEqual({
+      ok: false,
+      reason: "facilitator settle unreachable",
     });
   });
 });

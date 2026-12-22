@@ -83,8 +83,8 @@ retry-after: ${RATE_WINDOW_SECONDS}
 
       <h2 className="font-display text-2xl mt-8">x402 calls</h2>
       <p className="text-muted-foreground">
-        MCP calls paid per call with x402 are not rate limited and do not use an account&apos;s
-        quota: each one is paid on-chain before it runs.
+        MCP calls paid per call with x402 do not use an account&apos;s quota or its per-minute
+        budget. One address can send up to 60 of them a minute.
       </p>
     </article>
   ),

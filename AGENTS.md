@@ -57,7 +57,7 @@ extraction lives in a separate `legibility-worker` deploy that this app proxies 
 - Real Supabase, Stripe, and worker (`LEGIBILITY_EXTRACTOR_URL` / `LEGIBILITY_EXTRACTOR_TOKEN`) secrets
   are **not** present in this environment. Without them: pages render, MCP discovery
   (`initialize`, `tools/list`, `ping`) works, request validation works, and `tools/call` with no
-  key correctly returns an HTTP 402 x402 payment quote. But live product reads,
+  key correctly returns HTTP 401 while x402 is off, or a 402 payment quote once it is on. But live product reads,
   auth/dashboard flows, and `/api/health` returning `ok` require those real secrets and a
   reachable worker (`/api/health` reports `degraded` when the worker is unset, which is expected).
 - The Supabase clients are lazily instantiated behind a Proxy, so a missing/placeholder env var

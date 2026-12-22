@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-21
+as_of: 2026-12-22
 head: 4d66099
 lifecycle: beta
 production_url: https://legibility.io
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-21)
+## Where it is right now (as of 2026-12-22)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-21","current_source":"northstar_weekly_keys, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running"} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-21 UTC).
 
@@ -90,7 +90,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-21): holds.
+- North Star check (2026-12-22): holds.
 
 ## Read next
 

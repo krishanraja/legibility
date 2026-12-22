@@ -4,6 +4,13 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-22
+
+- reconciled at `4beb01f`: NOW.md re-stamped (head, as_of). Audit fix `where_too_many`: "Where it is right now" cut by merging neighbours and rolling three bullets here.
+- rolled from NOW.md: the 2026-12-21 daily reader bullet: it used the existing weekly external key RPC, requested only a count, and its first scheduled run published 0 on 2026-12-21; the metric stays unchanged on a missing or invalid response. The comparison against the dashboard stays open under "What is next".
+- rolled from NOW.md: 2026-12-20, the quickstart links signed-in developers directly to key creation and offers magic-link sign-in for new builders; the shared example guards against an unset key and explains a below-threshold result.
+- rolled from NOW.md: 2026-12-15 (#102), every answer and /why page has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md`), served as text/markdown with a canonical Link header, listed in llms.txt and llms-full.txt, kept out of the sitemap, with a test that fails if a copy carries a word its page does not show. `src/server.ts` reports AI crawler visits (host, path, bot slug only) to Control Center and does nothing until AEO_CRAWLER_TOKEN is set. The 2026-12-15 entry in "What changed recently" keeps the summary.
+
 ## 2026-12-21
 
 - documentation sweep at `e8cbdf3`: README, AGENTS.md, `docs/OUTSTANDING.md`, `docs-internal/`, the GTM banners and NOW.md reconciled with the code, the live site and GitHub. The North Star outcome now leads the README and AGENTS.md.

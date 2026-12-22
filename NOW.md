@@ -2,7 +2,7 @@
 repo: krishanraja/legibility
 product: Legibility
 as_of: 2026-12-22
-head: 4d66099
+head: 4beb01f
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -46,14 +46,9 @@ Live and recorded as verified:
 
 - Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
 - **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
-- The daily reader uses the existing weekly external key RPC and requests only a count; its first scheduled run published 0 on 2026-12-21. The metric stays unchanged on a missing or invalid response. (2026-12-21)
-- The quickstart now links signed-in developers directly to key creation and offers magic-link sign-in for new builders. The shared example guards against an unset key and explains a below-threshold result. (2026-12-20)
 - The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
-- Live since #102 (`/answers.md` answered on 2026-12-21). Every answer and every /why page now has a Markdown copy at its URL plus `.md` (and `/answers.md`, `/why.md` for the hubs), served as text/markdown with a canonical Link header, linked from its page with rel="alternate", listed in llms.txt and llms-full.txt beside the page, and kept out of the sitemap. A test renders each real page and fails if its copy carries a word the page does not show, or in a different order. src/server.ts now reports AI crawler visits (host, path and bot slug only) to Control Center, fire-and-forget, and does nothing until AEO_CRAWLER_TOKEN is set in Vercel. (2026-12-15)
-- All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`).
-- The answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages, checked by tests against the code (`346c1c3`).
-- The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback).
-- Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
+- All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`); the answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages are checked by tests against the code (`README.md`; `346c1c3`).
+- The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback). Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
 
 Built but not live:
 

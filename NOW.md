@@ -36,9 +36,9 @@ Objection it answers: "AI product data is guesswork." Legibility returns `produc
 
 ## Where it is right now (as of 2026-12-23)
 
-<!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-23","current_source":"northstar_weekly_keys, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running"} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-23 UTC).
+<!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-23","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-23 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
-<!-- production-counts {"as_of":"2026-12-23","week_of":"2026-12-21","weekly_builders":0,"trusted_reads_30d":7,"cached_under_0_0005_30d":3,"cached_share_pct":42.9} --> **Read for the sibling repositories (2026-12-23 UTC, internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads served from cache at under $0.0005, last 30 days: 42.9% (3 of 7).
+<!-- production-counts {"as_of":"2026-12-23","week_of":"2026-12-21","weekly_builders":0,"trusted_reads_30d":7,"cached_under_0_0005_30d":3,"cached_share_pct":42.9} --> **Read for the sibling repositories (2026-12-23 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: 42.9% (3 of 7).
 
 Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 is off.
 

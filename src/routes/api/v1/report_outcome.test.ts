@@ -7,12 +7,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *
  * So the properties that matter are: it cannot be written anonymously, it cannot be
  * written unlinked to a read, and a database failure is reported rather than swallowed
- * (unlike metering, where best-effort is the right call, here the row IS the product).
+ * (the receipt is the product).
  */
 
 const h = vi.hoisted(() => ({
   validateApiKey: vi.fn(),
   inserts: [] as Record<string, unknown>[],
+  verdict: "received" as unknown,
+  status: 200,
   insertError: null as { message: string } | null,
 }));
 
@@ -22,12 +24,12 @@ vi.mock("@/integrations/supabase/api-keys.server", () => ({
 
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    from: () => ({
-      insert: (row: Record<string, unknown>) => {
-        h.inserts.push(row);
-        return Promise.resolve({ error: h.insertError });
-      },
-    }),
+    rpc: (name: string, data: Record<string, unknown>) => {
+      if (name !== "record_read_outcome") throw Error("Unexpected RPC");
+      h.inserts.push(Object.fromEntries(Object.entries(data).map(([k, v]) => [k.slice(1), v])));
+      if (h.verdict instanceof Error) throw h.verdict;
+      return Promise.resolve({ error: h.insertError, data: h.verdict, status: h.status });
+    },
   },
 }));
 
@@ -51,6 +53,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.inserts.length = 0;
   h.insertError = null;
+  h.verdict = "received";
+  h.status = 200;
   h.validateApiKey.mockResolvedValue({ userId: "user-1", keyId: "key-1" });
 });
 
@@ -120,9 +124,10 @@ describe("report_outcome: field handling", () => {
     expect(h.inserts[0]).toMatchObject({ observed_price: 99.5, observed_currency: "USD" });
   });
 
-  it("nulls a non-numeric observed_price rather than storing a string", async () => {
-    await post({ ...LINKED, observed_price: "99.5" }, AUTH);
-    expect(h.inserts[0].observed_price).toBeNull();
+  it("rejects an unusable observation without silently dropping the price", async () => {
+    const res = await post({ ...LINKED, observed_price: "99.5" }, AUTH);
+    expect(res.status).toBe(422);
+    expect(h.inserts).toHaveLength(0);
   });
 
   it("truncates a long note to 500 characters", async () => {
@@ -138,12 +143,10 @@ describe("report_outcome: field handling", () => {
 
 describe("report_outcome: failure handling", () => {
   it("reports a database failure rather than silently accepting", async () => {
-    // Deliberately unlike metering. Here the row IS the deliverable, so a lost write must
-    // surface to the caller, who can retry.
     h.insertError = { message: "connection lost" };
     const res = await post(LINKED, AUTH);
-    expect(res.status).toBe(500);
-    expect((await res.json()).error).toBe("insert_failed");
+    expect(res.status).toBe(503);
+    expect(await res.text()).not.toContain("connection lost");
   });
 
   it("returns 202, not 200, on success", async () => {
@@ -152,4 +155,59 @@ describe("report_outcome: failure handling", () => {
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ received: true });
   });
+});
+
+it.each([
+  { observed_price: -1, observed_currency: "GBP" },
+  { observed_price: 3 },
+  { observed_currency: "USD" },
+  { observed_currency: "ZZZ", observed_price: 5 },
+  { note: "buyer@example.test" },
+  { note: "check https://private.example" },
+  { note: "lgk_" + "x".repeat(32) },
+  { request_id: "  " },
+  { legibility_id: "lg " },
+  { note: "ok\ninvalid" },
+])("rejects unusable or private observations before storage (%#)", async (bad) => {
+  const res = await post({ ...LINKED, ...bad }, AUTH);
+  expect(res.status).toBe(422);
+  expect(h.inserts).toHaveLength(0);
+});
+it.each([
+  ["revoked", 401],
+  ["unmatched", 422],
+  ["conflict", 409],
+  ["invalid", 422],
+  ["unknown", 503],
+  [null, 503],
+  [{ received: true }, 503],
+])("only confirms explicit receipt, refusing %s", async (state, status) => {
+  h.verdict = state;
+  const res = await post(LINKED, AUTH);
+  expect(res.status).toBe(status);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect((await res.json()).received).not.toBe(true);
+});
+it("treats a provisional upstream acknowledgement as unconfirmed", async () => {
+  h.status = 202;
+  const res = await post(LINKED, AUTH);
+  expect(res.status).toBe(503);
+  expect(h.inserts[0]).toMatchObject({ user_id: "user-1", key_id: "key-1" });
+});
+
+it("invites the same retry after a lost reply and confirms only a receipt", async () => {
+  h.verdict = new Error("private connection failure");
+  const lost = await post(LINKED, AUTH);
+  expect(lost.status).toBe(503);
+  expect(lost.headers.get("cache-control")).toBe("no-store");
+  expect(await lost.json()).toEqual({
+    error: "outcome_unconfirmed",
+    message: "We could not confirm the report. Retry with the same details.",
+  });
+  h.verdict = "received";
+  const retry = await post(LINKED, AUTH);
+  expect(retry.status).toBe(202);
+  expect(await retry.json()).toEqual({ received: true });
+  expect(h.inserts).toHaveLength(2);
+  expect(h.inserts[1]).toEqual(h.inserts[0]);
 });

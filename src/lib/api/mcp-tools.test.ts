@@ -36,6 +36,22 @@ const envelopeValidator = new Ajv2020({ strict: false }).compile(ENVELOPE_SCHEMA
 
 const GOOD = [
   ...heroReads.reads,
+  { product: null, confidence: 0, sources: [] },
+  {
+    product: { title: "Kettle" },
+    confidence: 0.9,
+    input: { url: "https://shop.example/kettle" },
+    as_of: "2026-12-22T00:01:02Z",
+    sources: [
+      { method: "jsonld", url: "https://shop.example/kettle", fetched_at: "2026-12-22T00:01:02Z" },
+    ],
+  },
+  {
+    product: { title: "Kettle" },
+    confidence: 0.9,
+    input: { gtin: "8076800195057" },
+    sources: [{ method: "cache", url: null, fetched_at: "2026-12-22T00:01:02Z" }],
+  },
   { product: null, confidence: 0.12, cost_usd: 0, method: null, cached: false },
   { product: { title: "x" }, confidence: 0.7, field_confidence: { title: null } },
 ];
@@ -56,6 +72,20 @@ const BAD = [
   { product: null, confidence: 0.5, cost_usd: -1 },
   { product: null, confidence: 0.5, cost_usd: "0.1" },
   { product: null, confidence: 0.5, cached: "no" },
+  ...[
+    { input: null },
+    { input: { url: [] } },
+    { input: { gtin: 12 } },
+    { input: { name: null } },
+    { as_of: null },
+    { sources: null },
+    { sources: [3] },
+    { sources: [{ method: "cache" }] },
+    { sources: [{ fetched_at: "sample" }] },
+    { sources: [{ method: "barcode", fetched_at: "sample", url: 45 }] },
+    { field_confidence: { title: -1 } },
+    { field_confidence: { brand: 1.1 } },
+  ].map((fields) => ({ product: null, confidence: 0.5, ...fields })),
 ];
 
 describe("A7: the tools", () => {
@@ -115,6 +145,16 @@ describe("A7: the tools", () => {
 describe("A7: the output schema", () => {
   it("is a valid JSON Schema, and real captured reads satisfy it", () => {
     for (const r of GOOD) expect(envelopeValidator(r), JSON.stringify(r)).toBe(true);
+  });
+
+  it("makes time, provenance, cache and the limits of the score discoverable", () => {
+    for (const tool of TOOLS) {
+      const fields = tool.outputSchema.properties;
+      expect(fields.as_of.description).toContain("observation");
+      expect(fields.sources.description).toContain("same page");
+      expect(fields.cached.description).toContain("trusted read");
+      expect(fields.field_confidence.description).not.toMatch(/calibrated/i);
+    }
   });
 
   it("the run-time check agrees with the schema, case by case", () => {

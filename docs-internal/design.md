@@ -36,8 +36,9 @@ breathe; never use hardcoded `<br/>`.
 
 ## Logo
 
-Two bundled PNG assets, imported directly in the header and footer (these
-are real image imports, not CDN `.asset.json` files):
+The two original PNG assets remain the masters. The components import the
+smaller `legibility-wordmark-site.png` and `legibility-icon-site.png` renditions
+from the same folder. Preserve the alpha channel and original colours.
 
 - `src/assets/legibility-wordmark-new.png.png`: the wordmark (header + footer).
   This is the only wordmark. The earlier `legibility-wordmark.png` is deleted;
@@ -54,10 +55,10 @@ ink fills 78.0% of the box, aspect 4.16 (canvas 1715x496). Because the two
 fill their boxes so differently, equal `h-` classes do not produce a balanced
 lockup.
 
-Header lockup: icon at `h-14` (56px tile), wordmark at `h-10` (ink ~31px tall,
+The public header scales the icon up to 56px tall and the wordmark to 40px (ink ~31px tall,
 box ~138px wide), giving the 55% cap-height-to-mark ratio a horizontal lockup
-wants, with "product data for agents" as a muted tagline on `sm` and larger
-screens. Footer: wordmark alone at `h-6` (ink ~19px). Never recolour the logo
+wants. The muted “machine readability” tagline appears when the header is
+at least 74rem wide. The footer and dashboard use the wordmark alone. Never recolour the logo
 in CSS; the wordmark carries its own dark-to-gold gradient, so a CSS tint would
 flatten it. If a new tint is needed, upload a new asset.
 
@@ -70,19 +71,19 @@ is not a live problem; it would become one if dark mode is ever switched on. Eve
 
 ## Shipped surfaces
 
-The public site and the app are live. Match these when you touch them.
+### The homepage check
 
-### The hero is a real captured call
+The homepage is for a catalogue owner. Its form accepts a public domain before
+sign-in. Keep the label visible after typing and the cost and sign-in terms
+near the field. The page checks the HTML before scripts run. A finding concerns
+the homepage only. It cannot establish that a product is in stock, that a price
+is correct or that an assistant will cite the shop. Use the server's reason
+and observation time in the result, saved history and email.
 
-The landing hero streams a real product response, captured verbatim from the
-live extraction worker into `src/data/hero-capture.json`. Never hand-write
-response values in `index.tsx`: import them from the capture so the hero can
-never drift from what the API actually returns. The response panel footer
-reads "A real response, captured from the live API. URL reads are in private
-beta." The demo input is a real GTIN (from `src/config/product.ts`) that
-returns a trusted object today. If you swap the demo, re-capture it. Do not
-fabricate a richer object than the engine actually produces. That was the
-original sin the audit caught, and it stays fixed.
+The display headline uses Instrument Serif, with the second line in italic
+stone. Use the compact version in a short landscape viewport. Keep the input,
+action and reading together on a narrow screen. The weekly index is separate
+and uses its own dated records. A failed or stale run needs a visible status.
 
 ### Mobile front door
 
@@ -93,14 +94,13 @@ mobile.
 
 ### Dashboard
 
-`/dashboard` (`dashboard.tsx`) is a left-nav shell over seven tabs: Overview,
+`/dashboard` (`dashboard.tsx`) is a navigation shell over seven routes: Overview,
 API keys, Usage, Billing, Webhooks, Metrics and Waitlist. Metrics and Waitlist
-are admin surfaces: everyone else sees an "admins only" message rather than a
-hidden tab. Waitlist holds two views, the waitlist itself and Trials (A8),
-where an admin grants or ends a 30-day trial. The active tab is marked with
-`bg-surface text-signal`. Every copy-pasteable curl in the dashboard and
-docs comes from `demoCurl()` in `src/config/product.ts` and must succeed
-verbatim once a real key is substituted. Never point a sample at a domain
+are labelled as admin tabs. Other members see an "admins only" message on each page. Waitlist holds two views, the waitlist itself and Trials (A8),
+where an admin grants or ends a 30-day trial. The current route has a visible underline and a tinted
+background. Navigation wraps above the content under 64rem. Keep the sign-out
+button visible even with a long address. Check the example calls in the
+dashboard and docs with a disposable key before shipping. Never point a sample at a domain
 that does not resolve.
 
 ### Metrics (admin only)

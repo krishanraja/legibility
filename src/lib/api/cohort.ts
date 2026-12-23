@@ -1,3 +1,4 @@
+import { hasMarkupIssue } from "./markup-evidence";
 import { FAILURE_REASONS, type FailureReason } from "./readability";
 
 /**
@@ -97,4 +98,45 @@ export const INCONCLUSIVE: FailureReason[] = ["timeout", "error"];
 /** Sum one bucket for a cohort. */
 export function bucket(c: CohortSummary, keys: FailureReason[]): number {
   return keys.reduce((n, k) => n + c[k], 0);
+}
+
+/** A network failure says nothing about the publisher's markup. */
+export function verdictHeadline(
+  readable: boolean,
+  reason: FailureReason | null,
+  subject: string,
+  detail?: string | null,
+) {
+  if (readable && hasMarkupIssue(detail))
+    return `We found markup on ${subject}. Check the JSON-LD.`;
+  if (readable) return `We found structured data on ${subject}.`;
+  if (!reason || INCONCLUSIVE.includes(reason)) return `The check for ${subject} was inconclusive.`;
+  if (CHOSEN.includes(reason)) return `Access to ${subject} was restricted.`;
+  if (reason === "js_shell") return `We found very little text on ${subject}.`;
+  return `We found no usable markup on ${subject}.`;
+}
+
+// Older checks can still tell us about an outage or a robots decision.
+// Only their assessment of the HTML depended on counting unverified tags.
+export function usedTagCount(check: {
+  checker_version?: number | null;
+  failure_reason: FailureReason | null;
+}) {
+  const reason = check.failure_reason;
+  return (
+    check.checker_version == null &&
+    (reason === null || reason === "no_structured_data" || reason === "js_shell")
+  );
+}
+
+export function verdictLabel(
+  readable: boolean,
+  reason: FailureReason | null,
+  detail?: string | null,
+) {
+  if (readable && hasMarkupIssue(detail)) return "Markup found. Check the JSON-LD.";
+  if (readable) return "Markup found";
+  if (!reason || INCONCLUSIVE.includes(reason)) return "Inconclusive";
+  if (CHOSEN.includes(reason)) return "Access restricted";
+  return "No usable markup";
 }

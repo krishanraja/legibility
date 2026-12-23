@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLimiter, clientIp } from "./rate-limit";
+import { createLimiter, clientIp, limitPublicRequest, retryNotice } from "./rate-limit";
 
 /**
  * The limiter is the only thing standing between an unauthenticated endpoint that makes
@@ -49,19 +49,13 @@ describe("createLimiter", () => {
     expect(l.limited("a", 200)).toBe(true);
   });
 
-  it("sweeps expired keys once the map is oversized", () => {
-    // maxKeys of 2: filling three distinct keys trips the sweep. The two stale keys are
-    // dropped and the fresh one survives, which is the behaviour that keeps a long-lived
-    // instance from leaking a map entry per address that ever called.
-    const l = createLimiter(1, 1000);
+  it("reuses expired slots when a new address arrives", () => {
     const small = createLimiter(1, 1000, 2);
     small.limited("old-1", 0);
     small.limited("old-2", 0);
-    small.limited("fresh", 5000);
-    // The sweep is internal, so it is observed through behaviour: a swept key starts over.
+    expect(small.limited("fresh", 5000)).toBe(false);
     expect(small.limited("old-1", 5000)).toBe(false);
-    // The unswept limiter is unaffected by any of that.
-    expect(l.limited("old-1", 0)).toBe(false);
+    expect(small.limited("fresh", 5000)).toBe(true);
   });
 
   it("defaults the clock to now", () => {
@@ -94,5 +88,65 @@ describe("clientIp", () => {
 
   it("returns a constant when no address header is present", () => {
     expect(clientIp(req({}))).toBe("unknown");
+  });
+});
+
+describe("bounded cooldowns", () => {
+  it.each([0, -1, 1.2, NaN, Infinity])("refuses unusable counts and durations (%s)", (value) => {
+    expect(() => createLimiter(value, 60000)).toThrow(RangeError);
+    expect(() => createLimiter(10, value)).toThrow(RangeError);
+    expect(() => createLimiter(10, 60000, value)).toThrow(RangeError);
+  });
+  it("does not mistake storage trouble for a cooldown", () => {
+    expect(retryNotice(new Response(null, { status: 503 }))).toBeNull();
+    expect(
+      retryNotice(new Response(null, { status: 409, headers: { "retry-after": "5" } })),
+    ).toBeNull();
+  });
+  it("gives the earliest whole second after a refusal without forgetting that attempt", () => {
+    const limit = createLimiter(2, 60000);
+    expect(limit.take("a", 0)).toBeNull();
+    expect(limit.take("a", 1000)).toBeNull();
+    expect(limit.take("a", 29420)).toEqual({ reason: "rate", seconds: 32 });
+    expect(limit.take("a", 61000)).toBeNull();
+    expect(limit.take("a", 89419)).toEqual({ reason: "rate", seconds: 32 });
+    expect(limit.take("a", 150000)).toBeNull();
+  });
+  it("holds live windows at capacity, accepts established callers and reuses expired slots", () => {
+    const limit = createLimiter(2, 60000, 2);
+    expect(limit.take("a", 0)).toBeNull();
+    expect(limit.take("b", 500)).toBeNull();
+    expect(limit.take("a", 5000)).toBeNull();
+    expect(limit.take("c", 60000)).toEqual({ reason: "busy", seconds: 1 });
+    expect(limit.take("c", 60500)).toBeNull();
+    expect(limit.take("a", 60500)).toBeNull();
+    expect(limit.take("a", 60501)).toEqual({ reason: "rate", seconds: 60 });
+    expect(limit.take("d", 120499)).toEqual({ reason: "busy", seconds: 1 });
+    expect(limit.take("d", 120500)).toBeNull();
+  });
+  it("rounds up each kind of HTTP pause and advertises only a time a caller can use", async () => {
+    const cap = createLimiter(1, 60000, 1);
+    const first = new Request("https://example.invalid");
+    const second = new Request("https://example.invalid", {
+      headers: { "x-real-ip": "192.0.2.2" },
+    });
+    expect(limitPublicRequest(cap, first)).toBeNull();
+    const rate = limitPublicRequest(cap, first)!;
+    expect(rate.status).toBe(429);
+    expect(rate.headers.get("cache-control")).toBe("no-store");
+    expect(rate.headers.get("retry-after")).toBe("60");
+    expect(retryNotice(rate)).toBe("Too many requests. Wait a minute, then try again.");
+    const busy = limitPublicRequest(cap, second)!;
+    expect(busy.status).toBe(503);
+    expect(retryNotice(busy)).toBe("The service is busy. Wait a minute, then try again.");
+    await expect(busy.json()).resolves.toMatchObject({ error: "temporarily_unavailable" });
+    for (const value of [null, "0", "x", "2.4", "-1", "86400", "1", "45"]) {
+      const headers = new Headers();
+      if (value !== null) headers.set("retry-after", value);
+      const s = retryNotice(new Response(null, { status: 429, headers }), "checks");
+      expect(s).toBe(
+        `Too many checks. Wait ${value === "1" ? "1 second" : value === "45" ? "45 seconds" : "a minute"}, then try again.`,
+      );
+    }
   });
 });

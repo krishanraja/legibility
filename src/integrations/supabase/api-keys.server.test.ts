@@ -8,11 +8,17 @@ import { LookupUnavailable } from "@/lib/api/unavailable";
  * caller without telling them that a good key is bad).
  *
  * The supabase client is mocked at the module boundary so no network or credentials are
- * needed. The chain is .from().select().eq().is().maybeSingle().
+ * needed. The chain is .from().select().eq().is().
  */
 
-const maybeSingle = vi.fn();
-const isFn = vi.fn(() => ({ maybeSingle }));
+const row = {
+  id: "3dd7ed98-287d-481c-a6c0-540a787bf824",
+  user_id: "8d3004ce-c83e-4ba4-8e60-c5a320a56479",
+  last_used_at: null,
+  revoked_at: null,
+};
+const one = { status: 200, data: [row], error: null };
+const isFn = vi.fn();
 const eq = vi.fn(() => ({ is: isFn }));
 const select = vi.fn(() => ({ eq }));
 const from = vi.fn(() => ({ select }));
@@ -94,7 +100,7 @@ describe("validateApiKey", () => {
   });
 
   it("looks the key up by hash, never by the key itself", async () => {
-    maybeSingle.mockResolvedValue({ data: { id: "k1", user_id: "u1" }, error: null });
+    isFn.mockResolvedValue(one);
     await validateApiKey("lgk_secret");
     expect(from).toHaveBeenCalledWith("api_keys");
     expect(eq).toHaveBeenCalledWith("key_hash", hashKey("lgk_secret"));
@@ -103,29 +109,29 @@ describe("validateApiKey", () => {
   });
 
   it("filters out revoked keys in the query", async () => {
-    maybeSingle.mockResolvedValue({ data: { id: "k1", user_id: "u1" }, error: null });
+    isFn.mockResolvedValue(one);
     await validateApiKey("lgk_secret");
     expect(isFn).toHaveBeenCalledWith("revoked_at", null);
   });
 
   it("returns the principal for a valid key", async () => {
-    maybeSingle.mockResolvedValue({ data: { id: "key-1", user_id: "user-1" }, error: null });
-    expect(await validateApiKey("lgk_valid")).toEqual({ userId: "user-1", keyId: "key-1" });
+    isFn.mockResolvedValue(one);
+    expect(await validateApiKey("lgk_valid")).toEqual({ userId: row.user_id, keyId: row.id });
   });
 
   it("returns null when no row matches", async () => {
-    maybeSingle.mockResolvedValue({ data: null, error: null });
+    isFn.mockResolvedValue({ status: 200, data: [], error: null });
     expect(await validateApiKey("lgk_unknown")).toBeNull();
   });
 
   it("says the lookup failed on a database error, never that the key is unknown", async () => {
-    maybeSingle.mockResolvedValue({ data: null, error: { message: "connection lost" } });
+    isFn.mockResolvedValue({ status: 503, data: null, error: { message: "connection lost" } });
     await expect(validateApiKey("lgk_valid")).rejects.toBeInstanceOf(LookupUnavailable);
   });
 
   it("refuses even when an error arrives alongside data", async () => {
-    maybeSingle.mockResolvedValue({
-      data: { id: "k", user_id: "u" },
+    isFn.mockResolvedValue({
+      ...one,
       error: { message: "partial failure" },
     });
     await expect(validateApiKey("lgk_valid")).rejects.toBeInstanceOf(LookupUnavailable);
@@ -134,28 +140,23 @@ describe("validateApiKey", () => {
 
 describe("the first client that uses a key (A2)", () => {
   it("is recorded on the key's first use", async () => {
-    maybeSingle.mockResolvedValue({
-      data: { id: "key-1", user_id: "user-1", last_used_at: null },
-      error: null,
-    });
+    isFn.mockResolvedValue(one);
     rpc.mockResolvedValue({ data: true, error: null });
     expect(await validateApiKey("lgk_valid", { client: "curl" })).toEqual({
-      userId: "user-1",
-      keyId: "key-1",
+      userId: row.user_id,
+      keyId: row.id,
     });
-    expect(rpc).toHaveBeenCalledWith("record_key_client", { _key_id: "key-1", _client: "curl" });
+    expect(rpc).toHaveBeenCalledWith("record_key_client", { _key_id: row.id, _client: "curl" });
   });
 
   it("is not recorded once the key has been used, or with no client", async () => {
-    maybeSingle.mockResolvedValue({
-      data: { id: "key-1", user_id: "user-1", last_used_at: "2026-10-27T00:00:00Z" },
+    isFn.mockResolvedValue({
+      status: 200,
+      data: [{ ...row, last_used_at: "2026-10-27T00:00:00Z" }],
       error: null,
     });
     await validateApiKey("lgk_valid", { client: "curl" });
-    maybeSingle.mockResolvedValue({
-      data: { id: "key-1", user_id: "user-1", last_used_at: null },
-      error: null,
-    });
+    isFn.mockResolvedValue(one);
     await validateApiKey("lgk_valid", { client: null });
     await validateApiKey("lgk_valid");
     expect(rpc).not.toHaveBeenCalled();
@@ -163,8 +164,28 @@ describe("the first client that uses a key (A2)", () => {
 
   it("never fails the call when the write fails", async () => {
     rpc.mockRejectedValue(new Error("connection lost"));
-    await expect(recordKeyClient("key-1", "curl")).resolves.toBeUndefined();
-    await recordKeyClient("key-1", null);
+    await expect(recordKeyClient(row.id, "curl")).resolves.toBeUndefined();
+    await recordKeyClient(row.id, null);
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each([
+  { ...one, data: null },
+  { ...one, data: [row, row] },
+  { ...one, data: [{ ...row, user_id: "absent" }] },
+  { ...one, data: [{ ...row, id: null }] },
+  { ...one, data: [{ ...row, revoked_at: "2026-11-03T00:00:00Z" }] },
+  { ...one, status: 202 },
+  { ...one, error: { code: "private detail" } },
+  undefined,
+])(
+  "keeps an ambiguous key response distinct from a successful empty lookup (%#)",
+  async (reply) => {
+    isFn.mockResolvedValue(reply);
+    await expect(validateApiKey("lgk_valid", { client: "curl" })).rejects.toThrow(
+      "key lookup failed (no answer)",
+    );
+    expect(rpc).not.toHaveBeenCalled();
+  },
+);

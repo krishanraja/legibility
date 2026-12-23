@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { buildExport, type RawRows } from "@/lib/api/growth-export";
-import { FOUNDING_LIMITS, ipHash } from "@/lib/api/founding";
+import { ipHash } from "@/lib/api/founding-ip.server";
+import { FOUNDING_LIMITS } from "@/lib/api/founding";
 import { validateSnapshot } from "../vendor/growth-legibility/wire.mjs";
 import { migratedDatabase } from "./supabase-stub";
 
@@ -45,6 +46,23 @@ async function claim(ip: string, domain: string | null, cost = L.costCeilingUsdP
   return rows[0];
 }
 
+async function finish(id: string | null, cost = 0) {
+  await db.query("SELECT public.complete_founding_run($1, 'done', $2)", [id, cost]);
+}
+
+async function reserve(attempt: string | null) {
+  return (
+    await db.query<Claim>("SELECT * FROM public.claim_founding_run($1, NULL, $2, $3, $4, $5, $6)", [
+      IP_B,
+      L.perIpPerDay,
+      L.perDomainPerDay,
+      L.runsPerDay,
+      L.costCeilingUsdPerDay,
+      attempt,
+    ])
+  ).rows[0];
+}
+
 async function entry(over: Record<string, unknown> = {}): Promise<string> {
   const e = {
     use_case: "A comparison agent",
@@ -75,8 +93,11 @@ async function signUp(meta: Record<string, unknown>, verified: boolean): Promise
 
 describe("A3: limits", () => {
   it("2. the run past the per-IP limit is refused, and the limit survives a restart", async () => {
-    for (let i = 0; i < L.perIpPerDay - 1; i++)
-      expect((await claim(IP_A, null)).allowed).toBe(true);
+    for (let i = 0; i < L.perIpPerDay - 1; i++) {
+      const run = await claim(IP_A, null);
+      expect(run.allowed).toBe(true);
+      await finish(run.run_id);
+    }
 
     // A restart: the database is closed and opened again from disk. Nothing in the app holds
     // a count, so the limits are exactly what the database says.
@@ -89,7 +110,9 @@ describe("A3: limits", () => {
 
   it("2. the run past the per-domain limit is refused, whoever runs it", async () => {
     for (let i = 0; i < L.perDomainPerDay; i++) {
-      expect((await claim(ipHash(`198.51.100.${i}`, KEY), "shop.example")).allowed).toBe(true);
+      const run = await claim(ipHash(`198.51.100.${i}`, KEY), "shop.example");
+      expect(run.allowed).toBe(true);
+      await finish(run.run_id);
     }
     expect((await claim(IP_A, "shop.example")).reason).toBe("domain_limit");
     expect((await claim(IP_A, "other.example")).allowed).toBe(true);
@@ -122,6 +145,83 @@ describe("A3: limits", () => {
       [IP_B],
     );
     expect(again.rows[0].reason).toBe("daily_runs");
+  });
+
+  it("holds the maximum estimate before dispatch and frees only unused room", async () => {
+    const all = await Promise.all([claim(IP_A, null), claim(IP_A, null), claim(IP_A, null)]);
+    expect(all.map((r) => r.allowed)).toEqual([true, true, true]);
+    expect(await claim(IP_B, null)).toEqual({ allowed: false, reason: "busy", run_id: null });
+    await finish(all[0].run_id, 0.004);
+    expect((await claim(IP_B, null)).reason).toBe("busy");
+    await finish(all[1].run_id, 0.996);
+    const last = await claim(IP_B, null);
+    expect(last.allowed).toBe(true);
+    await finish(all[2].run_id, 1);
+    await finish(last.run_id, 0.0000001);
+    await finish(last.run_id, 0);
+    expect((await claim(IP_B, null)).reason).toBe("cost_ceiling");
+    const { rows } = await db.query(
+      "SELECT count(*)::int AS runs, sum(cost_usd)::text AS cost FROM public.founding_runs",
+    );
+    expect(rows).toEqual([{ runs: 4, cost: "2.000001" }]);
+  });
+
+  it("counts only today's UTC holds and keeps older receipts", async () => {
+    for (let i = 0; i < 3; i++) await claim(IP_A, null);
+    expect((await claim(IP_B, null)).reason).toBe("busy");
+    await db.exec(
+      "UPDATE public.founding_runs SET day=(now() AT TIME ZONE 'UTC')::date - 1, created_at=now()-interval '1 day'",
+    );
+    expect((await claim(IP_B, null)).allowed).toBe(true);
+    expect((await db.query("SELECT count(*)::int AS n FROM public.founding_runs")).rows).toEqual([
+      { n: 4 },
+    ]);
+  });
+
+  it("ties the run to one server attempt across retries, even after completion", async () => {
+    const id = crypto.randomUUID();
+    expect(await reserve(id)).toEqual({ allowed: true, reason: "ok", run_id: id });
+    const denied = { allowed: false, reason: "duplicate", run_id: null };
+    expect(await reserve(id)).toEqual(denied);
+    await finish(id, 0.003);
+    expect(await reserve(id)).toEqual(denied);
+    expect((await db.query("SELECT count(*)::int AS n FROM public.founding_runs")).rows).toEqual([
+      { n: 1 },
+    ]);
+  });
+
+  it("refuses ambiguous limits or a missing attempt and never prices missing evidence at zero", async () => {
+    await expect(reserve(null)).rejects.toThrow(/invalid/i);
+    for (const args of [
+      "NULL,20,200,3",
+      "5,0,200,3",
+      "5,20,-1,3",
+      "5,20,200,NULL",
+      "5,20,200,'NaN'",
+      "5,20,200,'Infinity'",
+    ]) {
+      await expect(
+        db.query(`SELECT * FROM public.claim_founding_run($1,NULL,${args})`, [IP_A]),
+      ).rejects.toThrow(/invalid/i);
+    }
+    const first = await claim(IP_A, null);
+    for (const cost of ["NULL", "-0.1", "'NaN'", "'Infinity'"]) {
+      await expect(
+        db.query(`SELECT public.complete_founding_run($1,'failed',${cost})`, [first.run_id]),
+      ).rejects.toThrow(/invalid/i);
+    }
+    expect((await db.query("SELECT status FROM public.founding_runs")).rows).toEqual([
+      { status: "pending" },
+    ]);
+  });
+
+  it("preserves all 200 low-cost tests within the daily limits", async () => {
+    await db.query(
+      "INSERT INTO public.founding_runs (ip_hash,status,cost_usd) SELECT lpad(to_hex(i),64,'0'), 'done', .001 FROM generate_series(1,199) AS i",
+    );
+    const id = crypto.randomUUID();
+    expect((await reserve(id)).allowed).toBe(true);
+    expect((await claim(IP_A, null)).reason).toBe("daily_runs");
   });
 
   it("stores only a hash of the IP", async () => {
@@ -308,6 +408,8 @@ describe("A3: access", () => {
         "SELECT * FROM public.founding_runs",
         "SELECT * FROM public.founding_page_views",
         `SELECT * FROM public.claim_founding_run('${IP_A}', NULL, 5, 20, 200, 3)`,
+        `SELECT * FROM public.claim_founding_run('${IP_A}', NULL, 5, 20, 200, 3, gen_random_uuid())`,
+        `SELECT public.complete_founding_run(gen_random_uuid(), 'done', 0)`,
         `SELECT public.record_founding_view('${IP_A}', 'direct')`,
         "SELECT public.claim_founding_entry(gen_random_uuid(), gen_random_uuid())",
       ]) {

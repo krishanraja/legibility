@@ -120,22 +120,99 @@ export type Database = {
         };
         Relationships: [];
       };
+      checkout_attempts: {
+        Row: {
+          user_id: string;
+          id: string;
+          plan_id: string;
+          price_id: string;
+          price_cents: number;
+          terms: Json;
+          session_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          id?: string;
+          plan_id: string;
+          price_id: string;
+          price_cents: number;
+          terms: Json;
+          session_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          id?: string;
+          plan_id?: string;
+          price_id?: string;
+          price_cents?: number;
+          terms?: Json;
+          session_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "checkout_attempts_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      billing_receipts: {
+        Row: {
+          position: number;
+          event_id: string;
+          kind: string;
+          resource_id: string;
+          user_id: string;
+          customer_id: string;
+          subscription_id: string | null;
+          recorded_at: string;
+        };
+        Insert: {
+          position?: never;
+          event_id: string;
+          kind: string;
+          resource_id: string;
+          user_id: string;
+          customer_id: string;
+          subscription_id?: string | null;
+          recorded_at?: string;
+        };
+        Update: {
+          position?: never;
+          event_id?: string;
+          kind?: string;
+          resource_id?: string;
+          user_id?: string;
+          customer_id?: string;
+          subscription_id?: string | null;
+          recorded_at?: string;
+        };
+        Relationships: [];
+      };
       check_captures: {
         Row: {
           captured_at: string;
           check_id: string;
+          email_accepted_at: string | null;
           email: string;
           id: string;
         };
         Insert: {
           captured_at?: string;
           check_id: string;
+          email_accepted_at?: string | null;
           email: string;
           id?: string;
         };
         Update: {
           captured_at?: string;
           check_id?: string;
+          email_accepted_at?: string | null;
           email?: string;
           id?: string;
         };
@@ -153,6 +230,7 @@ export type Database = {
         Row: {
           captured_at: string;
           checked_at: string;
+          checker_version: number | null;
           detail: string | null;
           envelope_hash: string;
           failure_reason: string | null;
@@ -165,6 +243,7 @@ export type Database = {
         Insert: {
           captured_at?: string;
           checked_at: string;
+          checker_version?: number | null;
           detail?: string | null;
           envelope_hash: string;
           failure_reason?: string | null;
@@ -177,6 +256,7 @@ export type Database = {
         Update: {
           captured_at?: string;
           checked_at?: string;
+          checker_version?: number | null;
           detail?: string | null;
           envelope_hash?: string;
           failure_reason?: string | null;
@@ -515,6 +595,7 @@ export type Database = {
           detail: string | null;
           id: string;
           kind: string;
+          stripe_event_id: string | null;
           value: number | null;
         };
         Insert: {
@@ -524,6 +605,7 @@ export type Database = {
           detail?: string | null;
           id?: string;
           kind: string;
+          stripe_event_id?: string | null;
           value?: number | null;
         };
         Update: {
@@ -533,6 +615,7 @@ export type Database = {
           detail?: string | null;
           id?: string;
           kind?: string;
+          stripe_event_id?: string | null;
           value?: number | null;
         };
         Relationships: [];
@@ -583,6 +666,7 @@ export type Database = {
           observed_price: number | null;
           outcome: string;
           request_id: string | null;
+          usage_id: number | null;
           user_id: string;
         };
         Insert: {
@@ -594,6 +678,7 @@ export type Database = {
           observed_price?: number | null;
           outcome: string;
           request_id?: string | null;
+          usage_id?: number | null;
           user_id: string;
         };
         Update: {
@@ -605,6 +690,7 @@ export type Database = {
           observed_price?: number | null;
           outcome?: string;
           request_id?: string | null;
+          usage_id?: number | null;
           user_id?: string;
         };
         Relationships: [];
@@ -947,6 +1033,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      read_reservations: {
+        Row: {
+          delivery_id: string;
+          user_id: string;
+          api_key_id: string;
+          input_hash: string | null;
+          retry_hash: string | null;
+          potential_cents: number;
+          expires_at: string;
+        };
+        Insert: {
+          delivery_id: string;
+          user_id: string;
+          api_key_id: string;
+          input_hash?: string | null;
+          retry_hash?: string | null;
+          potential_cents: number;
+          expires_at: string;
+        };
+        Update: {
+          delivery_id?: string;
+          user_id?: string;
+          api_key_id?: string;
+          input_hash?: string | null;
+          retry_hash?: string | null;
+          potential_cents?: number;
+          expires_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "read_reservations_api_key_id_fkey";
+            columns: ["api_key_id"];
+            isOneToOne: false;
+            referencedRelation: "api_keys";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       usage_events: {
         Row: {
           api_key_id: string | null;
@@ -956,6 +1080,9 @@ export type Database = {
           confidence: number | null;
           cost_usd: number;
           created_at: string;
+          delivery_id: string | null;
+          input_hash: string | null;
+          retry_hash: string | null;
           domain: string | null;
           endpoint: string | null;
           envelope_hash: string | null;
@@ -977,6 +1104,9 @@ export type Database = {
           confidence?: number | null;
           cost_usd?: number;
           created_at?: string;
+          delivery_id?: string | null;
+          input_hash?: string | null;
+          retry_hash?: string | null;
           domain?: string | null;
           endpoint?: string | null;
           envelope_hash?: string | null;
@@ -998,6 +1128,9 @@ export type Database = {
           confidence?: number | null;
           cost_usd?: number;
           created_at?: string;
+          delivery_id?: string | null;
+          input_hash?: string | null;
+          retry_hash?: string | null;
           domain?: string | null;
           endpoint?: string | null;
           envelope_hash?: string | null;
@@ -1172,6 +1305,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      x402_pending: {
+        Row: {
+          id: string;
+          payment_id: string;
+          started_at: string;
+          amount_usd: number;
+          network: string;
+          tool: string;
+          usd_rate: number;
+          rate_as_of: string;
+        };
+        Insert: {
+          id: string;
+          payment_id: string;
+          started_at?: string;
+          amount_usd: number;
+          network: string;
+          tool: string;
+          usd_rate: number;
+          rate_as_of: string;
+        };
+        Update: {
+          id?: string;
+          payment_id?: string;
+          started_at?: string;
+          amount_usd?: number;
+          network?: string;
+          tool?: string;
+          usd_rate?: number;
+          rate_as_of?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       cohort_readability: {
@@ -1222,11 +1388,30 @@ export type Database = {
       };
     };
     Functions: {
+      production_readings: {
+        Args: { _as_of: string };
+        Returns: {
+          as_of: string;
+          week_of: string;
+          previous_week_of: string;
+          current_keys: number;
+          previous_keys: number;
+          weekly_builders: number;
+          trusted_reads_30d: number;
+          cached_under_0_0005_30d: number;
+          internal_roster_sha256: string;
+        }[];
+      };
+      save_domain_check: {
+        Args: { _email: string; _check: Json };
+        Returns: { capture_id: string; emailed: boolean; created: boolean }[];
+      };
       account_acquisition_source: { Args: { _account_id: string }; Returns: string };
       check_kill_floor: { Args: never; Returns: undefined };
       claim_founding_entry: { Args: { _account_id: string; _entry_id: string }; Returns: boolean };
       claim_founding_run: {
         Args: {
+          _attempt_id?: string;
           _cost_ceiling_usd: number;
           _domain: string | null;
           _ip_hash: string;
@@ -1270,6 +1455,58 @@ export type Database = {
         Args: { _captured_at: string; _end: string; _start: string };
         Returns: Json;
       };
+      admin_waitlist_status: {
+        Args: {
+          _actor: string;
+          _id: string;
+          _expected: string;
+          _expected_check: string | null;
+          _expected_approval: string | null;
+          _status: string;
+        };
+        Returns: boolean;
+      };
+      admin_internal_page: {
+        Args: { _actor: string; _page: number };
+        Returns: Json;
+      };
+      admin_internal_account: {
+        Args: {
+          _actor: string;
+          _account_id: string | null;
+          _email: string | null;
+          _class: string | null;
+          _expected_class: string | null;
+          _expected_added_at: string | null;
+        };
+        Returns: boolean;
+      };
+      admin_internal_key: {
+        Args: {
+          _actor: string;
+          _key_id: string;
+          _class: string | null;
+          _expected_class: string | null;
+        };
+        Returns: boolean;
+      };
+      admin_trial_page: {
+        Args: { _actor: string; _page: number };
+        Returns: Json;
+      };
+      admin_grant_trial: {
+        Args: {
+          _actor: string;
+          _account_id: string | null;
+          _email: string | null;
+          _allowance: number;
+          _cost_fuse_cents: number;
+          _days: number;
+          _invitation_id: string | null;
+        };
+        Returns: boolean;
+      };
+      admin_end_trial: { Args: { _actor: string; _account_id: string }; Returns: boolean };
       grant_trial: {
         Args: {
           _account_id: string;
@@ -1307,6 +1544,17 @@ export type Database = {
           value: number;
         }[];
       };
+      admin_read_totals: {
+        Args: { _actor: string };
+        Returns: {
+          active_accounts: number;
+          billable_reads: number;
+          external_keys: number;
+          iso_week: string;
+          trusted_reads: number;
+          week_start: string;
+        }[];
+      };
       northstar_weekly: {
         Args: { _since?: string };
         Returns: {
@@ -1325,8 +1573,42 @@ export type Database = {
           week_start: string;
         }[];
       };
+      checkout_attempt: {
+        Args: {
+          _user_id: string;
+          _plan: string;
+          _amount: number;
+          _terms: Json;
+          _prior: string | null;
+          _session: string | null;
+        };
+        Returns: Json;
+      };
+      reconcile_billing: {
+        Args: {
+          _event_id: string;
+          _kind: string;
+          _resource_id: string;
+          _cursor: number | null;
+          _snapshot: Json;
+        };
+        Returns: Json;
+      };
+      begin_x402_settlement: {
+        Args: {
+          _attempt_id: string;
+          _payment_id: string;
+          _network: string;
+          _amount_usd: number;
+          _tool: string;
+          _usd_rate: number;
+          _rate_as_of: string;
+        };
+        Returns: Json;
+      };
       record_x402_settlement: {
         Args: {
+          _attempt_id?: string | null;
           _amount_usd: number;
           _failure_reason: string | null;
           _network: string;
@@ -1336,7 +1618,7 @@ export type Database = {
           _tool: string | null;
           _usd_rate: number;
         };
-        Returns: undefined;
+        Returns: string | null;
       };
       record_founding_view: { Args: { _ip_hash: string; _source: string }; Returns: boolean };
       record_email_verified: {
@@ -1345,6 +1627,38 @@ export type Database = {
       };
       record_key_client: { Args: { _client: string; _key_id: string }; Returns: boolean };
       record_key_creation: { Args: { _key_id: string; _touch: Json }; Returns: undefined };
+      record_read_outcome: {
+        Args: {
+          _user_id: string;
+          _key_id: string;
+          _request_id: string | null;
+          _legibility_id: string | null;
+          _outcome: string;
+          _observed_price: number | null;
+          _observed_currency: string | null;
+          _note: string | null;
+        };
+        Returns: string;
+      };
+      verify_product_source: {
+        Args: { _cache_key: string; _snapshot: Json | null };
+        Returns: Json;
+      };
+      verify_product_cache: {
+        Args: { _cache_key: string; _snapshot: Json | null };
+        Returns: Json;
+      };
+      reserve_product_read: {
+        Args: {
+          _user_id: string;
+          _key_id: string;
+          _delivery_id: string | null;
+          _retry_hash: string | null;
+          _input_hash: string | null;
+          _fanout: number;
+        };
+        Returns: Json;
+      };
       rate_check: {
         Args: { _user_id: string };
         Returns: {

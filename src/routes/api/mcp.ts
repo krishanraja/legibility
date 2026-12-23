@@ -9,7 +9,7 @@ import {
   toolCallResult,
 } from "@/lib/api/mcp-tools";
 import { APP_ORIGIN } from "@/config/product";
-import { clientIp, createLimiter } from "@/lib/api/rate-limit";
+import { clientIp, createLimiter, PAYMENT_ATTEMPTS_PER_MINUTE } from "@/lib/api/rate-limit";
 import { TRIAL_USED_UP_MESSAGE } from "@/lib/api/trial";
 import { LookupUnavailable, RETRY_AFTER_SECONDS, UNAVAILABLE_MESSAGE } from "@/lib/api/unavailable";
 import type { PaymentRequirements } from "@/lib/api/x402.server";
@@ -23,18 +23,24 @@ import type { PaymentRequirements } from "@/lib/api/x402.server";
 // A payment that buys nothing is not taken, so it can be presented again. Without a bound, one
 // signature would buy unlimited empty reads. A payment that is taken cannot be reused: the chain
 // refuses its nonce.
-const paymentCalls = createLimiter(60, 60_000);
+const paymentCalls = createLimiter(PAYMENT_ATTEMPTS_PER_MINUTE, 60_000);
 
-function rpc(id: unknown, result: unknown, extraHeaders?: Record<string, string>) {
-  return new Response(JSON.stringify({ jsonrpc: "2.0", id: id ?? null, result }), {
-    headers: { "content-type": "application/json", ...(extraHeaders ?? {}) },
+type RequestId = string | number;
+
+function rpc(id: RequestId, result: unknown, extraHeaders?: Record<string, string>) {
+  return new Response(JSON.stringify({ jsonrpc: "2.0", id, result }), {
+    headers: {
+      "cache-control": "no-store",
+      "content-type": "application/json",
+      ...(extraHeaders ?? {}),
+    },
   });
 }
 function rpcError(id: unknown, code: number, message: string) {
   return new Response(
     JSON.stringify({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }),
     {
-      headers: { "content-type": "application/json" },
+      headers: { "cache-control": "no-store", "content-type": "application/json" },
     },
   );
 }
@@ -48,7 +54,14 @@ function httpError(
 ) {
   return new Response(
     JSON.stringify({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }),
-    { status, headers: { "content-type": "application/json", ...(extraHeaders ?? {}) } },
+    {
+      status,
+      headers: {
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        ...(extraHeaders ?? {}),
+      },
+    },
   );
 }
 function unavailable(id: unknown) {
@@ -56,8 +69,26 @@ function unavailable(id: unknown) {
     "retry-after": String(RETRY_AFTER_SECONDS),
   });
 }
+function paymentConflict(id: unknown, state: "settled" | "pending") {
+  return httpError(
+    id,
+    409,
+    -32090,
+    state === "settled"
+      ? "This payment already settled. Do not pay again. Contact support if your product was not delivered."
+      : "This payment is pending confirmation. Check its status before another request. Do not pay again.",
+  );
+}
+function paymentUnavailable(id: unknown) {
+  return httpError(
+    id,
+    503,
+    -32092,
+    "We could not verify your payment record. No settlement was requested on this call.",
+  );
+}
 function toolResult(
-  id: unknown,
+  id: RequestId,
   text: string,
   isError = false,
   extraHeaders?: Record<string, string>,
@@ -67,24 +98,79 @@ function toolResult(
 function json402(bodyObj: unknown) {
   return new Response(JSON.stringify(bodyObj), {
     status: 402,
-    headers: { "content-type": "application/json" },
+    headers: { "cache-control": "no-store", "content-type": "application/json" },
   });
+}
+
+function supportedProtocol(version: unknown) {
+  return version === PROTOCOL || version === "2025-03-26";
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// Only a correlatable request can consume a read. In particular, an
+// id-less tools/call must never enter the payment or usage paths.
+// Keep accepting the older shorthand with no jsonrpc member, but reject
+// explicit versions other than 2.0 and messages that also claim to be replies.
+function parseMessage(body: unknown, version: string | null) {
+  if (!object(body)) return httpError(null, 400, -32600, "Expected one JSON-RPC request.");
+  const { method, params } = body;
+  const id =
+    typeof body.id === "string" || (typeof body.id === "number" && Number.isSafeInteger(body.id))
+      ? body.id
+      : null;
+  if (version !== null && !supportedProtocol(version)) {
+    return httpError(
+      id,
+      400,
+      -32600,
+      "Unsupported MCP-Protocol-Version. Use the version returned by initialize.",
+    );
+  }
+  if (
+    (body.jsonrpc !== undefined && body.jsonrpc !== "2.0") ||
+    "result" in body ||
+    "error" in body ||
+    typeof method !== "string" ||
+    !method.trim() ||
+    (params !== undefined && !object(params))
+  ) {
+    return httpError(id, 400, -32600, "Invalid JSON-RPC request.");
+  }
+  if (method === "initialized" || method.startsWith("notifications/")) {
+    if ("id" in body) return httpError(id, 400, -32600, "Omit the id on notifications.");
+    // The server is stateless. Notifications do not dispatch tools.
+    return new Response(null, { status: 202, headers: { "cache-control": "no-store" } });
+  }
+  if (id === null) {
+    return httpError(null, 400, -32600, "Use a string or safe integer for the JSON-RPC id.");
+  }
+  return { id, method, params };
 }
 
 export const Route = createFileRoute("/api/mcp")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let body: { id?: unknown; method?: string; params?: Record<string, unknown> };
+        let body: unknown;
         try {
-          body = await request.json();
+          const { requestJson } = await import("@/lib/api/bounded-json");
+          body = await requestJson(request);
         } catch {
           return rpcError(null, -32700, "Parse error");
         }
-        const { id, method, params } = body ?? {};
+        const message = parseMessage(body, request.headers.get("MCP-Protocol-Version"));
+        if (message instanceof Response) return message;
+        const { id, method, params } = message;
 
         switch (method) {
           case "initialize": {
+            const proposed = params?.protocolVersion;
+            if (proposed !== undefined && (typeof proposed !== "string" || !proposed.trim())) {
+              return rpcError(id, -32602, "Supply the MCP protocol version as a string.");
+            }
             // A2: the first client that uses a key. A client that sends its key on initialize
             // names itself here (clientInfo.name). Best-effort and once per key; discovery
             // stays free and never fails on it.
@@ -106,56 +192,40 @@ export const Route = createFileRoute("/api/mcp")({
               }
             }
             return rpc(id, {
-              protocolVersion: (params?.protocolVersion as string) ?? PROTOCOL,
+              protocolVersion: supportedProtocol(proposed) ? proposed : PROTOCOL,
               capabilities: { tools: {} },
               serverInfo: SERVER_INFO,
             });
           }
-          case "notifications/initialized":
-          case "initialized":
-            return new Response(null, { status: 202 });
           case "ping":
             return rpc(id, {});
           case "tools/list":
             return rpc(id, { tools: TOOLS });
           case "tools/call": {
-            const name = params?.name as string | undefined;
-            const args = (params?.arguments ?? {}) as Record<string, unknown>;
+            const name = params?.name;
+            const args = params?.arguments;
             if (name !== "read_product" && name !== "resolve_product") {
-              return rpcError(id, -32602, `Unknown tool: ${String(name)}`);
+              return rpcError(id, -32602, "Unknown tool. Use tools/list to see available tools.");
             }
             // Validate the request shape (free) before charging.
-            const payload: Record<string, unknown> = {};
-            if (name === "read_product") {
-              const hasUrl = typeof args.url === "string" && (args.url as string).length > 0;
-              const hasGtin = typeof args.gtin === "string" && (args.gtin as string).length > 0;
-              if (hasUrl === hasGtin) {
-                return toolResult(
-                  id,
-                  JSON.stringify({
-                    error: "invalid_request",
-                    message: "Provide exactly one of: url, gtin.",
-                  }),
-                  true,
-                );
-              }
-              if (hasUrl) payload.url = args.url;
-              if (hasGtin) payload.gtin = args.gtin;
-            } else {
-              if (typeof args.name !== "string" || (args.name as string).trim().length < 2) {
-                return toolResult(
-                  id,
-                  JSON.stringify({
-                    error: "invalid_request",
-                    message: "Provide a product name (2+ chars).",
-                  }),
-                  true,
-                );
-              }
-              payload.name = (args.name as string).trim();
-            }
-            if (typeof args.min_confidence === "number")
-              payload.min_confidence = args.min_confidence;
+            const { selector, selectorError, readProduct, readError, workerConfig } =
+              await import("@/lib/api/product-read.server");
+            const payload = selector(name, args);
+            if (!payload)
+              return toolResult(
+                id,
+                JSON.stringify({
+                  error: "invalid_request",
+                  message:
+                    name === "read_product"
+                      ? selectorError(
+                          args,
+                          "Provide exactly one public product URL or valid GTIN. Check any confidence threshold.",
+                        )
+                      : "Provide a product name of at least two characters. Check any confidence threshold.",
+                }),
+                true,
+              );
 
             // Auth: a lgk_ key OR, when payments are on, an x402 payment.
             const authz = request.headers.get("authorization");
@@ -169,8 +239,7 @@ export const Route = createFileRoute("/api/mcp")({
               throw e;
             }
 
-            const WORKER_URL = process.env.LEGIBILITY_EXTRACTOR_URL;
-            const WORKER_TOKEN = process.env.LEGIBILITY_EXTRACTOR_TOKEN;
+            const config = workerConfig();
 
             let payment: { header: string; reqs: PaymentRequirements } | undefined;
             let xPaymentResponse: string | undefined;
@@ -187,132 +256,200 @@ export const Route = createFileRoute("/api/mcp")({
                   { "www-authenticate": 'Bearer realm="legibility"' },
                 );
               }
-              const resource = new URL(request.url).toString();
+              const target = new URL(request.url);
+              const resource = target.origin + target.pathname;
               const reqs = paymentRequirements(resource, `Legibility ${name}`, payTo);
               const xpay = request.headers.get("x-payment");
               if (!xpay) return json402(quote402(reqs));
-              if (paymentCalls.limited(clientIp(request))) {
-                return httpError(id, 429, -32099, "Rate limit exceeded.", { "retry-after": "60" });
+              const wait = paymentCalls.take(clientIp(request));
+              if (wait) {
+                const retry = { "retry-after": String(wait.seconds) };
+                if (wait.reason === "busy")
+                  return httpError(
+                    id,
+                    503,
+                    -32092,
+                    "Payment verification is unavailable. No settlement was requested.",
+                    retry,
+                  );
+                return httpError(id, 429, -32099, "Rate limit exceeded.", retry);
               }
               const v = await verifyPayment(xpay, reqs);
+              if (v.unavailable)
+                return httpError(
+                  id,
+                  503,
+                  -32092,
+                  "Payment verification is unavailable. No settlement was requested.",
+                );
               if (!v.ok) {
-                // A5: every attempt is one ledger row, keyed by the payment's own id.
-                const { recordSettlement } = await import("@/lib/api/x402-ledger");
-                await recordSettlement(xpay, reqs, v, name);
+                // A declined verification can also be a replay of a payment
+                // already in progress. Never offer to charge it again.
+                if (!v.malformed) {
+                  const { recordSettlement } = await import("@/lib/api/x402-ledger");
+                  const state = await recordSettlement(xpay, reqs, v, name);
+                  if (!state) return paymentUnavailable(id);
+                  if (state !== "recorded") return paymentConflict(id, state);
+                }
                 return json402(quote402(reqs, { settle_error: v.reason }));
               }
               payment = { header: xpay, reqs };
             }
 
+            let blocked: Response | null = null;
+            const retryKey = request.headers.get("idempotency-key");
             // Per-plan rate limit (keyed calls only; x402 calls are paid per call on-chain).
             if (principal) {
               const { rateCheck } = await import("@/integrations/supabase/rate-limit.server");
-              const rl = await rateCheck(principal.userId);
-              if (!rl.allowed) {
-                return new Response(
-                  JSON.stringify({
-                    jsonrpc: "2.0",
-                    id: id ?? null,
-                    error: { code: -32099, message: "Rate limit exceeded." },
-                  }),
-                  {
-                    status: 429,
-                    headers: {
-                      "content-type": "application/json",
-                      "retry-after": String(rl.reset),
-                      "x-ratelimit-limit": String(rl.limit),
-                      "x-ratelimit-remaining": String(Math.max(0, rl.limit - rl.used)),
-                      "x-ratelimit-reset": String(rl.reset),
-                    },
-                  },
-                );
-              }
-              // Monthly quota + cost fuse for keyed calls (x402 calls are paid per call).
-              const { entitlementCheck } =
-                await import("@/integrations/supabase/entitlement.server");
-              let ent: Awaited<ReturnType<typeof entitlementCheck>>;
+              let rl: Awaited<ReturnType<typeof rateCheck>>;
               try {
-                ent = await entitlementCheck(principal.userId);
+                rl = await rateCheck(principal.userId);
               } catch (e) {
                 if (e instanceof LookupUnavailable) return unavailable(id);
                 throw e;
               }
-              if (!ent.allowed) {
-                return new Response(
-                  JSON.stringify({
-                    jsonrpc: "2.0",
-                    id: id ?? null,
-                    error: {
-                      code: -32098,
-                      message:
-                        ent.reason === "trial_used_up"
-                          ? TRIAL_USED_UP_MESSAGE
-                          : ent.reason === "cost_fuse"
-                            ? "Free usage safety limit reached."
-                            : `Monthly quota reached (${ent.included_calls} calls). Upgrade to continue.`,
-                    },
-                  }),
-                  { status: 402, headers: { "content-type": "application/json" } },
-                );
+              if (!rl.allowed) {
+                blocked = httpError(id, 429, -32099, "Rate limit exceeded.", {
+                  "retry-after": String(rl.reset),
+                  "x-ratelimit-limit": String(rl.limit),
+                  "x-ratelimit-remaining": String(Math.max(0, rl.limit - rl.used)),
+                  "x-ratelimit-reset": String(rl.reset),
+                });
+              } else {
+                // Monthly quota + cost fuse for keyed calls (x402 calls are paid per call).
+                const { entitlementCheck } =
+                  await import("@/integrations/supabase/entitlement.server");
+                let ent: Awaited<ReturnType<typeof entitlementCheck>>;
+                try {
+                  ent = await entitlementCheck(principal.userId);
+                } catch (e) {
+                  if (e instanceof LookupUnavailable) return unavailable(id);
+                  throw e;
+                }
+                if (!ent.allowed) {
+                  blocked = httpError(
+                    id,
+                    402,
+                    -32098,
+                    ent.reason === "trial_used_up"
+                      ? TRIAL_USED_UP_MESSAGE
+                      : ent.reason === "cost_fuse"
+                        ? "Free usage safety limit reached."
+                        : `Monthly quota reached (${ent.included_calls} calls). Upgrade to continue.`,
+                  );
+                }
               }
+              if (blocked && retryKey === null) return blocked;
             }
 
-            if (!WORKER_URL || !WORKER_TOKEN) {
+            if (!config) {
               return toolResult(
                 id,
                 JSON.stringify({ error: "external_worker_not_configured" }),
                 true,
               );
             }
-            const started = Date.now();
-            let text = JSON.stringify({ error: "upstream_unavailable" });
-            let status = 502;
-            try {
-              const res = await fetch(WORKER_URL, {
-                method: "POST",
-                headers: {
-                  "content-type": "application/json",
-                  authorization: `Bearer ${WORKER_TOKEN}`,
-                },
-                body: JSON.stringify(payload),
-                signal: AbortSignal.timeout(30000),
-              });
-              text = await res.text();
-              status = res.status;
-            } catch {
-              /* upstream failure */
+            const { reserveRead, UNCERTAIN_USAGE } = await import("@/lib/api/read-receipt");
+            let deliveryId: string | undefined;
+            if (principal) {
+              try {
+                const result = await reserveRead(
+                  principal,
+                  "/api/mcp/" + name,
+                  payload,
+                  retryKey,
+                  1,
+                  !!blocked,
+                );
+                if (blocked && !result.ok && result.status === 429) return blocked;
+                if (!result.ok)
+                  return new Response(
+                    JSON.stringify({
+                      jsonrpc: "2.0",
+                      id,
+                      error: {
+                        code: -32095,
+                        message: result.body.message,
+                        data: result.body,
+                      },
+                    }),
+                    {
+                      status: result.status,
+                      headers: {
+                        "cache-control": "no-store",
+                        "content-type": "application/json",
+                        ...(result.retry ? { "retry-after": result.retry } : {}),
+                      },
+                    },
+                  );
+                deliveryId = result.deliveryId;
+              } catch (e) {
+                if (e instanceof LookupUnavailable) return unavailable(id);
+                throw e;
+              }
             }
-
-            const { stampFromResponse } = await import("@/lib/api/meter");
-            const stamp = stampFromResponse(
-              text,
-              payload as { url?: unknown; gtin?: unknown; name?: unknown },
+            const started = Date.now();
+            const answer = await readProduct(config, payload);
+            const { status, stamp } = answer;
+            const text = JSON.stringify(
+              answer.envelope ? answer.envelope : readError(answer.error, !!payload.name),
             );
             // A7: a conforming envelope comes back as structuredContent beside its text; an
             // upstream failure or a body that does not match the output schema is an error.
             const result = toolCallResult(text, status);
-            if (principal) {
+            // Treat a last-stage schema mismatch as a failed delivery even
+            // if the worker passed validation. Keep the cost, clear the
+            // trusted stamp via usageRow and withhold the text fallback too.
+            const rejected = status === 200 && result.isError;
+            if (principal && deliveryId) {
               const { recordUsage } = await import("@/lib/api/usage");
-              await recordUsage({
+              const confirmed = await recordUsage({
+                deliveryId,
                 userId: principal.userId,
                 keyId: principal.keyId,
                 tool: name,
                 endpoint: "/api/mcp",
-                status,
+                status: rejected ? 502 : status,
                 latencyMs: Date.now() - started,
                 stamp,
               });
+              if (!confirmed) return httpError(id, 503, -32094, UNCERTAIN_USAGE.message);
             } else if (payment && !result.isError && stamp.billable) {
               // The same test that makes a keyed read billable. The product is handed over only
               // once the payment has gone through.
               const { quote402, settlePayment } = await import("@/lib/api/x402.server");
-              const { recordSettlement } = await import("@/lib/api/x402-ledger");
+              const { beginSettlement, recordSettlement } = await import("@/lib/api/x402-ledger");
+              const attempt = await beginSettlement(payment.header, payment.reqs, name);
+              if (!attempt) return paymentUnavailable(id);
+              if (attempt.state !== "reserved") return paymentConflict(id, attempt.state);
               const s = await settlePayment(payment.header, payment.reqs);
-              await recordSettlement(payment.header, payment.reqs, s, name);
-              if (!s.ok) return json402(quote402(payment.reqs, { settle_error: s.reason }));
+              if (s.uncertain)
+                return httpError(
+                  id,
+                  503,
+                  -32091,
+                  "We could not confirm settlement. Do not pay again. Check your payment history and contact support.",
+                );
+              const state = await recordSettlement(
+                payment.header,
+                payment.reqs,
+                s,
+                name,
+                attempt.id,
+              );
+              if (!s.ok) {
+                if (state !== "recorded") return paymentConflict(id, state ?? "pending");
+                return json402(quote402(payment.reqs, { settle_error: s.reason }));
+              }
               xPaymentResponse = s.settleHeader;
             }
 
+            if (rejected)
+              return toolResult(
+                id,
+                JSON.stringify(readError("invalid_worker_result", !!payload.name)),
+                true,
+              );
             return rpc(
               id,
               result,
@@ -320,7 +457,7 @@ export const Route = createFileRoute("/api/mcp")({
             );
           }
           default:
-            return rpcError(id, -32601, `Method not found: ${String(method)}`);
+            return rpcError(id, -32601, "Method not found.");
         }
       },
       GET: async () =>
@@ -330,7 +467,14 @@ export const Route = createFileRoute("/api/mcp")({
             error: { code: -32000, message: "Method not allowed." },
             id: null,
           }),
-          { status: 405, headers: { "content-type": "application/json", allow: "POST" } },
+          {
+            status: 405,
+            headers: {
+              "cache-control": "no-store",
+              "content-type": "application/json",
+              allow: "POST",
+            },
+          },
         ),
     },
   },

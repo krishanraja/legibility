@@ -1,3 +1,4 @@
+import { trialMeasurement } from "./trial-report";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,6 +14,32 @@ import {
 
 const ROOT = resolve(__dirname, "../../..");
 
+describe("trial cost input", () => {
+  it("permits a measured zero and guards size, precision and consistency", () => {
+    const empty = { calls: 0, avg_usd: null, p95_usd: null, max_usd: null };
+    const full = { calls: 2, avg_usd: 0.1, p95_usd: 0.19, max_usd: 0.2 };
+    for (const r of [empty, full, { calls: 1, avg_usd: 0, p95_usd: 0, max_usd: 0 }])
+      expect(trialMeasurement.parse(r)).toEqual(r);
+    for (const r of [
+      null,
+      [],
+      {},
+      { ...empty, avg_usd: 0 },
+      { ...empty, p95_usd: 0 },
+      { ...empty, max_usd: 0 },
+      { ...full, calls: -1 },
+      { ...full, avg_usd: null },
+      { ...full, p95_usd: null },
+      { ...full, max_usd: null },
+      { ...full, avg_usd: 0.0000007 },
+      { ...full, p95_usd: 0.23 },
+      { ...full, avg_usd: 0.3 },
+      { ...full, max_usd: 10000 },
+    ])
+      expect(trialMeasurement.safeParse(r).success).toBe(false);
+  });
+});
+
 describe("trialFuseCents", () => {
   it("6. sizes the fuse from the allowance and the measured cost, so it never stops a trial early", () => {
     // 5,000 reads at a measured 1.2 cents a call: the trial's own fuse covers three times that.
@@ -22,6 +49,20 @@ describe("trialFuseCents", () => {
     );
   });
 
+  it("rounds once at the cent boundary for the database's six-decimal observations", () => {
+    for (const [allowance, micros, expected] of [
+      [5000, 2470000, 3705000],
+      [53, 330000, 5247],
+      [53, 330001, 5248],
+      [53, 329999, 5247],
+      [1000000, 1000001, 300000300],
+      [5000, 12001, 18002],
+      [5000, 11999, 17999],
+    ])
+      expect(trialFuseCents(allowance, { calls: 1, avg_usd: 0, p95_usd: micros / 1_000_000 })).toBe(
+        expected,
+      );
+  });
   it("uses the Free plan's notional cost with no measurement, and never goes below Free's fuse", () => {
     expect(trialFuseCents(5000, null)).toBe(30000);
     expect(trialFuseCents(5000, { calls: 0, avg_usd: null, p95_usd: null })).toBe(30000);
@@ -57,7 +98,11 @@ describe("parseGrantForm", () => {
     expect(parseGrantForm({ allowance: 0 }).ok).toBe(false);
     expect(parseGrantForm({ allowance: 1.5 }).ok).toBe(false);
     expect(parseGrantForm({ invitationId: "not one" }).ok).toBe(false);
-    expect(parseGrantForm({ costFuseCents: -1 }).ok).toBe(false);
+    for (const value of [-1, 0, NaN, Infinity, 0.001, 2.343, 1e10]) {
+      expect(parseGrantForm({ costFuseCents: value }).ok).toBe(false);
+    }
+    for (const value of [0.01, 0.29, 9999999999.99])
+      expect(parseGrantForm({ costFuseCents: value }).ok).toBe(true);
     expect(parseGrantForm({ costFuseCents: null }).ok).toBe(true);
     expect(parseGrantForm({ costFuseCents: "" }).ok).toBe(true);
   });
@@ -74,6 +119,7 @@ describe("words and switches", () => {
     expect(grantErrorMessage({ message: "trial_too_long" })).toContain("1 to 30 days");
     expect(grantErrorMessage({ message: "invalid_invitation_id" })).toContain("invitation");
     expect(grantErrorMessage({ message: "other" })).toBe("That did not save.");
+    expect(grantErrorMessage(null, "Check before retrying.")).toBe("Check before retrying.");
     expect(grantErrorMessage(null)).toBe("That did not save.");
   });
 

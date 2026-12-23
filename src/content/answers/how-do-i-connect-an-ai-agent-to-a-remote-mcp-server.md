@@ -1,6 +1,6 @@
 ---
 title: "How do I connect an AI agent to a remote MCP server over HTTP?"
-description: "The three JSON-RPC calls an agent makes to a remote MCP server, shown against Legibility's live endpoint, with the errors and auth you will meet."
+description: "Connect to Legibility over HTTP, list the tools for free and check a barcode. The examples include the version header, API key and common errors."
 published: "2026-10-21"
 updated: "2026-12-22"
 tags: [MCP, agents, JSON-RPC, discovery]
@@ -11,52 +11,71 @@ related:
   ]
 ---
 
-Send JSON-RPC 2.0 requests by HTTP POST to the server's endpoint: `initialize` first, then `tools/list` to read the tool schemas, then `tools/call` to run one. Legibility's MCP server is at `https://legibility.io/api/mcp`, speaks protocol version `2025-06-18`, and describes itself at `/.well-known/mcp.json`. Discovery is free.
+Send JSON-RPC 2.0 messages to `https://legibility.io/api/mcp` over HTTP POST. Call `initialize` to agree on the protocol, then send `notifications/initialized`. Use `tools/list` to get the tool schemas and `tools/call` to run one. Discovery is free. A product lookup needs an API key or an accepted testnet payment.
 
-The Model Context Protocol gives an agent one way to find out what a server can do and then do it. Over HTTP that is ordinary POST requests carrying JSON-RPC messages, so any client that can make an HTTP request can use it.
+## Connect and agree on a version
 
-## The three calls
-
-Start the session. The server echoes the protocol version you send, or answers with `2025-06-18`:
+Give each request a new string or safe integer `id`. The server uses that value to match your request to its response. Do not put personal details in an ID.
 
 ```bash
 curl -X POST https://legibility.io/api/mcp \
   -H "content-type: application/json" \
   -H "accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"catalogue-check","version":"1.0"}}}'
 ```
 
-List the tools and their input schemas:
+Read `result.protocolVersion` before you continue. Legibility accepts `2025-06-18` and the previous `2025-03-26` version. If you propose an unsupported version, the server offers `2025-06-18`. Stop if your client cannot use the version returned.
+
+## Send the notification and list the tools
+
+Use the agreed `MCP-Protocol-Version` header for subsequent messages. Notifications have no ID. Expect HTTP 202 with no response body for this one.
 
 ```bash
 curl -X POST https://legibility.io/api/mcp \
   -H "content-type: application/json" \
+  -H "accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+```
+
+List the tools and their input schemas.
+
+```bash
+curl -X POST https://legibility.io/api/mcp \
+  -H "content-type: application/json" \
+  -H "accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 ```
 
-Call one. This needs an API key, which is free to create, in `LEGIBILITY_KEY`:
+## Read a barcode
+
+Set `LEGIBILITY_API_KEY` privately as shown in the [Quickstart](/docs/quickstart). Run this request from the same shell.
 
 ```bash
 curl -X POST https://legibility.io/api/mcp \
-  -H "authorization: Bearer $LEGIBILITY_KEY" \
+  -H "authorization: Bearer ${LEGIBILITY_API_KEY:?Set LEGIBILITY_API_KEY first}" \
   -H "content-type: application/json" \
+  -H "accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_product","arguments":{"gtin":"8076800195057"}}}'
 ```
 
-The tool result arrives as JSON-RPC `result.content`, a list with one text item holding the JSON response envelope.
+Check the HTTP status, the JSON-RPC `error` and `result.isError` first. On success, read `result.structuredContent` or the JSON text in `result.content`. A null product means no product was returned. Choose an `Idempotency-Key` before the first keyed call if your client retries. The JSON-RPC ID alone cannot prevent a second charge.
 
 ## What the server does with each message
 
 - `initialize` returns `capabilities: { tools: {} }` and `serverInfo` naming the server.
 - `notifications/initialized` is accepted with HTTP 202 and no body.
 - `ping` returns an empty result, and `tools/list` returns the tools with their JSON Schemas.
-- An unknown method returns JSON-RPC error `-32601`; an unknown tool name returns `-32602`; a body that is not JSON returns `-32700`.
+- An invalid request ID or unsupported version header returns HTTP 400 with `-32600` before any lookup or charge. Fix the message before retrying.
+- An unknown method returns `-32601`. An unknown tool name or malformed version parameter returns `-32602`. Invalid JSON returns `-32700`.
 - Bad tool arguments come back as a normal result with `isError: true`, so the agent sees why without the call failing at the transport level.
-- Each POST gets one JSON response. A GET to the endpoint returns HTTP 405 with `allow: POST`.
+- Each request gets one JSON response. A notification has no response body. A GET to the endpoint returns HTTP 405 with `allow: POST`.
 
 ## Which tools are on the MCP server
 
-Two, today: `read_product` (exactly one of `url` or `gtin`, plus an optional `min_confidence`) and `resolve_product` (a `name` of two or more characters). `compare_products` and `brief_product` exist over REST at `/api/v1` but are not yet on the MCP tool list, and that is stated rather than implied.
+Use `read_product` with exactly one of `url` or `gtin`. Use `resolve_product` with a `name` of at least two characters. Both tools accept `min_confidence`. The REST API also has `compare_products` and `brief_product`.
 
 ## Authentication and limits
 
@@ -70,7 +89,7 @@ An agent or a registry can read `https://legibility.io/.well-known/mcp.json`, wh
 
 ### Is listing the tools free?
 
-Yes. `initialize`, `tools/list` and `ping` need no key and no payment. Only `tools/call` is paid.
+Yes. `initialize`, `tools/list` and `ping` need no key and no payment. A keyed product call counts towards your allowance when it returns a product at confidence 0.7 or above.
 
 ### Can I use a streaming or GET connection?
 

@@ -124,7 +124,7 @@ describe("classify: readable pages", () => {
 
   it("prefers JSON-LD over OpenGraph when both are present", () => {
     const html =
-      '<script type="application/ld+json">{}</script><meta property="og:title" content="x">' +
+      '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script><meta property="og:title" content="x">' +
       '<meta property="og:type" content="y">';
     expect(classify(200, html).method).toBe("jsonld");
   });
@@ -172,7 +172,7 @@ describe("classify: never contradicts the database constraint", () => {
   // an unreadable row carries one. If classify can emit a pair that violates it, the sweep
   // dies at insert time instead of at review time.
   const cases: [number, string][] = [
-    [200, '<script type="application/ld+json">{}</script>'],
+    [200, '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script>'],
     [200, "<html><body>" + "words ".repeat(200) + "</body></html>"],
     [200, "<div></div>".repeat(500)],
     [403, "<html/>"],
@@ -322,14 +322,17 @@ describe("isAllowedByRobots: malformed input does not crash or fail open", () =>
 
 describe("classify: singular and plural detail strings", () => {
   it("says block, singular, for exactly one JSON-LD script", () => {
-    const c = classify(200, '<script type="application/ld+json">{}</script>');
+    const c = classify(
+      200,
+      '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script>',
+    );
     expect(c.detail).toBe("1 JSON-LD block");
   });
 
   it("says blocks, plural, for more than one", () => {
     const c = classify(
       200,
-      '<script type="application/ld+json">{}</script><script type="application/ld+json">{}</script>',
+      '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script><script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script>',
     );
     expect(c.detail).toBe("2 JSON-LD blocks");
   });
@@ -343,5 +346,195 @@ describe("classify: singular and plural detail strings", () => {
   it("says tags, plural, when none are present", () => {
     const c = classify(200, "<html><body>" + "prose ".repeat(200) + "</body></html>");
     expect(c.detail).toContain("0 og: tags");
+  });
+});
+
+describe("classify: require usable initial markup", () => {
+  const script = (v: string) => '<script type="application/ld+json">' + v + "</script>";
+  it.each([
+    "}",
+    "[]",
+    "{}",
+    '"Product"',
+    "null",
+    '{"@type":" "}',
+    '{"@type":false}',
+    '{"@type":null}',
+    '{"@type":[]}',
+    '{"@type":[false,"Product"]}',
+    '{"@type":["Product",""]}',
+    '{"@type":"Product\\u0000"}',
+    '{"@type":"@type"}',
+    '{"@type":"Product","\\u0040type":"Thing"}',
+    '{"@type":"Product","offer":{"price":48,"price":12}}',
+    '{"@type":"Number","@value":23}',
+    '{"@context":"https://schema.org"}',
+  ])("rejects %s", (v) => {
+    expect(classify(200, script(v))).toMatchObject({ readable: false, method: "none" });
+  });
+  it.each([
+    '<meta property="og:title" content="x"><meta property="og:title" content="x">',
+    '<meta property="og:type" content=" "><meta property="og:title" content="x">',
+    '<meta property="og:type"><meta property="og:url">',
+    '<meta property="og:any" content="x"><meta property="og:url" content="y">',
+    "<!-- " + script('{"@type":"Product"}') + " -->",
+    "<template>" + script('{"@type":"Product"}') + "</template>",
+    '<script src type="application/ld+json">{"@type":"Product"}</script>',
+    '<script src="" type="application/ld+json">{"@type":"Product"}</script>',
+    "<svg>" + script('{"@type":"Product"}') + "</svg>",
+    "<math>" + script('{"@type":"Product"}') + "</math>",
+    "<noscript>" + script('{"@type":"Product"}') + "</noscript>",
+    '<script src="external-source.js" type="application/ld+json">{"@type":"Product"}</script>',
+    '<script>console.log(\'<meta property="og:title" content="x"><meta property="og:type" content="product">\')</script>',
+  ])("does not count absent, repeated or inactive markup (%#)", (html) =>
+    expect(classify(200, html).readable).toBe(false),
+  );
+  it.each([
+    ["<svg><foreignObject>", "</foreignObject></svg>"],
+    ["<svg><desc>", "</desc></svg>"],
+    ["<math><mi>", "</mi></math>"],
+    ['<math><annotation-xml encoding="text/html">', "</annotation-xml></math>"],
+    ['<math><annotation-xml encoding="application/xhtml+xml">', "</annotation-xml></math>"],
+    ["<svg><title>Just a moment...</title></svg>", ""],
+  ])("includes HTML content in %s", (prefix, suffix) => {
+    const block = script(
+      JSON.stringify([
+        { "@type": "https://schema.org/Product", labels: ['" :', "a:b", "\\"] },
+        { "@type": "商品" },
+      ]),
+    );
+    expect(classify(200, prefix + block + suffix)).toMatchObject({
+      readable: true,
+      method: "jsonld",
+    });
+  });
+  it("only recognises MathML annotations with HTML encoding", () => {
+    const block = script('{"@type":"Product"}');
+    for (const attrs of ["", ' encoding="text/plain"']) {
+      expect(
+        classify(200, "<math><annotation-xml" + attrs + ">" + block + "</annotation-xml></math>")
+          .readable,
+      ).toBe(false);
+    }
+  });
+  it("still checks independent Open Graph values if the script is external", () => {
+    expect(
+      classify(
+        200,
+        '<script src="" type="application/ld+json">{"@type":"Product"}</script>' +
+          '<meta property=" OG:TITLE " content="Kettle"><meta property="og:type" content="product">',
+      ),
+    ).toMatchObject({ method: "opengraph", readable: true });
+  });
+  it("withholds a partial positive when the page exceeds the nesting budget", () => {
+    const block = script('{"@type":"Product"}');
+    expect(classify(200, block + "<div>".repeat(1025))).toMatchObject({
+      readable: false,
+      reason: "error",
+    });
+    expect(classify(200, "<div>".repeat(1023) + block).readable).toBe(true);
+  });
+  it.each([
+    [script("{"), "invalid JSON"],
+    [script('{"@type":27}'), "@type"],
+    [script('{"@type":"Thing","name":"A","name":"B"}'), "repeats a field"],
+    [script('{"@type":"Thing"}').replace("<script ", "<script src "), "src attribute"],
+  ])(
+    "identifies the first correctable problem without echoing merchant data (%#)",
+    (html, hint) => {
+      const block = script('{"@type":false,"name":"Private item"}');
+      const result = classify(200, html + block);
+      expect(result.reason).toBe("no_structured_data");
+      expect(result.detail).toContain(hint);
+      expect(result.detail).not.toContain("Private item");
+    },
+  );
+  it("reports an unclosed script at the end of a page", () => {
+    expect(classify(200, script('{"@type":"Thing"}').slice(0, -9)).detail).toContain("closing tag");
+  });
+  it("parses arrays, graphs and a parameterised media type", () => {
+    expect(
+      classify(
+        200,
+        '<script type="application/ld+json; charset=UTF-8">[null,{"@graph":[{"@type":["Product","Thing"],"name":"Test"}]}]</script>',
+      ),
+    ).toMatchObject({ readable: true, method: "jsonld" });
+  });
+  it("keeps a malformed block from outranking valid Open Graph", () => {
+    expect(
+      classify(
+        200,
+        script("{") +
+          '<meta content="Kettle" property="og:title"><meta property=og:type content="product">',
+      ),
+    ).toMatchObject({ method: "opengraph", readable: true });
+  });
+  it("waives an ordinary title and distinguishes an actual interstitial", () => {
+    const valid = script('{"@type":"Organization","name":"A"}');
+    expect(
+      classify(
+        200,
+        "<title>Just a moment ago</title><body>Checking your browser at home</body>" + valid,
+      ).readable,
+    ).toBe(true);
+    expect(classify(200, '<form id="px-captcha"></form>' + valid).reason).toBe("blocked");
+  });
+});
+
+describe("robots path and group fidelity", () => {
+  it.each(["\n", "\r\n", "\r"])("honours disallow with %j record separators", (end) => {
+    for (const agent of ["*", "LegibilityBot"]) {
+      const policy = ["User-agent: " + agent, "Disallow: /private", ""].join(end);
+      expect(isAllowedByRobots(policy, "/private", "LegibilityBot/1")).toBe(false);
+      expect(isAllowedByRobots(policy, "/public", "LegibilityBot/1")).toBe(true);
+    }
+  });
+  const permit = (rule: string, path: string) =>
+    isAllowedByRobots("User-agent: *\nDisallow: " + rule, path, "LegibilityBot/1");
+  it.each([
+    ["/*?draft=*", "/shoe?draft=true", false],
+    ["/sale/*/private$", "/sale/uk/private", false],
+    ["/sale/*/private$", "/sale/private", true],
+    ["/sale/*/private$", "/sale/uk/private/edit", true],
+    ["/sale/*/old*/private$", "/sale/uk/private", true],
+    ["/$", "/a", true],
+    ["/$", "/", false],
+    ["/sh%6Fe", "/shoe", false],
+    ["/café", "/caf%C3%A9", false],
+    ["/x/%2f", "/x/%2F", false],
+    ["/x/%2f", "/x//", true],
+    ["/file a", "/file%20a", false],
+  ])("checks %s against %s", (rule, path, allowed) => expect(permit(rule, path)).toBe(allowed));
+  it("combines repeated groups for this bot without taking a broad Allow from another bot", () => {
+    expect(
+      isAllowedByRobots(
+        "User-agent: Bot\nAllow: /shop\nUser-agent: LegibilityBot\nAllow: /\nUser-agent: legibilitybot\nDisallow: /sh",
+        "/shop",
+        "LegibilityBot/1",
+      ),
+    ).toBe(false);
+  });
+  it("combines repeated wildcard groups when the bot has no own rules", () => {
+    expect(
+      isAllowedByRobots(
+        "User-agent: *\nAllow: /\nUser-agent: *\nDisallow: /staff",
+        "/staff",
+        "Other/1",
+      ),
+    ).toBe(false);
+  });
+  it("rejects an empty label and overlong or dashed host labels", () => {
+    for (const value of [
+      "a..example",
+      "a-." + "x".repeat(12),
+      "a".repeat(64) + ".example",
+      "-a.shop",
+    ])
+      expect(normaliseDomainInput(value)).toHaveProperty("error");
+  });
+  it("counts more than one rejected block", () => {
+    expect(
+      classify(200, '<script type="application/ld+json">{}</script>'.repeat(2)).detail,
+    ).toContain("2 JSON-LD blocks");
   });
 });

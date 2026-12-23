@@ -6,36 +6,47 @@ update this file in the same change.
 
 ## Tables
 
-| Table                 | Purpose                                                                     | RLS posture                                                                         |
-| --------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `profiles`            | Per-user profile (display_name, company, email, approved, approved_at)      | Owner read/write via `auth.uid() = id`                                              |
-| `user_roles`          | App roles (`admin`, `user`)                                                 | Read via `has_role()` security-definer fn only; never selected client-side directly |
-| `waitlist`            | Pre-launch sign-ups (email, company, use*case, status, source, approved*\*) | Insert open to anon; select admin-only                                              |
-| `plans`               | Plan catalogue (Free / Starter / Growth)                                    | Public read                                                                         |
-| `subscriptions`       | Owner to plan, status, period, Stripe ids                                   | Owner read; service_role writes                                                     |
-| `api_keys`            | Hashed key (sha256), prefix, last_four, name, last_used_at, revoked_at      | Owner read; insert/revoke via server fn                                             |
-| `usage_events`        | Per-call meter + calibration observation (see columns below)                | Owner read; service_role inserts                                                    |
-| `product_cache`       | Typed product superset, ttl, confidence, field_confidence, legibility_id    | Service-role only; never read directly from the client                              |
-| `outcome_reports`     | Downstream outcome-closure labels (the moat label channel)                  | Owner insert/read own via `auth.uid() = user_id`                                    |
-| `golden_eval_runs`    | Recorded pre-release eval (precision at gate, adversarial, recall, ECE)     | Service-role only, no policies                                                      |
-| `ops_daily`           | Daily usage rollup (trust rate, errors, latency, cost, active accounts)     | Service-role only                                                                   |
-| `ops_alerts`          | Kill-floor and error alerts raised by the monitoring cron                   | Service-role only                                                                   |
-| `audit_log`           | Admin/security audit trail (action, actor, target, meta)                    | Service-role writes; admin read                                                     |
-| `invoices`            | Stripe invoice mirror for in-app history                                    | Owner read                                                                          |
-| `takedown_requests`   | Email, url, reason, status, notes                                           | Insert open; admin read/triage                                                      |
-| `resolutions`         | Reserved for an async resolve job model (resolve is sync; unused)           | Owner read; service_role writes                                                     |
-| `webhooks`            | Reserved; webhooks are not built (roadmap only)                             | Owner CRUD                                                                          |
-| `webhook_deliveries`  | Reserved; webhooks are not built (roadmap only)                             | Owner read                                                                          |
-| `internal_accounts`   | Accounts left out of the North Star, with a class (A1)                      | Service-role only                                                                   |
-| `internal_keys`       | A class label for one key on an internal account (A1)                       | Service-role only                                                                   |
-| `attribution_touches` | Enrolment and key-creation touches: where a builder came from (A2)          | Service-role only                                                                   |
-| `growth_events`       | Server-side growth events for the export (A2, A3)                           | Service-role only                                                                   |
-| `founding_runs`       | One row per Founding 200 test run: hashed IP, domain, status, cost (A3)     | Service-role only                                                                   |
-| `founding_entries`    | What a Founding 200 entrant typed and the result, linked at sign-up (A3)    | Service-role only                                                                   |
-| `founding_page_views` | One row per hashed IP per UTC day on the Founding 200 page (A3)             | Service-role only                                                                   |
-| `x402_settlements`    | One row per x402 payment attempt, no wallet address (A5)                    | Service-role only                                                                   |
-| `capture_sources`     | When each export section began to be recorded (A5)                          | Service-role only                                                                   |
-| `trial_grants`        | At most one 30-day trial per account (A8)                                   | Service-role only                                                                   |
+| Table                                    | Purpose                                                                       | RLS posture                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `profiles`                               | Per-user profile (display_name, company, email, approved, approved_at)        | Owner read/write via `auth.uid() = id`                                     |
+| `user_roles`                             | App roles (`admin`, `user`)                                                   | Owner or admin read, verify access with `has_role()`                       |
+| `waitlist`                               | Email, company, use case, status, source and optional check ID                | Server insert, admin review                                                |
+| `plans`                                  | Plan catalogue and pricing                                                    | Public read of active plans, admin policies for inactive plans and changes |
+| `subscriptions`                          | Owner to plan, status, period, Stripe ids                                     | Owner read; service_role writes                                            |
+| `api_keys`                               | Hashed key (sha256), prefix, last_four, name, last_used_at, revoked_at        | Owner read; insert/revoke via server fn                                    |
+| `usage_events`                           | Per-call meter + calibration observation (see columns below)                  | Owner read; service_role inserts                                           |
+| `product_cache`                          | Product, expiration, field scores, calibration label and durable ID           | Service role and admin policy                                              |
+| `outcome_reports`                        | Downstream outcome-closure labels (the moat label channel)                    | Owner insert/read own via `auth.uid() = user_id`                           |
+| `golden_eval_runs`                       | Recorded pre-release eval (precision at gate, adversarial, recall, ECE)       | Service-role only, no policies                                             |
+| `ops_daily`                              | Daily usage rollup (trust rate, errors, latency, cost, active accounts)       | Service-role only                                                          |
+| `ops_alerts`                             | Trust-floor alerts and event IDs for billing incidents                        | Service role                                                               |
+| `audit_log`                              | Admin/security audit trail (action, actor, target, meta)                      | Service-role writes; admin read                                            |
+| `invoices`                               | Stripe invoice mirror for in-app history                                      | Owner read                                                                 |
+| `takedown_requests`                      | Email, URL, reason, status and notes                                          | Server insert, admin review                                                |
+| `resolutions`                            | Reserved for an async resolve job model (resolve is sync; unused)             | Owner read; service_role writes                                            |
+| `webhooks`                               | Reserved; webhooks are not built (roadmap only)                               | Owner CRUD                                                                 |
+| `webhook_deliveries`                     | Reserved; webhooks are not built (roadmap only)                               | Owner read                                                                 |
+| `internal_accounts`                      | Accounts left out of the North Star, with a class (A1)                        | Service-role only                                                          |
+| `internal_keys`                          | A class label for one key on an internal account (A1)                         | Service-role only                                                          |
+| `attribution_touches`                    | Enrolment and key-creation touches: where a builder came from (A2)            | Service-role only                                                          |
+| `growth_events`                          | Server-side growth events for the export (A2, A3)                             | Service-role only                                                          |
+| `founding_runs`                          | One row per Founding 200 test run: hashed IP, domain, status, cost (A3)       | Service-role only                                                          |
+| `founding_entries`                       | What a Founding 200 entrant typed and the result, linked at sign-up (A3)      | Service-role only                                                          |
+| `founding_page_views`                    | One row per hashed IP per UTC day on the Founding 200 page (A3)               | Service-role only                                                          |
+| `x402_settlements`                       | One row per x402 payment attempt, no wallet address (A5)                      | Service-role only                                                          |
+| `capture_sources`                        | When each export section began to be recorded (A5)                            | Service-role only                                                          |
+| `trial_grants`                           | At most one 30-day trial per account (A8)                                     | Service-role only                                                          |
+| `check_captures`                         | Verified check ID, contact email, save time and optional send acceptance time | Service role                                                               |
+| `domain_checks`                          | Saved homepage result, host, observation time, detail and hash                | Service role                                                               |
+| `sweep_runs`                             | One scheduled or manual run including its limits, timestamps and outcome      | Service role                                                               |
+| `observations`                           | Homepage observations and policy outcomes tied to a run                       | Service role                                                               |
+| `read_reservations`                      | Short-lived quota and processing reservation, separate from a receipt         | Service role                                                               |
+| `legibility_cache_private.identities`    | Cache key digest to minted ID after expiry                                    | Private trigger, no client or service grants                               |
+| `legibility_cache_private.url_sources`   | Verified URL and observation time for a current cache entry                   | Private function and trigger                                               |
+| `legibility_cache_private.url_redirects` | Digests of the requested and last confirmed redirected references             | Private function                                                           |
+| `billing_receipts`                       | Provider event, account and resource IDs for atomic reconciliation            | Service role                                                               |
+| `checkout_attempts`                      | Latest plan, price, attempt and hosted session IDs per account                | Service role                                                               |
+| `x402_pending`                           | Attempt and terms awaiting settlement confirmation                            | Service role                                                               |
 
 ## Roles
 
@@ -46,11 +57,26 @@ in RLS policies and admin gates.
 
 ## usage_events columns
 
-Every keyed call writes one row. Beyond the meter fields (`tool`, `endpoint`, `status`, `cost_usd`,
-`latency_ms`, `cached`, `api_key_id`, `user_id`, `created_at`) each row is a calibration observation:
+A keyed call admitted for extraction has one delivery ID and at most one receipt, including
+a comparison that consults several pages. A rejected request before admission need not record
+usage. The meter includes `tool`, `endpoint`, `status`, `cost_usd`, `latency_ms`, `cached`,
+`api_key_id`, `user_id` and `created_at`. Additional columns include
 
-- `request_id`: worker request id, the join key for `outcome_reports`.
-- `confidence`: `NUMERIC(5,4)` overall confidence stamped from the returned envelope (null when the
+- `delivery_id`, `retry_hash`, `input_hash`. An explicit retry key binds the account to the
+  same input and endpoint. A matching retry can recover a receipt without the product.
+  The [reservation](../supabase/migrations/20261222110000_read_receipts.sql) lasts 90 seconds.
+  It consumes no billable read. Writing the receipt closes it. A subsequent admission can
+  reclaim expired rows.
+- `meta`. Individual trusted read identifiers let a comparison item receive an
+  [outcome](../supabase/migrations/20261222120000_owned_outcomes.sql) on its own account.
+  One verified outcome per request and account is accepted. Legacy reports can lack `usage_id`.
+  New usage rows also carry `meta.worker_cost_complete`. This boolean confirms whether
+  every dispatched worker request returned a usable cost estimate. A local block before
+  dispatch has no missing estimate. A false value means `cost_usd` includes only known work.
+  Treat a missing flag as unverified for older comparisons.
+
+- `request_id` is the worker request identifier. Match the account as well as the request.
+- `confidence`: `numeric` without rounding across the threshold, overall confidence stamped from the returned envelope (null when the
   response was not a well-formed envelope).
 - `product_returned`: true when the envelope carried a non-null product object.
 - `billable`: true only when a **trusted product** came back (`product_returned` AND
@@ -69,9 +95,20 @@ Every keyed call writes one row. Beyond the meter fields (`tool`, `endpoint`, `s
 - `field_confidence` (JSONB): per-field calibrated confidence, returned on cache hits so a repeat
   read is not thinner than the first.
 - `calibration_version`: keeps a cached confidence auditable across recalibrations.
-- `legibility_id`: opaque minted product identity (`pl_...`), stable across re-reads, **never derived**
-  from URL or GTIN. Unique index on non-null values. This is the moat anchor: customers store it as
-  a foreign key, and longitudinal history accumulates under it.
+- `legibility_id` is a random reference for one normalised URL or GTIN. New IDs begin
+  `lg_`. The private [identity map](../supabase/migrations/20261222140000_cache_identity.sql)
+  preserves the winning ID across parallel inserts, ordinary expiry and purge. A digest can
+  be matched to a known public reference. Treat it as sensitive. Neither a matching ID nor a
+  cache hit establishes the current offer or the equivalence of two variants.
+
+## Billing state
+
+`checkout_attempts` holds the latest attempt per account. The service checks the exact plan,
+recurring price and hosted session, then reuses a payable match. It must confirm expiry
+before allowing a replacement. `billing_receipts` records provider event IDs and resource
+references in the same transaction as the subscription or invoice update. It stores no
+signed webhook body. `ops_alerts.stripe_event_id` deduplicates actionable billing events.
+See [billing reconciliation](./ops.md) before retrying an event or rolling back a writer.
 
 ## The internal list (A1)
 
@@ -140,13 +177,17 @@ an entrant whose input was read with confidence, and only by email to the role a
 - `founding_runs`: one row per run (`ip_hash` = HMAC of the IP under `EXPORT_ID_KEY`, the
   product `domain`, `status`, the worker's `cost_usd`). `claim_founding_run()` checks every limit
   and records the run in one locked step: 5 runs per IP and 20 per product domain each UTC day
-  (barcodes have no domain), 200 runs a day in all, and a $3 a day ceiling on the worker's own
-  cost. Nothing is charged to anyone. Bot challenge: Cloudflare Turnstile, verified server-side
-  (`TURNSTILE_SECRET_KEY`); without it every run is refused.
+  (barcodes have no domain), 200 runs a day in all and $3 of estimated worker cost.
+  Each pending run holds $1, the maximum accepted estimate. The server supplies a unique id
+  before admission. `complete_founding_run` closes a pending row once, rounding known costs
+  up to six decimal places. Failed runs count too. An unknown cost keeps the run pending.
+  A test is free to its user. Cloudflare Turnstile is verified server-side
+  (`TURNSTILE_SECRET_KEY`). Without it every run is refused.
 - `founding_entries`: what the builder typed (input, use case, REST or MCP, stores), the result
   and whether it was trusted, `real_input` (not the demo barcode), `source` (A2 label). Linked to
   an account by the sign-up trigger or by `claim_founding_entry()` after verification, once and
-  within seven days. The input never leaves the app.
+  within seven days. The lookup can send a product reference to the extraction worker,
+  public sources and search or barcode providers. The growth export excludes the raw reference.
 - `founding_page_views`: one row per hashed IP per UTC day, so `beta_page_viewed` counts visitors.
 - Events: `beta_page_viewed`, `testbench_started`, `testbench_completed`, `founding_200_submitted`
   (once per entry), plus A2's `email_verified` and `key_created`. GA4 and PostHog get `test_run`
@@ -157,11 +198,18 @@ an entrant whose input was read with confidence, and only by email to the role a
 
 ## x402 payments (A5)
 
-Every x402 payment that is refused, settled or fails to settle on MCP `tools/call` writes one row to
-`x402_settlements` (`src/lib/api/x402-ledger.ts`). A good payment whose read came back empty is not
-taken and writes none. Rows are keyed by the SHA-256 of the
-payment's EIP-3009 nonce (or of the X-PAYMENT header when there is no nonce), so a retried
-payment never writes a second row; a failed attempt that later settles becomes `settled`.
+The service reserves `x402_pending` before sending a verified payment for settlement.
+It keeps the attempt ID, hash of the payment ID, time, network, amount, exchange rate,
+rate date and tool. A missing reply leaves the reservation in place for review. An
+unresolved payment blocks the export for its dispatch window. The table contains no
+wallet address, product, transaction, signed payment header or provider response.
+
+`x402_settlements` records one confirmed outcome per payment. A failed attempt may
+later become settled. A late refusal cannot undo settlement. New payments require
+a nonce. The receipt key includes the network, asset and nonce. The legacy fallback
+hashes the header when the nonce is absent. A read without a trusted product never
+reaches settlement. The service records a declared verification refusal when the
+ledger is accessible. Malformed headers and unavailable verification have no receipt.
 `network` is `base-sepolia`, or `base-mainnet` only when the payment was asked for on Base
 mainnet (`X402_NETWORK=base`); `payer` is `agent`; `amount_usd` uses a dated USDC to USD rate the
 row keeps (`USDC_USD`, the peg). Never stored: a wallet address, the payload, the header or a
@@ -181,7 +229,10 @@ optional invitation id (so a hand-granted key traces: the export's `first_key` t
 the key's own touch has none) and the admin who granted it. Made only by `grant_trial()` (service
 role), which the admin's click on `/dashboard/waitlist`, Trials, calls; `end_trial()` ends one early.
 
-`entitlement_check()` keeps its signature. A paid (non-free) subscription wins as before.
+`entitlement_check()` keeps its SQL signature. The [compatibility check](../supabase/migrations/20261223023000_meter_compatibility.sql)
+rejects a PostgREST caller without the server's receipt marker before dispatch. The original
+calculation lives in `legibility_meter_private`, accessible only through the public function
+for application callers. A paid (non-free) subscription wins as before.
 Otherwise a live grant serves reads while it is under its allowance and its fuse (`plan_id`
 `trial`). When the grant would refuse, or there is none, the Free plan decides exactly as before;
 only if Free refuses too is the answer `trial_used_up` ("the trial is used up ... nothing was
@@ -244,7 +295,10 @@ Role and usage:
 
 - `has_role(_user_id, _role)` security-definer: the only legitimate role check.
 - `usage_current_period(_user_id?)` security-definer: aggregates current-period usage
-  (`calls`, `live_calls`, `cached_calls`, `cost_usd`).
+  (`calls`, `live_calls`, `cached_calls`, `cost_usd`). Each row counts once, including
+  failures. `cached_calls` counts calls with a recorded hit. `live_calls` is the legacy
+  name for the remainder. It cannot tell you how many pages were fetched. A comparison
+  can contain both cached and fresh items and still count once in `cached_calls`.
 - `rate_check(_user_id)` security-definer: 60-second sliding-window count over `usage_events`;
   returns `{ allowed, used, lim, reset_seconds }`. Budget is `plans.rate_per_sec * 60` per minute.
 
@@ -257,23 +311,40 @@ Billing and North Star (all `REVOKE`d from `public`/`anon`/`authenticated`, serv
   `included_calls` and trips a cost fuse (3,000 cents). Paid tiers are never hard-blocked here
   (overage is a roadmap item).
 - `northstar_weekly(_since?)`: weekly trusted reads (`billable`) and total calls per account,
-  internal accounts excluded since A1 (signature and default unchanged).
+  grouped by UTC Monday. Excludes future events and internal accounts. The
+  [weekly review](../scripts/weekly-cohorts.sql) passes the first UTC midnight explicitly
+  to read eight closed weeks. The default remains the last eight weeks through now.
 - `northstar_weekly_keys(_week_start?)`: the North Star number. One row per ISO week (Monday
   00:00 UTC to the next Monday, computed in UTC whatever the session time zone) and external key
   with at least one trusted read, with that key's count; the number for a week is the count of its
   rows. Any date selects its week; the default is this week. Returns
   `{ iso_week, week_start, key_id, trusted_reads }`.
-- `read_interface(_endpoint)`: `mcp` for `/api/mcp`, `api` for `/api/v1/*`, `testbench` for
+- `read_interface(_endpoint)`: `mcp` for `/api/mcp`, `api` only for the four REST product tools, `testbench` for
   anything else (a testbench, quickstart or sample read, or no endpoint), which never counts.
 - `is_trusted_read(_endpoint, _product_returned, _confidence, _calibration_version)`: the one
-  definition of a trusted read: through `api` or `mcp`, a product came back, confidence at least
-  0.7, and a non-empty calibration version.
-- `trust_rate_by_method(_since?)`: per-method call count, gate-pass count, and gate-pass rate. This
-  is gate-pass, not correctness; the metrics page shows it next to precision-at-gate from
-  `golden_eval_runs` and must never conflate the two.
-- `kill_dashboard()`: the SQL-checkable kill signals in one query (live trust rate vs the 0.60 floor,
-  28-day active accounts, 30-day outcome reports, hard-domain share).
-- `compute_ops_daily(_day?)`: idempotent upsert of one day of `usage_events` into `ops_daily`.
+  shared predicate for a recognised product endpoint, a returned product, confidence from 0.7
+  to 1 and a valid calibration label. External measurements also require HTTP 200, matching
+  account and key ownership, eligible dates and no internal label on either owner or key.
+- `production_readings(_as_of)` measures the two UTC weeks, current active accounts and
+  cache share inputs in one snapshot. It includes the SHA-256 digest of the sorted,
+  lowercase internal account UUIDs joined with one LF between entries. Classes and key
+  overrides do not change account membership. The [inventory procedure](./legibility-operations.md#reconcile-fixture-exclusions)
+  describes the private comparison. Validate the entire response before publication.
+- `admin_read_totals(_actor)` returns one dated row to the admin dashboard. It counts the
+  result of `northstar_weekly_keys` in PostgreSQL before the REST row cap. The supporting
+  eight-week totals count distinct external accounts and billable usage in the preceding
+  1,344 hours, up to the snapshot time. A rotated key can raise the key count without
+  adding a builder.
+- `trust_rate_by_method(_since?)` groups calls with recorded confidence by `usage_events.method`.
+  Missing methods appear as `unknown`. The billable fraction describes gate passes.
+  `golden_eval_runs` provides the separate measured precision on the evaluation set.
+- `kill_dashboard()` shows the billable share, active accounts and URL input share over
+  the last 28 days and outcome volume over the last 30 days. The legacy field
+  `hard_domain_share` counts calls with a recorded URL host divided by all calls.
+  The meter cannot tell which hosts block bots. These signals and the method report
+  include internal activity. Use the external counts above when reporting adoption.
+- `compute_ops_daily(_day?)` upserts a single completed UTC day of `usage_events` into
+  `ops_daily`. Defaults to yesterday in UTC. A current, future or invalid day fails.
 - `check_kill_floor()`: writes one `ops_alerts` row/day when the trailing 7-day trust rate is below
   0.60 over at least 10 calls.
 
@@ -286,52 +357,75 @@ channel (Resend via `pg_net`) is a roadmap item, wired when the channel and key 
 
 ## Retention
 
-- `product_cache`: 7 days default TTL; 1 hour for high-volatility fields (price, availability).
+- `product_cache` holds a URL or GTIN observation, including price and stock, for up to
+  seven days of reuse. The API rejects observations at 168 hours. The next read of an
+  expired entry can trigger extraction. The purge clears ordinary expired rows later.
   A taken-down row is emptied and kept as the marker that stops the page being read again
   (migration `20261222010000`; see `ops.md`, "Cache TTL purge").
-- `usage_events`: 90 days at minimum, longer for billing reconciliation.
-- `ops_daily` / `golden_eval_runs` / `outcome_reports`: kept (small, longitudinal, and the moat
-  record).
-- `waitlist`: kept until launch, then archived.
-- Kept with the account and deleted with it (foreign keys cascade from `auth.users`):
-  `attribution_touches`, `growth_events` rows that name an account, `founding_entries` linked to
-  an account, `trial_grants`, `internal_accounts`.
+- While an account is active, the operating goal is at least 90 days of usage history
+  and longer where required for billing. Verify hosted retention before promising it.
+- Keep `ops_daily` and `golden_eval_runs` for longitudinal comparisons.
+- Account deletion cascades from `auth.users` to `api_keys`, `usage_events`,
+  `outcome_reports`, `subscriptions`, `invoices`, `read_reservations`,
+  `attribution_touches`, account-linked `growth_events` and `founding_entries`,
+  `trial_grants`, `internal_accounts`, `checkout_attempts` and `billing_receipts`.
+  A reference in `waitlist.approved_by` can prevent removal of a reviewer.
+- The waitlist has no automatic archive in this schema. Distinguish the launch
+  archive plan from what runs today. `domain_checks`, `check_captures`,
+  `takedown_requests` and `audit_log` can outlive an account. See
+  [deletion and audit checks](./legal-trust.md#personal-data-and-deletion).
 - Kept with no automatic purge today: `founding_entries` never linked to an account (what the
   entrant typed and the result), `founding_runs` and `founding_page_views` (IP hashes, domains,
   cost), `growth_events` with no account, `x402_settlements` and `capture_sources`. No cron
   deletes any of them; delete by hand on request.
 
-## Product cache shape (typed Product superset)
+## Product cache shape
 
-The `product` JSONB stored per row (the object the worker returns, cached only for trusted reads):
+See the [validated worker result](../src/lib/api/worker-result.ts) for the exact schema.
+A product has a title, optional identifiers and descriptive fields, attributes, a nullable
+price band, availability, a reference URL where available and optional review data. A band
+has `low`, `high`, `currency`, `as_of` and `n_sources`. Matching methods on one page can
+contribute to that count. Keep source confidence and the calibration label separate from
+the product. A name lookup has no direct cache key. A cached result can cite only the
+cache record. Check the [observation rules](./legibility-operations.md#check-a-product-observation)
+before relying on an offer.
 
-```jsonc
-{
-  "title", "brand", "gtin", "description", "category",
-  "attributes": { /* normalised: storage_gb, color, screen_size_in, ... */ },
-  "images": ["..."],
-  "price": { "low", "high", "currency", "as_of", "n_sources" },
-  "availability": "in_stock|out_of_stock|preorder|unknown",
-  "variants": [{ "title", "attributes" }]
-}
-```
+### A cached URL and its final source
 
-Confidence, field confidence, calibration version, and the minted `legibility_id` live in their own
-columns (above), not inside the `product` blob. The cache key is the normalised input (URL, GTIN, or
-canonical fuzzy hash). Only trusted products (`confidence >= 0.7`) are written; below-gate reads are
-not cached.
+A cache hit carries no original page citation from the worker. The service checks
+`verify_product_source` against the committed product and the current restrictions.
+Only a validated fresh observation can add a cleaned final URL and the matching
+timestamp to `legibility_cache_private.url_sources`. After verification the API
+adds that page to the cache citation on a URL product. Method and observation time
+stay unchanged. Preserve the worker's source shape in a saved test. Rebuild the
+display citation from the verified binding each time. Changing the product, marking
+it or purging it removes that link. A saved report cannot create a link or trigger
+a refresh. See [source recovery](./legibility-operations.md#recover-a-missing-citation).
 
-## PII
+A redirected key also has a private pair of 32-byte digests in `url_redirects`.
+The pair links the requested key with its last confirmed destination for a
+withdrawal check after expiry. A confirmed replacement can change the destination
+or clear the pair when a page serves the request directly. There is no automatic
+expiry on these digests. Treat equality against a known URL as identifying.
+Neither table is readable from browser roles. The service can use the narrow
+function only. Inspect hosted grants separately.
 
-We do not store buyer PII. The cache keys on public references (URLs and GTINs). `usage_events`
-stores the key id, tool, the requested `domain` (a public hostname, or `gtin:` / `name:`), and an
-`envelope_hash`, never the request body beyond what is needed for the cache. `outcome_reports`
-stores only the agent's own key identity plus the outcome label and an optional observed price.
-`founding_entries` is the exception: it stores what a Founding 200 entrant typed (a product URL or
-barcode, what they are building, the stores they care about), which may identify them; it is
-service-role only, never exported (the use case goes out scrubbed), and kept as "Retention" says.
-`founding_runs` and `founding_page_views` store only an HMAC of the IP.
+## Personal information
 
----
+Account, waitlist, saved-check and removal records can contain contact details. Outcome reports
+can include a note, currency and observed price. Treat raw terms, URLs, query parameters,
+campaign labels, IP digests, organisation names, event IDs and opaque references as potentially
+identifying. A hash can still match a known input.
 
-Last reviewed: 2026-10-27.
+A new `domain_checks` result and its `check_captures` email link are saved atomically.
+`checker_version` is 2 for current results. A null marks a historical check. Earlier
+tag counts did not validate markup. The service cannot update a stored observation.
+`email_accepted_at` records provider acceptance, never inbox delivery. Saved checks,
+removal requests and the private key digest to ID map have no automatic expiry here. Review
+them separately on a deletion request. Preserve a necessary restriction marker.
+
+`founding_entries` records input and result. Only scrubbed fields belong in the growth export.
+`founding_runs` and `founding_page_views` use an HMAC for IP counting. Raw API credentials,
+signed links, full provider replies and payment instruments do not belong in support records.
+
+Local schema review on 23 December 2026. Verify hosted grants and retention separately.

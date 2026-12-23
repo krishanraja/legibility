@@ -1,10 +1,9 @@
 # Legibility: North Star and kill criteria
 
-Decision record for the private beta. This is the bar Legibility must clear to keep going, and the
-signals that say stop. The metrics are no longer theoretical: they are computed live in the DB by the
-`northstar_weekly` and `trust_rate_by_method` RPCs over `usage_events`, the `subscriptions` table,
-and `outcome_reports`, rolled up daily into `ops_daily`, and watched by `kill_dashboard()` on
-`pg_cron`.
+This decision record sets the bar for the private beta. The weekly account series,
+the weekly key count and the daily operations report answer different questions.
+Use the [operations guide](../docs-internal/legibility-operations.md#reconcile-the-numbers)
+to verify the period, data and internal labels before interpreting a result.
 
 ## Kill metric
 
@@ -13,17 +12,22 @@ The North Star number itself (production agents making trusted reads this week) 
 least one trusted read through the API or MCP in the ISO week. The kill metric below is a
 different, looser measure, kept for the kill decision.
 
-**Weekly count of billable reads per active account.** A read counts if it returned a product object
-at or above the **0.7 trust gate**. Because confidence is now an isotonic-calibrated probability, the
-gate reads literally: at or above 0.7 means "about 70 percent or more likely correct." An account is
-active in a week if it made at least one call that week. This is the exact unit that
-`northstar_weekly` computes.
+**Weekly count of billable reads per active account.** An account is active if it made at least
+one call that week. Include callers whose billable count was zero. `northstar_weekly` counts
+usage events marked billable for each external account. Today that flag records a returned
+product at or above the **0.7 trust gate**. It does not confirm an invoice or guarantee the
+accuracy of a particular product, field or offer.
 
-Internal accounts (Krish's own, the growth engine, the testbench, directory reviewers, registry,
-CI, demo and smoke keys) belong on the internal list, and everything on it is left out of both
-`northstar_weekly` and `northstar_weekly_keys`. Today it holds one account, Krish's; the others are
-added as they are created. `northstar_weekly_keys` is the per-key weekly series behind the number in
-[`NORTH_STAR.md`](NORTH_STAR.md). See `docs-internal/data-model.md`, "The internal list".
+Label internal accounts before their first call. These include the founder, growth engine,
+testbench, directory reviewers, registry, CI, demo and smoke accounts. The weekly series use
+the current internal list. An unlabelled test account can inflate both. Reconcile changes
+before comparing saved figures with a new query.
+
+Run the [weekly account query](../scripts/weekly-cohorts.sql) in a private, authorised
+database session. It returns aggregates for eight closed Monday-to-Sunday weeks in UTC.
+Check for eight rows and the expected dates. A failed read or incomplete result leaves the
+period unverified. Without active accounts there is no median or return rate. For the latest
+closed week, wait until the next week ends to measure returns.
 
 Target for the beta: a typical active account makes **7 or more** billable reads per week (roughly one
 per day). That signals the data is trusted enough to wire into a real workflow, which is the whole
@@ -31,19 +35,22 @@ thesis.
 
 ## Supporting metrics
 
-- **Trust rate**: share of calls returning at or above 0.7. Below ~0.6 means the extraction or
-  confidence model is not earning trust. `trust_rate_by_method` breaks this out by source method
-  (jsonld, shopify, barcode, opengraph), which is what tells you whether a dip is one bad source or
-  the whole model. `ops_daily` records it every day.
-- **Precision at the gate**: of the reads that cleared 0.7, the share that were actually correct.
-  This is the calibration promise. It is measured on the held-out golden split and recorded in
-  `golden_eval_runs`; the current measured value is precision 1.0 (Wilson lower bound 0.832). If live
-  outcome reports show precision at the gate drifting below the golden baseline, the calibration is
-  no longer honest and must be refit.
+- **Trust rate** is the share of calls marked billable. `ops_daily` includes internal
+  traffic. `trust_rate_by_method` groups calls with recorded confidence, so its
+  denominator can differ. Check missing methods and source failures before drawing
+  conclusions.
+- **Precision at the gate** compares accepted reads with verified answers. The [restored
+  evaluation](../src/data/calibration.json) records 19 correct acceptances from 51 product
+  examples in a 63-case test split. The 95% Wilson lower bound for 19 of 19 is 0.832.
+  This historical result does not measure current traffic. Compare a fresh, independently
+  labelled sample and investigate any drop before changing the gate.
 - **Repeat rate**: share of accounts that call in week N and again in week N+1. A leaky bucket here
   means the output is not useful enough to come back for.
-- **Cache hit rate**: share of cached reads (cached hits now return real `field_confidence`). High is
-  good for margin; very low means the corpus is too sparse to amortize.
+- **Cache reuse** counts calls with a recorded hit. One comparison can reuse a result and
+  still pay for other work. For the [low-cost share](../docs-internal/legibility-operations.md),
+  count eligible calls with a hit and less than $0.0005 in total recorded processing cost.
+  Divide by all eligible calls over the same 720 hours. With no eligible calls the share is
+  unknown.
 - **Cost per trusted call**: extraction cost divided by trusted reads (calls at or above 0.7). Must
   stay well under the price charged. Nulls and below-gate reads are not billed, so they do not enter
   the numerator of what the customer pays, but they do carry real extraction cost, so watch this
@@ -63,19 +70,15 @@ thesis failure, not a tuning problem, and is the signal to stop rather than keep
 
 ## The live kill floor
 
-The kill floor is now instrumented, not a manual read:
+At 06:10 UTC, the scheduled database job computes the previous UTC day's operations report
+and checks the preceding seven days. With at least ten calls, a billable share rounded to
+four decimals below **0.60** triggers a daily alert. This check includes internal activity.
+The independent reader checks for undelivered alerts. Direct email delivery remains unwired.
 
-- `ops_daily` rolls up trust rate, volume, and the North Star every day.
-- A **kill-floor alert fires when the trust rate drops below 0.60**. Outbound delivery (Resend via
-  `pg_net`) is still to be wired, but the alert already computes and records, so the floor is
-  observable in the DB today.
-- `kill_dashboard()` is read on demand by the admin `/dashboard/metrics` page, where it surfaces
-  the North Star, trust rate by method and precision at the gate; `pg_cron` runs
-  `compute_ops_daily()` and `check_kill_floor()` daily.
-
-The 0.60 alert is an early-warning tripwire on a single week's trust rate. The three-part kill
-criteria above are the deliberate, eight-week decision. A single day under 0.60 is a signal to
-investigate the source method; it is not by itself a kill.
+The admin monthly review uses `kill_dashboard()` on demand. It shows a 28-day billable
+share and account count, a 30-day outcome count and the 28-day share of calls with URL
+hosts. A URL alone cannot tell us whether the source blocks bots. The monthly and daily
+warnings prompt investigation. Use all three criteria above for the eight-week decision.
 
 ## What is explicitly not a kill signal
 

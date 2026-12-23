@@ -1,10 +1,15 @@
 import { createMiddleware } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
+import { databaseFetch } from "./fetch.server";
 import type { Database } from "./types";
 
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
+    // Account responses include one-time secrets, staff reports and addresses.
+    // Apply this before verification so failures have the same privacy boundary.
+    setResponseHeader("Cache-Control", "private, no-store");
+
     const SUPABASE_URL = process.env.SUPABASE_URL;
     const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
@@ -41,6 +46,7 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
 
     const supabase = createClient<Database>(SUPABASE_URL!, SUPABASE_PUBLISHABLE_KEY!, {
       global: {
+        fetch: databaseFetch,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -52,21 +58,17 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
       },
     });
 
-    const { data, error } = await supabase.auth.getClaims(token);
-    if (error || !data?.claims) {
-      throw new Error("Unauthorized: Invalid token");
-    }
+    // A signed access token can outlive a confirmed email change. Ask Auth for
+    // the current account before using its address for history or checkout.
+    // The token is passed explicitly because this server client has no session.
+    const { data, error } = await supabase.auth.getUser(token);
+    const user = data?.user;
+    if (error || !user?.id) throw new Error("We could not verify this session.");
+    const verifiedEmail =
+      user.email_confirmed_at && typeof user.email === "string" && user.email.trim()
+        ? user.email.trim().toLowerCase()
+        : undefined;
 
-    if (!data.claims.sub) {
-      throw new Error("Unauthorized: No user ID found in token");
-    }
-
-    return next({
-      context: {
-        supabase,
-        userId: data.claims.sub,
-        claims: data.claims,
-      },
-    });
+    return next({ context: { supabase, userId: user.id, verifiedEmail } });
   },
 );

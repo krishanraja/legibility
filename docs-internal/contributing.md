@@ -6,8 +6,9 @@ Legibility.
 Legibility is two repos. This one is the app (public site, dashboard, REST +
 MCP surface, billing, metering). The extraction engine, the confidence
 scorer, the is-product verifier, calibration, and the eval harness live in a
-separate repo, `legibility-worker`. The app proxies `read_product` and
-`resolve_product` to the worker; correctness lives in the worker.
+separate repo, `legibility-worker`. The app validates the returned evidence
+and decides whether it can bill for and deliver an answer. Test the worker
+and the full route separately.
 
 ## Branching
 
@@ -66,15 +67,20 @@ reviewable.
 
 ## Calibration
 
-`confidence` is a calibrated probability, not a raw score, so 0.7 literally
-means "about 70 percent likely to be correct."
+`confidence` is a fitted score. The 0.7 trusted-read threshold is a billing
+rule. Test calibration on independent, current examples before estimating
+correctness for a field, category or customer. The 63-case run from 6 July 2026
+accepted only 19 of 51 labelled products. Its match rule can accept missing
+prices. Report refusals, label disputes and coverage alongside precision.
+See [the public claims check](./legibility-operations.md#check-a-public-claim).
 
 - `fit-calibration.ts` fits the isotonic mapping from raw scores to
   calibrated probabilities against the golden set.
 - `worker/src/calibrate.ts` applies that mapping at request time.
 - `worker/calibration.json` is the fitted mapping, committed and versioned.
-- Every metered call is stamped with `calibration_version`. When you refit,
-  bump the version so old and new observations stay comparable. Never edit
+- Check `calibration_version` on a delivered observation. A failed attempt
+  can lack a version. When you refit, bump it so older and newer observations
+  stay distinguishable. Never edit
   `calibration.json` by hand: refit it.
 
 ## CI
@@ -91,7 +97,11 @@ means "about 70 percent likely to be correct."
 4. **Typecheck:** `bunx tsc --noEmit`. Hard gate.
 5. **Lint:** `bun run lint`. Hard gate. The `continue-on-error` escape hatch was
    removed once the repo-wide prettier pass landed. Do not reintroduce it.
-6. **Unit tests + coverage:** `bunx vitest run --coverage`. Hard gate. The money
+6. **Published facts and unit tests.** Run `bun test scripts/published-facts.test.ts`.
+   CI also runs `bun test scripts/sweep-offline.test.ts` and
+   `node --test scripts/production-readers.test.mjs` before a build. Repeat the
+   [offline rehearsal](./legibility-operations.md#offline-rehearsal-and-rollback)
+   without live credentials. Run `bunx vitest run --coverage`. The money
    paths (`stripe-signature.ts`, `meter.ts`) are held at 100 percent line and
    branch. Those thresholds are a protected path: lowering one to make a run go
    green is a guardrail trip, not a fix. The same run includes the migration

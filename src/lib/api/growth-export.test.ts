@@ -250,6 +250,32 @@ describe("buildExport", () => {
     fields: { attribution: true },
   };
 
+  it("preserves a known directory in the optional export", () => {
+    const clean = structuredClone(input);
+    clean.rows.accounts[1].first_key_touch!.directory = "smithery";
+    expect(buildExport(clean).accounts[1].attribution?.first_key?.directory).toBe("smithery");
+  });
+  it("redacts historical sensitive attribution without changing the stored record", () => {
+    const old = structuredClone(input);
+    const account = old.rows.accounts[1];
+    const sensitive = "lgk_" + "a".repeat(32);
+    account.acquisition_source = "utm:" + sensitive;
+    old.rows.events[0].source = "utm:192.0.2.21";
+    Object.assign(account.first_key_touch!, {
+      invitation_id: "legibility:" + sensitive,
+      utm_source: "2001:db8::1",
+      utm_medium: sensitive,
+      utm_campaign: "192.0.2.21",
+      referrer_host: "192.0.2.21",
+      client: "https://private.example/path",
+      directory: "rogue",
+    });
+    const e = buildExport(old);
+    expect(JSON.stringify(e)).not.toMatch(/lgk_|192\.0\.2\.21|2001:db8|private\.example|rogue/);
+    expect(e.accounts[1].acquisition_source).toBe("unattributed");
+    expect(e.events[0].source).toBe("unattributed");
+    expect(account.first_key_touch!.utm_medium).toBe(sensitive);
+  });
   it("normalises every value the engine checks", () => {
     const e = buildExport(input);
     expect(e.accounts[0].acquisition_source).toBe("unattributed");

@@ -22,7 +22,9 @@ function sitemapPlugin(origin: string): Plugin {
     name: "legibility-sitemap",
     buildStart() {
       const routesDir = resolve(__dirname, "src/routes");
-      const files = readdirSync(routesDir).filter((f) => f.endsWith(".tsx"));
+      const files = readdirSync(routesDir).filter(
+        (f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"),
+      );
       const paths = new Set<string>();
       for (const f of files) {
         const base = f.replace(/\.tsx$/, "");
@@ -143,8 +145,16 @@ export default defineConfig({
     // @ -> src alias from tsconfig; must resolve before the framework plugins.
     tsConfigPaths(),
     // Route TanStack Start's server entry through src/server.ts (our SSR error wrapper).
-    tanstackStart({ server: { entry: "server" } }),
-    nitro(),
+    tanstackStart({
+      server: { entry: "server" },
+      router: { routeFileIgnorePattern: "\\.test\\.tsx?$" },
+    }),
+    nitro({
+      // The standalone Node server negotiates static encodings from disk.
+      // Leave hosted delivery to Vercel. Never compress a private API response
+      // or user-specific HTML here.
+      compressPublicAssets: process.env.VERCEL ? false : { gzip: true, brotli: true },
+    }),
     viteReact(),
     tailwindcss(),
     sitemapPlugin("https://legibility.io"),

@@ -1,9 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHash } from "node:crypto";
-import { verifyVerdict, canonicalise, type Verdict } from "@/lib/api/check-signature";
-import { createLimiter, clientIp } from "@/lib/api/rate-limit";
+import { z } from "zod";
+import { confirmedLookup } from "@/lib/api/unavailable";
+import { consistentCheck } from "@/lib/api/check-result";
+import { boundedText } from "@/lib/api/bounded-json";
+import {
+  verifyVerdict,
+  canonicalise,
+  CHECKER_VERSION,
+  type Verdict,
+} from "@/lib/api/check-signature";
+import { createLimiter, limitPublicRequest } from "@/lib/api/rate-limit";
 import { renderVerdictEmail, sendEmail } from "@/lib/api/email";
-import { FAILURE_REASONS, type FailureReason } from "@/lib/api/readability";
+import { HOMEPAGE_REASONS, type HomepageReason } from "@/lib/api/readability";
 import { APP_ORIGIN } from "@/config/product";
 
 /**
@@ -64,14 +73,13 @@ function parseVerdict(v: unknown): Verdict | null {
   if (typeof o.detail !== "string") return null;
   if (typeof o.checked_at !== "string") return null;
 
-  // The closed set is enforced here as well as by the check constraint in the database. A
-  // reason outside it would be rejected by Postgres anyway, but as a 500 rather than as the
-  // 400 it actually is.
-  let reason: FailureReason | null = null;
+  // The historical database vocabulary also covers products. A site
+  // check can only contain a finding the homepage reader can issue.
+  let reason: HomepageReason | null = null;
   if (o.reason !== null && o.reason !== undefined) {
     if (typeof o.reason !== "string") return null;
-    if (!(FAILURE_REASONS as readonly string[]).includes(o.reason)) return null;
-    reason = o.reason as FailureReason;
+    if (!(HOMEPAGE_REASONS as readonly string[]).includes(o.reason)) return null;
+    reason = o.reason as HomepageReason;
   }
 
   // The same invariant the table holds: a readable page carries no reason, an unreadable one
@@ -98,30 +106,36 @@ function parseVerdict(v: unknown): Verdict | null {
   };
 }
 
+// save_domain_check marks every new capture as unsent. A previously
+// accepted email is possible only when resubmitting an existing capture.
+const savedCheck = z.tuple([
+  z
+    .object({
+      capture_id: z.guid(),
+      emailed: z.boolean(),
+      created: z.boolean(),
+    })
+    .refine((row) => !(row.created && row.emailed)),
+]);
+
 export const Route = createFileRoute("/api/capture")({
   server: {
     handlers: {
       POST: async ({ request }: { request: Request }) => {
-        if (limiter.limited(clientIp(request))) {
-          return json(
-            { error: "rate_limited", message: "Too many requests. Try again shortly." },
-            429,
-          );
-        }
-
-        const raw = await request.text();
-        if (raw.length > MAX_BODY_BYTES) {
-          return json({ error: "bad_request", message: "That request was too large." }, 413);
-        }
+        const limited = limitPublicRequest(limiter, request);
+        if (limited) return limited;
 
         let payload: { email?: unknown; verdict?: unknown; signature?: unknown };
         try {
-          payload = JSON.parse(raw);
-        } catch {
+          payload = JSON.parse(await boundedText(request, MAX_BODY_BYTES));
+        } catch (error) {
+          if (error instanceof RangeError) {
+            return json({ error: "bad_request", message: "That request was too large." }, 413);
+          }
           return json({ error: "bad_request", message: "Send JSON." }, 400);
         }
 
-        const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+        const email = typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
         if (!validEmail(email)) {
           return json(
             { error: "bad_email", message: "That email address does not look right." },
@@ -149,6 +163,18 @@ export const Route = createFileRoute("/api/capture")({
           );
         }
 
+        // Even an authenticated observation cannot justify a contradictory
+        // diagnosis. Do not persist it or send instructions based on it.
+        if (!consistentCheck(verdict)) {
+          return json(
+            {
+              error: "bad_verdict",
+              message: "The result and its evidence disagree. Run the check again.",
+            },
+            400,
+          );
+        }
+
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         // The same bytes the signature covered, so the stored hash identifies exactly what
@@ -156,69 +182,37 @@ export const Route = createFileRoute("/api/capture")({
         // unique index on (host, envelope_hash) rather than by a read-then-write race.
         const envelopeHash = createHash("sha256").update(canonicalise(verdict)).digest("hex");
 
-        const { data: check, error: checkError } = await supabaseAdmin
-          .from("domain_checks")
-          .upsert(
+        const result = await confirmedLookup(
+          "capture",
+          () =>
+            supabaseAdmin.rpc("save_domain_check", {
+              _email: email,
+              _check: {
+                host: verdict.host,
+                checked_at: verdict.checked_at,
+                readable: verdict.readable,
+                failure_reason: verdict.reason,
+                method: verdict.method,
+                detail: verdict.detail,
+                http_status: verdict.http_status ?? null,
+                envelope_hash: envelopeHash,
+                checker_version: CHECKER_VERSION,
+              },
+            }),
+          savedCheck,
+        ).catch(() => null);
+        if (!result) {
+          console.error("[capture] save unconfirmed");
+          return json(
             {
-              host: verdict.host,
-              checked_at: verdict.checked_at,
-              readable: verdict.readable,
-              failure_reason: verdict.reason,
-              method: verdict.method,
-              detail: verdict.detail,
-              http_status: verdict.http_status ?? null,
-              envelope_hash: envelopeHash,
+              error: "storage_failed",
+              message: "We could not confirm the save. Try again with the same address.",
             },
-            { onConflict: "host,envelope_hash" },
-          )
-          .select("id")
-          .single();
-
-        if (checkError || !check) {
-          console.error("[capture] domain_checks write failed", checkError);
-          return json(
-            { error: "storage_failed", message: "We could not record that. Try again shortly." },
             500,
           );
         }
-
-        // Upsert on email: someone checking a second domain is the same person with a newer
-        // interest, not a duplicate to reject. Only the columns named here are written, so an
-        // admin's status decision on an existing row survives.
-        const { error: waitlistError } = await supabaseAdmin.from("waitlist").upsert(
-          {
-            email,
-            company: verdict.host,
-            use_case: "domain check",
-            source: "checker",
-            check_id: check.id,
-          },
-          { onConflict: "email" },
-        );
-
-        if (waitlistError) {
-          console.error("[capture] waitlist write failed", waitlistError);
-          return json(
-            { error: "storage_failed", message: "We could not record that. Try again shortly." },
-            500,
-          );
-        }
-
-        // The person-to-check link, which waitlist cannot hold: its email column is UNIQUE, so
-        // the second domain someone checks would overwrite the first and their history would be
-        // one row deep. Asking twice for the same read is one capture, enforced by the unique
-        // index rather than by a read-then-write race.
-        const { error: captureError } = await supabaseAdmin
-          .from("check_captures")
-          .upsert({ email, check_id: check.id }, { onConflict: "email,check_id" });
-
-        if (captureError) {
-          console.error("[capture] check_captures write failed", captureError);
-          return json(
-            { error: "storage_failed", message: "We could not record that. Try again shortly." },
-            500,
-          );
-        }
+        const [saved] = result;
+        if (saved.emailed) return json({ ok: true, emailed: true, replay: true });
 
         // The send is last and its failure is reported, not thrown. The capture already
         // succeeded by this point, and telling the visitor to submit again would produce a
@@ -235,13 +229,27 @@ export const Route = createFileRoute("/api/capture")({
           const result = await sendEmail(email, renderVerdictEmail(verdict, APP_ORIGIN), {
             apiKey,
             from,
+            idempotencyKey: `check/${saved.capture_id}`,
             ...(replyTo ? { replyTo } : {}),
           });
           emailed = result.sent;
-          if (!result.sent) console.error("[capture] send failed", result.error);
+          if (result.sent) {
+            // A failed acknowledgement still reuses the same provider key on
+            // replay. The signed verdict lasts 30 minutes, within its 24h window.
+            try {
+              const receipt = await supabaseAdmin
+                .from("check_captures")
+                .update({ email_accepted_at: new Date().toISOString() })
+                .eq("id", saved.capture_id);
+              if (receipt.status !== 204 || receipt.error)
+                console.error("[capture] send receipt unconfirmed");
+            } catch {
+              console.error("[capture] send receipt unconfirmed");
+            }
+          } else console.error("[capture] provider acceptance unconfirmed");
         }
 
-        return json({ ok: true, emailed });
+        return json({ ok: true, emailed, ...(!saved.created ? { replay: true } : {}) });
       },
     },
   },

@@ -1,45 +1,42 @@
 # Marketing
 
-## Positioning statement
+## What a visitor can establish
 
-For developers building agent buy-flows, Legibility is the product-data
-primitive that turns a URL, GTIN, or product name into a typed product
-object with a **calibrated** confidence per field, a price band, a stable
-`legibility_id`, and the per-call cost in the response, and that an autonomous
-agent can discover and pay for over MCP and x402, without a human signup.
+An owner can check what a machine could read on one homepage, inspect the
+evidence and return after a change. A developer can ask for a product by URL
+or GTIN, or try a name search. These are different tasks. Use the customer's
+starting question to decide which to show first.
 
-## Messaging hierarchy
+| Claim                          | Evidence to show                                                                       | Where to stop                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| The homepage had usable markup | A recent dated check with the observed host, method and detail                         | The check cannot establish catalogue completeness, recommendation or sales lift.   |
+| This product was returned      | A permitted request with expected identity, actual source and observation time         | A barcode may lack a price. A name can resolve ambiguously. Respect refusals.      |
+| This read counted              | A delivered product at overall confidence of at least 0.7 and a verified usage receipt | An individual field can still be wrong. The score does not promise a success rate. |
+| This is what the service cost  | A processing estimate with evidence that all attempts were measured                    | Separate plan charges, estimated overage and actual payment.                       |
 
-1. **Wedge (one line):** "Typed product object. Calibrated confidence per
-   field. Cost in the response. Payable by an agent."
-2. **Proof:** the **real captured hero call** (the storefront shows an
-   actual API response, not a mock), the named-competitor matrix, the docs,
-   and the golden-set precision figure (precision at the 0.7 gate = 1.0 on a
-   held-out split). We only bill reads that clear the gate.
-3. **Social:** waitlist count, agent ecosystem partners (when real),
-   customer quotes (when real). Never fabricate.
+A cached reading can be up to seven days old. Validity dates and currency
+can be lost even on a fresh call. Never suggest automatic buying based on
+a returned price alone. The public homepage index uses a separate weekly
+cycle and a fixed sample of 20 sites.
 
-Do not lead with "AI", "next-generation", or "intelligent". Do not claim
-"any URL." The honest scope is structured retail (serving JSON-LD, Shopify,
-verified OpenGraph) plus GTIN/barcodes **today**; bot-hostile retailers
-(Apple, Nike, Lego) are a **premium/roadmap** story, not a launch claim.
+## Evidence before publication
 
-## Channels (launch)
+Show a known example and a refusal with the same relevant controls. Label
+every fixture and preserve the observation date. Name the size, scoring
+rule and limits of any evaluation. See [public claims](./legibility-operations.md#check-a-public-claim).
+Use current, attributable evidence for comparisons, customer results and
+partner claims. Obtain approval before publication or outreach.
 
-- **Hacker News:** Show HN with a real `curl` demo on a URL that returns a
-  trusted object today (a Shopify store or a GTIN), not a bot-hard retailer.
-- **X / dev Twitter:** focus on the agent + calibrated-confidence angle.
-  The x402 piece is testnet, so pitch it as a preview, not a live rail.
-- **MCP directories:** list the MCP server now (read + resolve are live at
-  `/api/mcp`; the registry listing missed its 5 November date, and the runbook is
-  in [ops.md](./ops.md), "Publish to the MCP Registry"); note that x402 settlement is Base Sepolia testnet.
-- **Base ecosystem:** the x402 wedge is novel here; lean in, but call it
-  testnet until a live settlement lands.
-- **Targeted DMs:** Diffbot / Firecrawl power users complaining about
-  schema drift, uncalibrated confidence, or pricing.
-- **Long-form:** one post per wedge. "Why we bill trusted reads, not
-  calls." "Calibrated confidence is a feature, not a footnote." "Why a band
-  beats a price."
+Potential channels include developer communities, technical posts, an
+approved MCP directory listing and direct interviews with teams that can
+describe a recent lookup failure. A useful first demonstration is a repair
+followed by a recheck. A developer can inspect a returned field and
+reconcile a retry. Test whether the visitor can explain the limits before
+optimising the invitation.
+
+See the [sales guide](./sales.md), [financial status](./finance-billing.md)
+and [outreach history](../docs/gtm/README.md). The previous registry target
+passed in November. Verify the current listing before announcing it.
 
 ## SEO
 
@@ -57,20 +54,23 @@ og:url match the route, never the homepage.
 
 ## Launch checklist
 
+The ticks below are historical entries from 21 December 2026. Confirm each
+dependency against the intended deployment. No publication is authorised by
+this checklist.
+
 - [x] `legibility.io` DNS pointed at Vercel and resolving. Never reference
       `onplinth.io`, `plinth-tan.vercel.app` or `plinth.sh`, which are dead.
 - [x] `APP_ORIGIN` set to `legibility.io` in `src/config/product.ts`.
 - [ ] Owner email + support@ alias.
 - [ ] x402 wallet set in `X402_RECIPIENT` (not set in production on
-      2026-12-21, so x402 is off); note settlement is testnet until
-      a live Base Sepolia payment lands.
+      2026-12-21, so x402 was off). A Base Sepolia payment remains a testnet result.
 - [ ] Stripe live; Free/Starter/Growth SKUs live; live checkout canary run
       once before pushing conversion.
 - [ ] First waitlist approvals batched and emailed.
 - [x] Metrics dashboard live (`/dashboard/metrics`: North Star weekly, trust
       rate by method, golden-eval runs).
 - [ ] Status page live.
-- [ ] HN post drafted, demo recorded on a URL that wins today.
+- [ ] HN post drafted, demo recorded with a known answer and a refusal.
 
 ## Do-not-say list
 
@@ -87,4 +87,4 @@ og:url match the route, never the homepage.
 
 ---
 
-Last reviewed: 2026-12-21.
+Product claims reviewed against the local application on 23 December 2026.

@@ -36,6 +36,27 @@ function currencyKey(c: string | null | undefined): string | null {
   return k.length ? k : null;
 }
 
+// Compare the actual decimal amounts visible in the JSON. A fixed cent
+// rounding step turns e.g. 13.778 and 13.779 KWD into a false tie. Even
+// within one currency unit prices can carry extra fractional digits.
+function decimal(value: number) {
+  const [mantissa, exponent = "0"] = String(value).split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  return { digits: BigInt(whole + fraction), power: Number(exponent) - fraction.length };
+}
+
+function difference(max: number, min: number) {
+  // These are finite JS numbers, so both decimal expansions are bounded.
+  // Align their decimal points before subtracting, then emit one JSON number.
+  const high = decimal(max);
+  const low = decimal(min);
+  const power = Math.min(high.power, low.power);
+  const aligned = (v: ReturnType<typeof decimal>) => v.digits * 10n ** BigInt(v.power - power);
+  // The gap between two shortest decimal spellings can underflow even
+  // when the original numbers differ. Preserve that difference.
+  return Number(`${aligned(high) - aligned(low)}e${power}`) || max - min;
+}
+
 export function priceDelta(items: DeltaItem[]): PriceDeltaResult {
   const priced = items.filter(
     (i): i is { price: { low: number; currency?: string | null } } =>
@@ -54,7 +75,7 @@ export function priceDelta(items: DeltaItem[]): PriceDeltaResult {
     price_delta: {
       min,
       max,
-      spread: Number((max - min).toFixed(2)),
+      spread: difference(max, min),
       currency: priced[0].price.currency ?? null,
     },
     price_delta_reason: null,

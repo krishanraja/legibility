@@ -1,9 +1,9 @@
 # Legibility
 
-Typed product data for software agents. One call turns a product URL, a GTIN barcode, or a fuzzy
-product name into a typed product object with per-field confidence, a price expressed as a band,
-the source method, and the per-call cost stamped in the response. It is exposed over both REST and
-MCP. Calls use an API key; per-call payment in USDC over x402 is built and currently off (see Status).
+Legibility checks the structured markup in the first HTML a homepage sends. A catalogue
+owner can run that check without an account, see the evidence and request a saved copy.
+Developers can look up a specific product by URL, barcode or name with REST or MCP.
+A readable homepage cannot establish catalogue coverage or recommendation by an assistant.
 
 **What it is here to achieve:** outside production agents that make trusted reads every week and pay
 per call. The number and its deadline are in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's
@@ -16,62 +16,46 @@ x402 (Base Sepolia testnet) reports `off` in `/api/health`, read 2026-12-21, bec
 is set. Both ways out are in [`docs/OUTSTANDING.md`](./docs/OUTSTANDING.md). The former hosts `onplinth.io`, `plinth-tan.vercel.app` and
 `plinth.sh` are dead: use the URL above.
 
-## Why Legibility (the five wedges)
+## Scope of the reader
 
-1. **MCP-native, with x402 micropayments.** The same tools an agent can discover over MCP, payable
-   in USDC on Base (Sepolia testnet in beta) per call, with no human signup.
-2. **Cost stamped in every response** (`cost_usd`). No opaque credit bundles.
-3. **Calibrated confidence with a 0.7 trust gate.** Confidence is an isotonic-calibrated
-   probability, so `0.7` reads as "about 70 percent likely correct." Only results at or above the
-   gate are treated as trusted, cached, and billed.
-4. **Price as a band, not a number:** `{ low, high, currency, as_of, n_sources }`.
-5. **One typed schema across URL, GTIN, and fuzzy name.**
+- **Identity.** Use a public product URL with its selected variant or a GTIN with its
+  check digit. Search by name when no identifier is available. Check the match yourself.
+- **Coverage.** JSON-LD pages, Shopify stores and barcode sources can supply typed
+  fields. Some Open Graph pages are supported. Restricted sites, missing data and provider
+  outages can prevent a match. Search unavailability can also appear as a miss.
+- **Prices.** An optional band carries `low`, `high`, `currency`, `as_of` and `n_sources`.
+  Check the seller's page before acting. Even a high score can accompany an expired or
+  conflicting offer. A barcode lookup can identify a product without a price.
+- **Costs.** `cost_usd` describes processing cost. Your plan determines charges.
+  The default return threshold and the trusted-read threshold are both 0.7.
 
-## Honest scope (what returns a trusted object today)
-
-Legibility's trusted coverage is **structured and verified data**, not "any URL":
-
-- **JSON-LD** `schema.org/Product` that actually serves to a browser request.
-- **Shopify** storefronts (currency resolved via `/meta.json`, so the price band forms).
-- **GTIN / barcode** lookups (identity object; price where a source carries it).
-- **OpenGraph** product pages, admitted through a verified prior.
-
-Everything else is scored honestly and usually returns `product: null` at low confidence rather than
-a guess. In particular, **bot-hostile retailers (Apple, Nike, Lego and similar) block the datacenter
-IP** and do not return a trusted object today. The worker's Bright Data Web Unlocker
-fallback (fallback-only, pay-per-success, cost-capped) is configured in its production environment
-(read 2026-11-15), but no trusted read of those retailers is recorded, so do not promise one. Fuzzy-name resolve (Exa) works when the Exa account has credits. This scope
-reduction is recorded in `worker/docs/decisions/og-scope.md`. (Every `worker/` path in this repository's
-documents means the separate `krishanraja/legibility-worker` repository.)
-
-A `null` or below-gate read is not a failure of billing: it costs the caller nothing and does not
-consume quota (see Billing).
+The separate `krishanraja/legibility-worker` repository owns extraction. The application
+checks the response and persisted reference before serving a trusted URL or GTIN result.
+An upstream change is still needed to validate original offer terms on all paths. See
+[the internal API guide](./docs-internal/api.md) and [operations](./docs-internal/legibility-operations.md).
 
 ## Quickstart
 
 1. Sign in at https://legibility.io and create an API key (`lgk_...`) in the dashboard. The
    full key is shown once.
-2. Call `read_product`. A GTIN always returns a trusted identity object:
+2. In an interactive Bash or Zsh session, run `read -rs LEGIBILITY_API_KEY`. Paste the key at
+   the hidden prompt and press Enter. A trusted read counts against the account allowance.
 
    ```bash
    curl -X POST https://legibility.io/api/v1/read_product \
-     -H "authorization: Bearer lgk_your_key" \
+     -H "authorization: Bearer ${LEGIBILITY_API_KEY:?Set LEGIBILITY_API_KEY first}" \
      -H "content-type: application/json" \
      -d '{"gtin":"8076800195057"}'
    ```
 
-   A structured-data or Shopify URL works the same way:
-
-   ```bash
-   curl -X POST https://legibility.io/api/v1/read_product \
-     -H "authorization: Bearer lgk_your_key" \
-     -H "content-type: application/json" \
-     -d '{"url":"https://www.allbirds.com/products/mens-wool-runners-natural-grey"}'
-   ```
-
-3. You get back a typed product, `field_confidence`, an overall `confidence` (the calibrated
-   probability), a `legibility_id` (a stable opaque id for that trusted product), a price band, the
-   `method`, the `calibration_version`, and `cost_usd`.
+3. Check the status, then `product`, `confidence`, `sources` and `as_of`. Keep `request_id`
+   if you need to [report an outcome](./docs-internal/api.md#report_outcome). A null product
+   uses no trusted-read allowance. Treat third-party fields as untrusted data.
+4. For an operation you may retry, send a unique `Idempotency-Key` in the first request.
+   Preserve the endpoint, input and key. A `409 read_recorded` gives the earlier receipt
+   without returning stale facts. A `503 usage_unconfirmed` needs reconciliation before
+   starting a new operation. See [errors and retries](https://legibility.io/docs/errors).
+   Run `unset LEGIBILITY_API_KEY` when finished.
 
 ## Tools
 
@@ -111,11 +95,10 @@ The billing unit is a **trusted read**: a call is billable only when it returns 
 | Starter | $29 / mo  | 5,000              | $0.01 / read    | required     |
 | Growth  | $199 / mo | 50,000             | $0.005 / read   | required     |
 
-Quota is enforced by the `entitlement_check` RPC, which returns `402` **before** the worker call is
-made (a free-tier cost fuse backs this up), so the free tier is a genuine hard stop, not an invoice
-surprise. Paid-plan **metered overage is not yet reported to Stripe** (roadmap; founder-gated on a
-live canary), and **webhooks do not exist** (roadmap only). Subscribe and manage from the dashboard
-at `/dashboard/billing`.
+The Free plan has both a trusted-read cap and a safety limit. A paid plan allows usage
+above the included volume. Paid overages are measured and require notice before additional
+invoicing. Stripe does not automatically collect those overages. Manage plans through
+`/dashboard/billing`. Customers cannot yet subscribe to outbound webhooks.
 
 **30-day trial.** An admin can give an account one free trial of up to 30 days (default 5,000
 trusted reads, its own cost fuse, no card, nothing charged), from `/dashboard/waitlist`, Trials.
@@ -126,22 +109,20 @@ automatically only when `FOUNDING_AUTO_TRIAL=true` (off). Nothing about a trial 
 
 ## Trust, calibration, and instrumentation
 
-- **Content validity.** The worker separates real products from 404s, block pages, and homepage
-  redirects with a deterministic-first content check, backed by a Haiku verifier on ambiguous pages. It is on when the
-  worker has an Anthropic key and off with `LEGIBILITY_LLM_VERIFY=0` (`worker/src/isproduct.ts`).
-- **Calibrated confidence.** Confidence is passed through an isotonic calibration
-  (`worker/src/calibrate.ts` + `calibration.json`) fit on a held-out golden split, so the number is a
-  probability, not a coverage proxy. On that split: precision at the gate 1.0 (Wilson lower bound
-  0.832), adversarial rejection 1.0, GTIN recall 1.0, zero crashes (measured 2026-07-06, n=63).
-- **Stable identity.** Every trusted product mints an opaque `legibility_id` that is stable across reads
-  and returned in the response and stored in `product_cache`.
-- **Every call is an observation.** Each call is stamped with its confidence, method, domain,
-  envelope hash, and `calibration_version`.
-- **Outcome closure.** Agents can report whether a Legibility answer led to a real buy via
-  `POST /api/v1/report_outcome` (rows land in `outcome_reports`).
-- **North Star + metrics.** `northstar_weekly_keys` (the North Star number), `northstar_weekly` and `trust_rate_by_method` RPCs, an admin
-  `/dashboard/metrics` page, and a daily `ops_daily` rollup with a kill-floor alert are all live.
-  See [`docs/KILL-CRITERIA.md`](./docs/KILL-CRITERIA.md).
+- A product is eligible for a trusted read only when the worker returns it at confidence
+  0.7 or above and verification passes. Check the typed fields separately. The restored
+  record dated 6 July 2026 covers 63 items. The archive shows 19 accepted matches for
+  51 products. Precision among the accepted results was 1.0 (Wilson lower
+  bound 0.832). Expected calibration error was 0.19. The match rules did not require every
+  price, brand and currency to be correct.
+- A committed URL or GTIN reference can carry a stable opaque `legibility_id`. A name
+  match can have a null ID. Each call has its own `request_id`. Use individual item request
+  IDs to report comparison outcomes through `POST /api/v1/report_outcome`.
+- The North Star counts external API keys with trusted reads during the UTC week.
+  A key is a proxy for a production agent. An internal label excludes a key or account.
+  Never turn an unavailable or incomplete result into zero. See the
+  [operational checks](./docs-internal/legibility-operations.md) and
+  [kill criteria](./docs/KILL-CRITERIA.md).
 
 ## Architecture (short version)
 
@@ -149,8 +130,9 @@ automatically only when `FOUNDING_AUTO_TRIAL=true` (off). Nothing about a trial 
   `/api/mcp`, Stripe billing). Deployed on Vercel (Node / Fluid Compute functions).
 - **Extraction worker:** a separate deploy (`krishanraja/legibility-worker`) that does the real
   extraction (JSON-LD, OpenGraph, Shopify, barcode) with a browser User-Agent, runs the
-  content-validity check, and scores calibrated confidence. `extractProduct` never throws: a hard
-  domain returns a null envelope, not an error. The app proxies tool calls to it.
+  content-validity check and scores candidates. The app checks the worker response, source
+  markers and persisted cache before delivering a result. A miss can be a null product.
+  An unreachable worker or unverifiable response can instead produce a 502.
 - **Data:** Supabase (the project named in `supabase/config.toml`): keys, usage, plans, subscriptions, cache
   (`product_cache` carries `field_confidence`, `calibration_version`, and `legibility_id`), plus the
   instrumentation tables (`outcome_reports`, `golden_eval_runs`) and the metrics RPCs.

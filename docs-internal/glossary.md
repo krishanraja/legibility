@@ -1,39 +1,31 @@
 # Glossary
 
-**Agent.** A program that reasons and acts without a human in the loop
-for each step. Legibility treats agents as first-class callers: discoverable
-via MCP, paying via x402.
+**Agent.** Software that can call product tools. Legibility offers REST
+and MCP. Paid x402 use requires separate configuration and verification.
 
-**Band price.** Price returned as `{ low, high, currency, as_of, n_sources }`
-instead of a single number. Legibility refuses to present a single scraped
-price as truth. Shopify currency is read from `/meta.json` so a band forms
-instead of dropping.
+**Price band.** A reported range with `low`, `high`, `currency`, `as_of`
+and `n_sources`. One reported price sets both ends. Two methods on one
+page can contribute to the count. A band cannot establish a current offer.
 
-**Billable.** A call counts as billable, and draws down monthly quota, only
-when it returned a product AND overall confidence >= 0.7 (a trusted read).
-This is stored on `usage_events.billable`. A null or below-gate read charges
-nothing and does not consume quota. Monthly quota is enforced by the
-`entitlement_check` RPC (a 402 before the worker is ever called) plus a free
-cost fuse.
+**Billable.** A keyed call that returns a product with confidence at least
+0.7 consumes one trusted read, including a cache hit. A comparison uses one
+read if any item qualifies. A null or weaker result uses no monthly
+allowance. Minute limits and the free processing cost limit still apply.
 
-**Cache (product_cache).** Server-side store of typed product objects,
-keyed by normalised input. Entries with overall confidence < 0.7 are NOT
-written. A cache hit returns real per-field confidence (the `field_confidence`
-column), plus the stored `legibility_id` and `calibration_version`. TTL: 7 days
-default, 1 hour for volatile fields.
+**Cache (product_cache).** A typed product observation keyed by a normalised
+URL or GTIN. A hit can reuse price and availability for up to seven days.
+It preserves the observation time, per-field scores, identity and calibration
+label. A URL product cites the observed destination on a cache hit. A
+barcode can omit the page. Refresh happens on demand. See [checking a product observation](./legibility-operations.md#check-a-product-observation).
 
-**Calibration.** Confidence is passed through an isotonic calibration map
-(`worker/src/calibrate.ts` + `calibration.json`) fitted on labelled outcomes,
-so the number is a calibrated probability of correctness rather than a raw
-score. That is why the 0.7 gate reads as "at least 70% likely correct." The
-fitted version is stamped on every call as `calibration_version`.
+**Calibration.** The worker uses an isotonic calibration map fitted to
+labelled outcomes. `calibration_version` identifies the fit. Measure
+correctness on independently labelled examples for each field and market.
+The archived match metric does not establish current price accuracy.
 
-**Confidence.** Overall score from 0 to 1, plus per-field scores. It is a
-calibrated probability (see Calibration): 0.7 means roughly a 70% chance the
-object is correct. A content-validity stage (`worker/src/isproduct.ts`,
-deterministic-first with a Haiku verifier, off with
-`LEGIBILITY_LLM_VERIFY=0`) rejects non-product pages before scoring, so a 404 or a
-category page scores near zero instead of passing on field coverage.
+**Confidence.** An overall score from 0 to 1 and separate field scores.
+A 0.7 overall score meets the trust threshold. Even a score of 1 can
+accompany a wrong or expired price. Verify offer terms before ordering.
 
 **GTIN.** Global Trade Item Number. The 8/12/13/14-digit barcode.
 Legibility's `read_product` accepts `gtin` instead of `url`.
@@ -42,12 +34,10 @@ Legibility's `read_product` accepts `gtin` instead of `url`.
 LLM-driven agents. Legibility exposes `read_product` and `resolve_product`
 over MCP at `/api/mcp`.
 
-**legibility_id.** An opaque, stable identifier minted for each trusted product
-(a product returned at confidence >= 0.7). The same input for the same
-product returns the same `legibility_id` across reads. It is returned in the
-response and stored on `product_cache`. It is Legibility's identity handle for a
-product, independent of the source URL or GTIN, and the anchor for outcome
-reporting.
+**legibility_id.** An opaque reference for an exact committed URL or
+barcode cache key. It survives ordinary expiry in a private identity map.
+A different variant or link can have a different ID. A name search may
+return none. Use the read's `request_id` to report a specific observation.
 
 **lgk\_ key.** Customer API key with `lgk_` prefix. sha256-hashed at
 rest, shown ONCE at creation.
@@ -59,25 +49,20 @@ call. There is no async job, no `res_` id, and no `GET /v1/resolutions/{id}`.
 That async model was never built. Name resolution uses Exa and works whenever
 Exa has credits.
 
-**Schema.org superset.** Our product object is a strict superset of
-schema.org Product. We add `confidence`, `field_confidence`, `source`,
-`cost_usd`, a `legibility_id`, and a band-shaped `price`.
+**Typed product.** Selected product fields normalised by the worker.
+The response envelope adds provenance, confidence and processing cost.
+See the [exact shape](../src/lib/api/worker-result.ts).
 
-**Stamped cost.** The `cost_usd` field returned in every response.
-Lets an agent budget and decide whether to keep calling.
+**Stamped cost.** A `cost_usd` processing estimate for Legibility.
+Plan prices and allowance usage determine the customer's charge.
 
-**Billable read.** A keyed call that returned a product AND overall
-confidence >= 0.7, by any endpoint (`usage_events.billable`). It draws down
-quota and is the unit billing counts. The kill metric in
-`docs/KILL-CRITERIA.md` counts billable reads per active account.
-
-**Trusted read (North Star).** Stricter: a billable read made through the
-REST API (`/api/v1/*`) or MCP (`/api/mcp`) and carrying a non-empty
-calibration version (`is_trusted_read()`). A testbench, quickstart or sample
-read never counts. The North Star number is the count of external keys with
-at least one trusted read in the ISO week (`northstar_weekly_keys()`),
-internal accounts left out. A null or below-gate response is neither: it is
-free and does not consume quota.
+**Trusted read (North Star).** A returned product at the confidence
+threshold or higher on a recognised REST product route or MCP, with a valid
+calibration label. The weekly measure counts distinct external keys with
+at least one such HTTP 200 event belonging to the key's owner. Exclude
+accounts and keys marked internal. A dedicated testbench endpoint is
+ineligible. A real key running a docs example against a production API
+route can count. Mark fixtures before sending traffic.
 
 **Channel label.** Where an account came from, as one short label:
 `internal`, `introduction`, `invitation`, `directory:<name>`,
@@ -105,12 +90,12 @@ nothing charged, then the Free plan (`trial_grants`).
 If a piece of copy or a product decision does not ladder to a wedge,
 ask why we're shipping it.
 
-**x402.** Open HTTP 402 micropayment standard. Legibility accepts test USDC
-on Base Sepolia (testnet): the verify-and-settle flow is built for it,
-nothing has settled yet, and it was off in production on 2026-12-21 (no payee
-address set). Each attempt is one `x402_settlements`
-row.
+**x402.** HTTP payment protocol. Base Sepolia is a test network.
+Confirm whether payments are enabled before quoting availability.
+`x402_pending` holds a dispatch awaiting confirmation. A definitive
+outcome belongs in `x402_settlements`. See the [recovery procedure](./legibility-operations.md)
+for a missing reply.
 
 ---
 
-Last reviewed: 2026-12-21.
+Reviewed locally on 22 December 2026.

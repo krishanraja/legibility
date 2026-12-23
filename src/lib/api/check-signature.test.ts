@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   canonicalise,
@@ -77,11 +78,18 @@ describe("canonicalise", () => {
     // A readable verdict has reason null. The separator is a newline, which cannot appear in
     // a host or a reason, so the fields cannot be slid into one another.
     const readable: Verdict = { ...VERDICT, readable: true, reason: null };
-    expect(canonicalise(readable).split("\n")).toHaveLength(7);
+    expect(canonicalise(readable).split("\n")).toHaveLength(8);
   });
 });
 
 describe("verifyVerdict", () => {
+  it("requires a new check from a tab that used the tag-counting rules", () => {
+    const [version, ...fields] = canonicalise(VERDICT).split("\n");
+    expect(version).toBe("homepage-v2");
+    const earlier = createHmac("sha256", SECRET).update(fields.join("\n")).digest("hex");
+    expect(verifyVerdict(VERDICT, earlier, SECRET, NOW)).toBe(false);
+  });
+
   it("accepts a verdict signed with the same secret", () => {
     expect(verifyVerdict(VERDICT, signed(), SECRET, NOW)).toBe(true);
   });

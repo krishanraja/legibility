@@ -7,7 +7,7 @@ export const Route = createFileRoute("/docs/quickstart")({
     meta: pageMeta({
       title: "Quickstart \u00b7 Legibility",
       description:
-        "Get an API key and make your first Legibility call in under a minute. One request turns a product URL or a barcode into a typed object with calibrated confidence.",
+        "Get a Legibility key, run a barcode lookup and check the response before using it.",
       path: "/docs/quickstart",
     }),
   }),

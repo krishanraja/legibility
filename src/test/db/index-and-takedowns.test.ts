@@ -34,7 +34,9 @@ async function sweep(week: number, readable: boolean) {
   );
   if (!row) return 0;
   const { rows: run } = await db.query<{ id: string }>(
-    "INSERT INTO public.sweep_runs (cohorts, cost_cap_usd, item_cap) VALUES ('{news}', 5, 250) RETURNING id",
+    `INSERT INTO public.sweep_runs (cohorts, cost_cap_usd, item_cap, started_at)
+     VALUES ('{news}', 5, 250, timestamptz '2026-11-02' + $1 * interval '7 days') RETURNING id`,
+    [week],
   );
   const { rows } = await db.query(
     `INSERT INTO public.observations
@@ -44,6 +46,10 @@ async function sweep(week: number, readable: boolean) {
              'https://news.example/', $3, $4, $5, true, $6)
      ON CONFLICT (target, method, envelope_hash) DO NOTHING RETURNING id`,
     [run[0].id, week, row.method, readable, readable ? null : "blocked", row.envelope_hash],
+  );
+  await db.query(
+    "UPDATE public.sweep_runs SET status='ok', finished_at=started_at + interval '1 second' WHERE id=$1",
+    [run[0].id],
   );
   return rows.length;
 }

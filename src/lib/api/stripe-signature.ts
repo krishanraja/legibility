@@ -24,27 +24,25 @@ export function verifySignature(
 ): boolean {
   if (!header) return false;
 
-  // A malformed pair like "v1" with no "=" yields [key, undefined]; the t/v1 guard below
-  // catches that. Object.fromEntries on an empty header gives {}, also caught.
-  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
-  const t = parts["t"];
-  const v1 = parts["v1"];
-  if (!t || !v1) return false;
-
+  // Stripe may send more than one v1 signature while an endpoint secret
+  // rotates. A single timestamp must cover the exact, unparsed request body.
+  const parts = header.split(",").map((pair) => pair.trim());
+  const timestamps = parts.filter((p) => p.startsWith("t="));
+  if (timestamps.length !== 1) return false;
+  const t = timestamps[0].slice(2);
+  if (!/^\d{1,12}$/.test(t)) return false;
   const ts = Number(t);
-  if (!Number.isFinite(ts)) return false;
 
   // Absolute value, so a timestamp far in the future is rejected too, not just an old one.
   const age = Math.abs(Math.floor(nowMs / 1000) - ts);
   if (age > REPLAY_WINDOW_SECONDS) return false;
 
-  const expected = createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex");
-  try {
-    // timingSafeEqual throws when the buffers differ in length, which is itself a mismatch.
-    return timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
-  } catch {
-    return false;
-  }
+  const expected = createHmac("sha256", secret).update(`${t}.${payload}`).digest();
+  return parts.some(
+    (part) =>
+      /^v1=[0-9a-f]{64}$/.test(part) &&
+      timingSafeEqual(expected, Buffer.from(part.slice(3), "hex")),
+  );
 }
 
 const SUB_STATUS = new Set(["trialing", "active", "past_due", "canceled", "incomplete"]);
@@ -53,5 +51,8 @@ const SUB_STATUS = new Set(["trialing", "active", "past_due", "canceled", "incom
 export function mapStatus(s: string): string {
   if (SUB_STATUS.has(s)) return s;
   if (s === "unpaid") return "past_due";
+  // A paused subscription may resume with the same Stripe ID. Keep the
+  // portal available and do not issue another checkout or mark it terminal.
+  if (s === "paused") return "incomplete";
   return "canceled";
 }

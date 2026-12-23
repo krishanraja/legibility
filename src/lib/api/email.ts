@@ -1,3 +1,5 @@
+import { MIXED_GUIDANCE, hasMarkupIssue } from "./markup-evidence";
+import { verdictHeadline, verdictLabel } from "./cohort";
 // Transactional email, over the Resend HTTP API.
 //
 // No SDK. The whole surface used here is one POST with a bearer token, and the repo already
@@ -8,12 +10,12 @@
 // one. Before this existed the capture form said "We will be in touch" and nothing was ever
 // sent, which is the kind of claim this product cannot afford to make loosely. The email is
 // deliverable with no new capability, because the thing worth sending is the read itself.
-import { REASON_COPY, REASON_FIX, type FailureReason } from "./readability";
+import { REASON_COPY, REASON_FIX, type HomepageReason } from "./readability";
 
 export type VerdictEmailInput = {
   host: string;
   readable: boolean;
-  reason: FailureReason | null;
+  reason: HomepageReason | null;
   method: string;
   detail: string;
   checked_at: string;
@@ -40,61 +42,75 @@ export function escapeHtml(s: string): string {
  * page spent its whole copy budget avoiding.
  */
 export function renderVerdictEmail(v: VerdictEmailInput, origin: string): RenderedEmail {
-  const verdictLine = v.readable
-    ? `A machine can read ${v.host}.`
-    : `A machine cannot read ${v.host}.`;
+  const verdictLine = verdictHeadline(v.readable, v.reason, v.host, v.detail);
 
   const explanation = v.readable
-    ? `Structured data was found and parsed. Method: ${v.method}. This is the good outcome, and we would rather say so than invent a problem.`
+    ? hasMarkupIssue(v.detail)
+      ? MIXED_GUIDANCE
+      : "We found markup in the initial HTML. This homepage check cannot verify individual products, prices or stock."
     : (v.reason && REASON_COPY[v.reason]) || "The result was inconclusive.";
 
   const fix = v.readable ? null : v.reason && REASON_FIX[v.reason];
 
   const checked = v.checked_at.slice(0, 16).replace("T", " ") + " UTC";
 
+  // Links contain no address, hostname or signature. The same targets are
+  // available in plain text, even when a client strips the HTML.
+  const guide = fix ? `${origin}/why/${v.reason}` : null;
+  const finding = verdictLabel(v.readable, v.reason, v.detail) + (v.reason ? ` (${v.reason})` : "");
+  const scope =
+    "This check covers the homepage before scripts run. It cannot predict what an AI assistant will cite.";
+  const requested = "You received this email because you asked for this read at legibility.io.";
   const text = [
     verdictLine,
     "",
     explanation,
-    ...(fix ? ["", "What would change it:", fix] : []),
+    ...(fix ? ["", "What to check next", fix, `Guide to this finding  ${guide}`] : []),
     "",
-    "The read:",
+    "Your check",
     `  host      ${v.host}`,
-    `  verdict   ${v.readable ? "readable" : (v.reason ?? "unknown")}`,
+    `  verdict   ${finding}`,
     `  method    ${v.method}`,
     `  evidence  ${v.detail}`,
     `  checked   ${checked}`,
     "",
-    "This is one page, read once, with one plain request. We do not run a headless",
-    "browser and we do not route around a refusal, because a site being unreadable",
-    "without those is the finding.",
+    scope,
     "",
-    `What the bot does: ${origin}/about/bot`,
-    `Method and its limits: ${origin}/#method`,
+    `How the bot works  ${origin}/about/bot`,
+    `What the check covers  ${origin}/#method`,
     "",
-    "You are receiving this because you asked for this read at legibility.io.",
-    "It is the only email this address gets unless you ask for another one.",
+    requested,
+    `How we use your email  ${origin}/privacy`,
   ].join("\n");
 
+  // Keep the table meaningful with CSS disabled. Fixed layout and a
+  // fallback for older mail clients let long hostnames and codes wrap.
+  const wrap = "word-wrap:break-word;word-break:break-word;overflow-wrap:anywhere";
+  const link = (url: string, label: string) =>
+    `<a href="${escapeHtml(url)}" style="display:inline-block;padding:5px 0;color:#A74210;text-decoration:underline">${escapeHtml(label)}</a>`;
   const row = (k: string, val: string) =>
-    `<tr><td style="padding:4px 16px 4px 0;color:#6b6b6b;font:12px ui-monospace,monospace">${escapeHtml(k)}</td><td style="padding:4px 0;color:#1f2933;font:12px ui-monospace,monospace">${escapeHtml(val)}</td></tr>`;
+    `<tr><th scope="row" style="width:31%;padding:6px 8px 6px 0;color:#3D4955;text-align:left;vertical-align:top;font-size:14px;font-weight:500;${wrap}">${escapeHtml(k)}</th><td style="padding:6px 0;color:#071725;font:14px/1.5 ui-monospace,monospace;${wrap}">${escapeHtml(val)}</td></tr>`;
 
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f1ec;font-family:ui-sans-serif,system-ui,sans-serif;color:#1f2933">
-<div style="max-width:560px;margin:0 auto">
-<p style="font:11px ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#b4542a;margin:0 0 20px">Legibility</p>
-<h1 style="font-size:26px;line-height:1.2;font-weight:400;margin:0 0 16px">${escapeHtml(verdictLine)}</h1>
-<p style="line-height:1.6;color:#4a5361;margin:0 0 16px">${escapeHtml(explanation)}</p>
-${fix ? `<p style="line-height:1.6;color:#1f2933;margin:0 0 16px"><strong style="font-weight:600">What would change it.</strong> ${escapeHtml(fix)}</p>` : ""}
-<table style="border-collapse:collapse;border-top:1px solid #ded8cf;border-bottom:1px solid #ded8cf;margin:24px 0;width:100%">
-${row("host", v.host)}
-${row("verdict", v.readable ? "readable" : (v.reason ?? "unknown"))}
-${row("method", v.method)}
-${row("evidence", v.detail)}
-${row("checked", checked)}
+  const html = `<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(verdictLine)}</title></head>
+<body style="margin:0;padding:24px 16px;background:#F4EDE5;font:16px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#071725">
+<div style="max-width:560px;margin:0 auto;${wrap}">
+<p style="font:13px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#A74210;margin:0 0 20px">Legibility</p>
+<h1 style="font:normal 26px/1.2 Georgia,serif;margin:0 0 16px;${wrap}">${escapeHtml(verdictLine)}</h1>
+<p style="color:#3D4955;margin:0 0 16px">${escapeHtml(explanation)}</p>
+${fix && guide ? `<p style="margin:0 0 16px"><strong>What to check next.</strong> ${escapeHtml(fix)}<br>${link(guide, "Guide to this finding")}</p>` : ""}
+<table style="table-layout:fixed;border-collapse:collapse;border-top:1px solid #D2CDC5;border-bottom:1px solid #D2CDC5;margin:24px 0;width:100%">
+<caption style="text-align:left;padding-bottom:8px;font-weight:600">Your check</caption>
+${row("Host", v.host)}
+${row("Verdict", finding)}
+${row("Method", v.method)}
+${row("Evidence", v.detail)}
+${row("Checked", checked)}
 </table>
-<p style="line-height:1.6;color:#6b6b6b;font-size:13px;margin:0 0 16px">This is one page, read once, with one plain request. We do not run a headless browser and we do not route around a refusal, because a site being unreadable without those is the finding.</p>
-<p style="line-height:1.6;font-size:13px;margin:0 0 24px"><a href="${escapeHtml(origin)}/about/bot" style="color:#b4542a">What the bot does</a> &middot; <a href="${escapeHtml(origin)}/#method" style="color:#b4542a">Method and its limits</a></p>
-<p style="line-height:1.5;color:#8a8a8a;font-size:11px;margin:0;border-top:1px solid #ded8cf;padding-top:16px">You are receiving this because you asked for this read at legibility.io. It is the only email this address gets unless you ask for another one.</p>
+<p style="color:#3D4955;font-size:14px;margin:0 0 8px">${scope}</p>
+<p style="font-size:14px;margin:0 0 20px">${link(`${origin}/about/bot`, "How the bot works")}<br>${link(`${origin}/#method`, "What the check covers")}</p>
+<p style="color:#3D4955;font-size:14px;margin:0;border-top:1px solid #D2CDC5;padding-top:16px">${requested}<br>${link(`${origin}/privacy`, "How we use your email")}</p>
 </div></body></html>`;
 
   return { subject: verdictLine, text, html };
@@ -113,14 +129,17 @@ export type SendResult = { sent: boolean; error?: string };
 export async function sendEmail(
   to: string,
   rendered: RenderedEmail,
-  opts: { apiKey: string; from: string; replyTo?: string },
+  opts: { apiKey: string; from: string; replyTo?: string; idempotencyKey?: string },
 ): Promise<SendResult> {
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(8000),
+      redirect: "error",
       headers: {
         authorization: `Bearer ${opts.apiKey}`,
         "content-type": "application/json",
+        ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: opts.from,
@@ -135,6 +154,9 @@ export async function sendEmail(
       const body = await res.text().catch(() => "");
       return { sent: false, error: `resend ${res.status}: ${body.slice(0, 200)}` };
     }
+    const receipt = await res.json().catch(() => null);
+    if (typeof receipt?.id !== "string" || !receipt.id.trim())
+      return { sent: false, error: "missing receipt" };
     return { sent: true };
   } catch (e) {
     return { sent: false, error: e instanceof Error ? e.message : "send failed" };

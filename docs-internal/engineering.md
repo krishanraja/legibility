@@ -4,7 +4,11 @@
 
 - **Framework:** TanStack Start (React 19, SSR, file-based routing) on Vite, built with Nitro.
 - **Hosting:** Vercel (Node / Fluid Compute functions, not edge). `main` auto-deploys; PRs get
-  preview deploys. `src/server.ts` is the Nitro entry.
+  preview deploys. `src/server.ts` is the Nitro entry. The standalone Node build also
+  emits gzip and Brotli copies of compressible public files over 1 KB. Keep the original
+  files beside them. Compare decoded bytes and conditional requests using `Accept-Encoding`.
+  The `VERCEL` build leaves static delivery to the host. The setting does not compress
+  server-rendered pages or private API responses.
 - **Styling:** Tailwind v4 via `src/styles.css`, semantic tokens only (Editorial Warm).
 - **Backend:** Supabase, the project named in `supabase/config.toml` (own project since
   2026-09-23; the earlier one now belongs to CTRL; Lovable has been ejected).
@@ -20,20 +24,25 @@
 agent / MCP client
   -> app on Vercel  (src/routes/api/v1/*, /api/mcp)
        auth (lgk_ key) -> rate limit -> entitlement_check (402 quota/cost fuse)
+       -> inspect an earlier receipt or reserve allowance for a new operation
+       -> check known source permissions and product restrictions
        -> worker on Vercel  (POST /extract, Bearer LEGIBILITY_EXTRACTOR_TOKEN)
             fetch (browser UA, never throws)
             deterministic extractors: JSON-LD, Shopify, OpenGraph, barcode/GTIN
             [unblock fallback: Bright Data Web Unlocker, blocked pages only]
             [render fallback: Browserless, only when no strong structured data]
             content-validity stage (isproduct.ts): deterministic-first + Haiku verifier
-            confidence.ts (raw score) -> calibrate.ts (calibrated probability) -> 0.7 gate
+            confidence.ts (raw score) -> calibrate.ts (fitted score) -> return threshold
        <- typed ProductEnvelope
-       meter into usage_events (billable + calibration stamps), mint/return legibility_id
+       -> validate identity, scores, observation age, source binding and holds
+       -> confirm usage_events receipt and billable decision before delivery
 ```
 
-The app never extracts; it proxies to the worker over HTTPS with `LEGIBILITY_EXTRACTOR_TOKEN`. Keeping
-extraction out of the SSR app keeps the app functions small and lets the worker run heavy work
-elsewhere.
+This is the keyed product path. The app calls the extraction worker over HTTPS and
+verifies its answer. A delivered product needs an overall score of at least 0.7 to use
+trusted allowance. The score alone cannot establish which offer a seller will honour.
+The [API guide](./api.md) covers comparisons, unbilled outcomes and the separate x402
+path. The public homepage checker has its own fetch and classification rules.
 
 ## Repo layout
 
@@ -122,17 +131,16 @@ A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). `worker/src/`
   (price, id, or brand). This killed the old coverage trap that capped a title-only product at ~0.686.
   The content-validity score multiplies in, so a 404 with an `og:title` collapses to ~0.
 - **`calibrate.ts` + `calibration.json`** isotonic calibration. Maps the raw score to a calibrated
-  probability P(returned product is correct), fitted on the golden CALIBRATE split. After this,
-  `confidence` is a probability: 0.7 means "at least 70% likely correct", which is the North Star
-  unit. Absent a fit, calibration is the identity so the engine still runs. `calibration_version` is
-  stamped on every response and metering row.
+  score using the CALIBRATE split. The 0.7 gate is an operational threshold. A new seller,
+  variant or price can fall outside the evaluation. With no fitted curve the worker can
+  return the raw score. Check `calibration_version` on each response and usage row.
 - **`resolve.ts`** fuzzy-name resolution: Exa neural search to candidate URLs, then extract the best,
   letting the content-validity stage make the final call per candidate. Returns nothing when Exa is
   out of credits.
 
-Measured on a held-out golden test split: precision at gate 1.0 (Wilson lower bound 0.832),
-adversarial rejection 1.0, GTIN recall 1.0, zero crashes. See `worker/docs/decisions/og-scope.md` for
-the A-reduced coverage scope (structured data + verified OpenGraph; bot-hard retailers best-effort).
+The [archived test](./api.md#coverage) records 19 accepted matches among 51 products
+and 12 negative controls. Its precision of 1.0 (Wilson lower bound 0.832) rests on
+those 19 accepted examples. The restored database row does not verify a current run.
 
 ## Env vars (app)
 

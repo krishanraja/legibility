@@ -65,7 +65,9 @@ Treat the quote you receive as authoritative rather than a number from documenta
 - **A miss costs nothing.** The payment is verified before the read and taken only after it, and only when a product comes back at confidence 0.7 or higher. A call that returns `product: null` is not paid for, which is the same rule as API key billing.
 - **Input validation is free.** Malformed arguments, such as passing both `url` and `gtin`, come back as a tool error before any payment is requested.
 - **MCP only.** x402 is accepted on the MCP endpoint at `https://legibility.io/api/mcp`. The REST endpoints under `/api/v1` take an API key.
-- **No account metering.** x402 calls are paid on-chain, so they skip account rate limiting and monthly quota. One address can send up to 60 paid calls a minute. A payment that cannot be verified or settled returns 402 again with a `settle_error` field, and no product.
+- **No account metering.** Paid calls bypass the account quota. Each server instance limits an IP address to 60 payment attempts a minute.
+- **Keep the receipt.** An invalid payment or a confirmed refusal returns HTTP 402 with `settle_error`. Verification and accounting outages can return HTTP 503 before settlement starts. Read the JSON-RPC code.
+- **Check before retrying.** For HTTP 409 with code `-32090` or HTTP 503 with code `-32091`, do not pay again. The payment may already have settled. Check your payment history. If the reply is missing, contact support without sharing the signed payment header.
 
 ## The API key alternative
 

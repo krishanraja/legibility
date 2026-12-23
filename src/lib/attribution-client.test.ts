@@ -22,7 +22,9 @@ let doc: { cookie: string; referrer: string };
 
 function page(search: string, referrer = "") {
   doc = { cookie: "", referrer };
-  vi.stubGlobal("window", { location: { search, protocol: "https:" } });
+  vi.stubGlobal("window", {
+    location: { search, protocol: "https:", href: "https://legibility.io/" + search },
+  });
   vi.stubGlobal("document", doc);
 }
 

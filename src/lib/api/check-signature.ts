@@ -13,7 +13,7 @@
 // the shape of stripe-signature.ts deliberately: one signed payload, a timestamp inside the
 // signed material, a bounded window, and a timing-safe compare.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { FailureReason } from "./readability";
+import type { HomepageReason } from "./readability";
 
 /**
  * How long a signed verdict stays redeemable.
@@ -24,11 +24,16 @@ import type { FailureReason } from "./readability";
  */
 export const VERDICT_WINDOW_SECONDS = 1800;
 
+// The earlier checker counted tags. Only this version inspects their contents.
+// A still-open tab must refresh its check before the result can be saved under
+// the new rules. Bind both the save and the stored receipt to the same method.
+export const CHECKER_VERSION = 2;
+
 /** The verdict as issued. Exactly the fields /api/check returns, and nothing derived. */
 export type Verdict = {
   host: string;
   readable: boolean;
-  reason: FailureReason | null;
+  reason: HomepageReason | null;
   method: string;
   detail: string;
   http_status?: number | null;
@@ -47,6 +52,7 @@ export type Verdict = {
  */
 export function canonicalise(v: Verdict): string {
   return [
+    `homepage-v${CHECKER_VERSION}`,
     v.host,
     v.readable ? "1" : "0",
     v.reason ?? "",

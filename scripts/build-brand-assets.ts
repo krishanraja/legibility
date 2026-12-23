@@ -20,6 +20,10 @@
  * Use the headless shell rather than full Chromium: full Chromium in headless mode reserves
  * part of the window for browser chrome, so a 16x16 screenshot comes back clipped.
  *
+ * For the site header and footer alone, run bun scripts/build-brand-assets.ts --site.
+ * These lossless PNGs are resized directly from the approved art, with no Chromium
+ * dependency. Keep the original files for future sizes and email rendering.
+ *
  * FONT_CSS is optional: a stylesheet with @font-face rules for Instrument Serif and JetBrains
  * Mono pointing at local files, so the render needs no network. Without it the cards fall
  * back to the system serif and monospace.
@@ -36,9 +40,9 @@ const PUBLIC = resolve(ROOT, "public");
 // src/test/brand-colours.test.ts fails if a token moves and these do not.
 export const NAVY = "#071725"; // foreground
 export const CREAM = "#F4EDE5"; // background
-export const SIGNAL = "#C5521C"; // signal
+export const SIGNAL = "#A74210"; // signal
 export const HAIRLINE = "#D2CDC5"; // hairline
-export const STONE = "#797065"; // stone
+export const STONE = "#675F54"; // stone
 export const MUTED_FOREGROUND = "#3D4955"; // muted-foreground
 
 /** The glyph on a 32 unit grid: three bars, the middle one tallest, on a base. */
@@ -109,16 +113,16 @@ const CARDS: Card[] = [
     eyebrow: "Machine readability, measured",
     headline: "Can a machine",
     italic: "read your website?",
-    body: "Legibility shows what an AI crawler sees, and records why when it cannot read a page. The same engine is an API that agents call over REST and MCP.",
-    chips: ["REST + MCP", "pay per call over x402"],
+    body: "Check what a crawler can read on your homepage. See the evidence and find out what to change.",
+    chips: ["Free site check", "REST + MCP"],
   },
   {
     file: "og-answers.png",
     eyebrow: "Answers",
     headline: "Straight answers",
     italic: "for agent builders.",
-    body: "How agents discover tools over MCP, pay per call in USDC with x402, and read typed product data with a calibrated confidence.",
-    chips: ["MCP", "x402", "typed product data"],
+    body: "How to read a product page, check its sources and use the confidence score before acting on a price.",
+    chips: ["MCP", "Product data", "Source checks"],
   },
 ];
 
@@ -245,4 +249,20 @@ function main() {
   console.log("Wrote favicon set, manifest icons, social cards and email lockup to public/.");
 }
 
-if (import.meta.main) main();
+// Allow four device pixels for each CSS pixel at the normal type size.
+async function siteImages() {
+  const assets = resolve(ROOT, "src/assets");
+  for (const [original, name, width] of [
+    ["legibility-icon-and-favicon.png", "icon", 256],
+    ["legibility-wordmark-new.png.png", "wordmark", 574],
+  ] as const) {
+    const source = Bun.file(resolve(assets, original));
+    const target = resolve(assets, `legibility-${name}-site.png`);
+    await new Bun.Image(source).resize(width).png().write(target);
+  }
+}
+
+if (import.meta.main) {
+  if (process.argv.includes("--site")) await siteImages();
+  else main();
+}

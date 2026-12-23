@@ -1,12 +1,21 @@
-// supabase-js stringifies the raw Response on a 5xx, so the message is "{}".
-// Map status to copy a person can act on instead of echoing it.
-export function signInErrorMessage(error: { message?: string; status?: number }): string {
-  if (error.status === 429) {
+// Provider messages can contain an address or implementation detail. Only
+// display known recovery instructions, including on an empty gateway error.
+export function signInErrorMessage(error: {
+  code?: string;
+  message?: string;
+  status?: number;
+}): string {
+  if (error.status === 429 || error.code === "over_email_send_rate_limit") {
     return "Too many sign-in emails just now. Wait a minute, then try again.";
   }
-  const message = error.message?.trim() ?? "";
-  if ((error.status ?? 0) >= 500 || !message || message === "{}") {
-    return "We could not send your sign-in email. Try again shortly, or write to founders@legibility.io.";
+  if (error.code === "email_address_invalid" || error.code === "validation_failed") {
+    return "Check your email address and try again.";
   }
-  return message;
+  if (error.code === "signup_disabled") {
+    return "New accounts are closed. Use the email address you signed up with.";
+  }
+  if (error.status === 422 && error.message === "Signups not allowed") {
+    return "Signups not allowed";
+  }
+  return "We could not send your sign-in email. Try again shortly, or write to founders@legibility.io.";
 }

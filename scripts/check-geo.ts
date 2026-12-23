@@ -24,6 +24,7 @@ import {
 } from "../src/lib/answers";
 import {
   REASON_PAGE_ORDER,
+  guideListing,
   WHY_MIRROR_PATH,
   reasonMirrorUrl,
   reasonUrl,
@@ -463,6 +464,10 @@ function checkAnswers() {
     const url = answerUrl(a.slug);
     if (!sitemap.includes(`<loc>${url}</loc>`)) fail("answers", `${a.slug} is not in sitemap.xml`);
     if (!llms.includes(url)) fail("answers", `${a.slug} is not listed in llms.txt`);
+    const listing = llms.split("\n").find((line) => line.includes(`(${url})`));
+    if (!listing?.includes(`[${a.title}](${url})`) || !listing.includes(a.description)) {
+      fail("answers", `${a.slug} has a stale title or description in llms.txt`);
+    }
     if (!full.includes(`URL: ${url}`)) fail("answers", `${a.slug} is not in llms-full.txt`);
   }
 }
@@ -491,6 +496,10 @@ function checkMarkdownMirrors() {
     if (!line) fail("mirrors", `${name}: llms.txt has no list entry for ${html}`);
     else if (!line.includes(md))
       fail("mirrors", `${name}: llms.txt does not list ${md} beside its page`);
+  }
+  for (const topic of REASON_PAGE_ORDER) {
+    if (!llms.split("\n").includes(guideListing(topic)))
+      fail("mirrors", `Stale finding in llms.txt for ${topic}`);
   }
   for (const hub of [ANSWERS_MIRROR_PATH, WHY_MIRROR_PATH]) {
     if (!llms.includes(`${ORIGIN}${hub}`))

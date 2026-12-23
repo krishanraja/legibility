@@ -10,16 +10,14 @@ export const ANSWERS_HUB = {
   eyebrow: "Answers",
   heading: "Straight answers for agent builders.",
   description:
-    "Direct answers to the questions developers and agents ask about MCP servers, paying per call in USDC with x402, and reading typed product data with a calibrated confidence.",
+    "Connect an agent over MCP, interpret product confidence scores and see how optional x402 payments work on Base Sepolia, a test network.",
 };
 
 export const WHY_HUB = {
-  eyebrow: "The closed set",
-  heading: "Unreadable is not one problem.",
+  eyebrow: "Field guide",
+  heading: "What stopped the read?",
   intro:
-    "When a machine cannot read a page, the reason matters more than the verdict. A site that refuses crawlers made a decision. A site that renders only in JavaScript did not. A site with clean HTML and no markup is one afternoon away from being fixed. Those are different problems with different costs, so they are recorded separately.",
-  closedSet:
-    "This is the whole list. There is no ninth reason and no free-text judgement of your site anywhere in this product.",
-  outro:
-    "To find out which of these applies to your own site, the check on the front page reads one page and returns one of exactly these eight answers.",
+    "A crawler can miss a product for several reasons. Check what it received before asking anyone to change the site.",
+  scope:
+    "Six findings explain a homepage check that didn’t find usable markup or couldn’t finish. Two more guides cover individual product lookups.",
 };

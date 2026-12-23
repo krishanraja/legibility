@@ -34,7 +34,11 @@ export function trialFuseCents(allowance: number, measured: CostMeasurement | nu
     measured && measured.calls > 0
       ? Math.max(Number(measured.avg_usd ?? 0), Number(measured.p95_usd ?? 0))
       : TRIAL_DEFAULTS.fallbackCostPerCallUsd;
-  const cents = Math.ceil(allowance * perCall * 100 * TRIAL_DEFAULTS.costSafetyFactor);
+  // The database reports dollars to six decimal places. Compute in whole
+  // microdollars until the final division. A floating dollar intermediate
+  // could push an exact cent just above its boundary and add a spurious cent.
+  const micros = Math.round(perCall * 1_000_000);
+  const cents = Math.ceil((allowance * micros * TRIAL_DEFAULTS.costSafetyFactor) / 10_000);
   return Math.max(TRIAL_DEFAULTS.minFuseCents, cents);
 }
 
@@ -52,7 +56,7 @@ export function parseGrantForm(
   const allowance = Number(body.allowance ?? TRIAL_DEFAULTS.allowance);
   const days = Number(body.days ?? TRIAL_DEFAULTS.days);
   if (!Number.isInteger(allowance) || allowance < 1 || allowance > 1_000_000) {
-    return { ok: false, message: "The allowance must be a whole number of reads." };
+    return { ok: false, message: "Enter a whole number from 1 to 1,000,000 reads." };
   }
   if (!Number.isInteger(days) || days < 1 || days > 30) {
     return { ok: false, message: "A trial lasts from 1 to 30 days." };
@@ -65,20 +69,27 @@ export function parseGrantForm(
     body.costFuseCents === undefined || body.costFuseCents === null || body.costFuseCents === ""
       ? null
       : Number(body.costFuseCents);
-  if (fuse !== null && !(Number.isFinite(fuse) && fuse > 0)) {
-    return { ok: false, message: "The cost fuse must be a positive number of cents." };
+  if (fuse !== null && !(fuse > 0 && fuse < 10_000_000_000 && Number(fuse.toFixed(2)) === fuse)) {
+    return {
+      ok: false,
+      message:
+        "Enter a positive cost limit below 10 billion cents with at most two decimal places.",
+    };
   }
   return { ok: true, form: { allowance, days, invitationId: inv, costFuseCents: fuse } };
 }
 
 /** A refusal from grant_trial, in plain words. */
-export function grantErrorMessage(error: { message?: string | null } | null | undefined): string {
+export function grantErrorMessage(
+  error: { message?: string | null } | null | undefined,
+  fallback = "That did not save.",
+): string {
   const m = error?.message ?? "";
   if (m.includes("trial_already_granted")) return "This account has already had its trial.";
   if (m.includes("trial_too_long")) return "A trial lasts from 1 to 30 days.";
   if (m.includes("invalid_invitation_id"))
     return "That invitation id is not one the engine writes.";
-  return "That did not save.";
+  return fallback;
 }
 
 /**

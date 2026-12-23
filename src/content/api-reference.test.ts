@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PAYMENT_ATTEMPTS_PER_MINUTE } from "../lib/api/rate-limit";
 import {
   MCP_ERRORS,
   NO_SUBSCRIPTION_PER_MINUTE,
@@ -26,6 +27,9 @@ const v1 = readdirSync(resolve(root, "src/routes/api/v1"))
   .map((f) => read(`src/routes/api/v1/${f}`));
 const restSources = [
   ...v1,
+  ...["product-read.server", "product-route.server", "read-receipt"].map((name) =>
+    read("src/lib/api/" + name + ".ts"),
+  ),
   read("src/lib/api/http.ts"),
   read("src/lib/api/unavailable.ts"),
   read("src/integrations/supabase/entitlement.server.ts"),
@@ -58,11 +62,25 @@ describe("rate limits match the database", () => {
   });
 });
 
+it("describes the separate x402 attempt limit on both public pages", () => {
+  const page = read("src/routes/docs.rate-limits.tsx");
+  expect(mcp).toContain("createLimiter(PAYMENT_ATTEMPTS_PER_MINUTE, 60_000)");
+  expect(page).toContain("{PAYMENT_ATTEMPTS_PER_MINUTE}");
+  expect(page).not.toContain("x402 calls are not rate limited");
+  const entry = MCP_ERRORS.find(({ code }) => code === -32099);
+  expect(entry?.when).toContain(`${PAYMENT_ATTEMPTS_PER_MINUTE} x402 attempts`);
+});
+
 describe("errors match the API", () => {
   it("every REST error code the API emits is documented", () => {
-    const emitted = new Set(
-      [...restSources.matchAll(/error: "([a-z_]+)"/g)].map((m) => m[1]).concat(["cost_fuse"]),
-    );
+    const emitted = new Set([
+      ...[...restSources.matchAll(/\berror:\s*"([a-z_]+)"/g)].map((m) => m[1]),
+      // Some codes come from a shared read result or entitlement branch.
+      ...[...restSources.matchAll(/(?<!\.)\breason === "([a-z_]+)"/g)].map((m) => m[1]),
+      ...[
+        ...restSources.matchAll(/\berror:\s*[^;\n]*?\?\s*"([a-z_]+)"\s*:\s*"([a-z_]+)"/g),
+      ].flatMap((m) => m.slice(1)),
+    ]);
     const documented = new Set(REST_ERRORS.map((r) => r.error));
     expect([...emitted].filter((c) => !documented.has(c))).toEqual([]);
   });

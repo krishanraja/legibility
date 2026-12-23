@@ -1,0 +1,17 @@
+{
+  "_comment": "The row restored in migration 20260923150000 is fixed. A fresh evaluation must have a new ID. Counts come from the saved worker test report and rows. See docs-internal/api.md#coverage.",
+  "id": "0272d24d-25b2-4687-9e9d-5b87f43b42a8",
+  "recorded_at": "2026-07-06T00:00:00.000Z",
+  "reported": {
+    "calibration_version": "iso-63-2026-07-05",
+    "split": "test",
+    "n": 63,
+    "precision_at_gate": 1,
+    "precision_wilson_low": 0.832,
+    "recall_gtin": 1,
+    "adversarial_rejection": 1,
+    "ece": 0.19
+  },
+  "accepted": 19,
+  "products": 51
+}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { escapeHtml, renderVerdictEmail, sendEmail, type VerdictEmailInput } from "./email";
-import { REASON_COPY, REASON_FIX } from "./readability";
+import { HOMEPAGE_REASONS, REASON_COPY, REASON_FIX } from "./readability";
 
 /**
  * The email is the first thing this product has ever actually sent. Before it, the capture
@@ -45,15 +45,37 @@ describe("escapeHtml", () => {
 describe("renderVerdictEmail", () => {
   it("states the finding in the subject rather than withholding it", () => {
     expect(renderVerdictEmail(UNREADABLE, ORIGIN).subject).toBe(
-      "A machine cannot read example.com.",
+      "We found very little text on example.com.",
     );
-    expect(renderVerdictEmail(READABLE, ORIGIN).subject).toBe("A machine can read example.com.");
+    expect(renderVerdictEmail(READABLE, ORIGIN).subject).toBe(
+      "We found structured data on example.com.",
+    );
   });
 
   it("carries the same gloss the result card showed", () => {
     const { text, html } = renderVerdictEmail(UNREADABLE, ORIGIN);
     expect(text).toContain(REASON_COPY.js_shell);
     expect(html).toContain(escapeHtml(REASON_COPY.js_shell));
+  });
+
+  it.each(HOMEPAGE_REASONS)("links directly to the %s guide in both versions", (reason) => {
+    const { html, text } = renderVerdictEmail({ ...UNREADABLE, reason }, ORIGIN);
+    const guide = `${ORIGIN}/why/${reason}`;
+    expect(html).toContain(`href="${guide}"`);
+    expect(text).toContain(guide);
+    expect(html).not.toContain(`${guide}?`);
+    expect(text).not.toContain(`${guide}?`);
+    expect(text).toContain(REASON_FIX[reason]);
+  });
+
+  it("identifies the document and each fact even without the email client", () => {
+    const { html, subject } = renderVerdictEmail(READABLE, ORIGIN);
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain(`<title>${escapeHtml(subject)}</title>`);
+    expect(html).toContain('name="viewport"');
+    expect(html.match(/<th scope="row"/g)).toHaveLength(5);
+    expect(html).toContain("overflow-wrap:anywhere");
+    expect(html).toContain("table-layout:fixed");
   });
 
   it("tells an unreadable site what would change it", () => {
@@ -63,8 +85,10 @@ describe("renderVerdictEmail", () => {
 
   it("does not invent a problem for a readable site", () => {
     const { text } = renderVerdictEmail(READABLE, ORIGIN);
-    expect(text).toContain("we would rather say so than invent a problem");
-    expect(text).not.toContain("What would change it");
+    expect(text).toContain("cannot verify individual products");
+    expect(text).not.toContain("What to check next");
+    expect(text).not.toContain("/why/");
+    expect(renderVerdictEmail(READABLE, ORIGIN).html).not.toContain("/why/");
   });
 
   it("falls back honestly when an unreadable verdict carries no reason", () => {
@@ -73,6 +97,7 @@ describe("renderVerdictEmail", () => {
     const odd = { ...UNREADABLE, reason: null };
     const { text } = renderVerdictEmail(odd, ORIGIN);
     expect(text).toContain("The result was inconclusive.");
+    expect(text).not.toContain("/why/");
   });
 
   it("reports the verdict, method, evidence and time in both bodies", () => {
@@ -86,8 +111,8 @@ describe("renderVerdictEmail", () => {
     expect(html).toContain(escapeHtml(UNREADABLE.detail));
   });
 
-  it("names the verdict as readable rather than as a reason when the page reads", () => {
-    expect(renderVerdictEmail(READABLE, ORIGIN).text).toContain("verdict   readable");
+  it("names the observed markup rather than as a reason when the page reads", () => {
+    expect(renderVerdictEmail(READABLE, ORIGIN).text).toContain("verdict   Markup found");
   });
 
   it("points at the bot page and the method section", () => {
@@ -113,6 +138,10 @@ describe("renderVerdictEmail", () => {
     const { text, html } = renderVerdictEmail(UNREADABLE, ORIGIN);
     expect(text).toContain("because you asked for this read");
     expect(html).toContain("because you asked for this read");
+    for (const body of [html, text]) {
+      expect(body).not.toContain("the only email");
+      expect(body).toContain(`${ORIGIN}/privacy`);
+    }
   });
 });
 
@@ -123,7 +152,7 @@ describe("sendEmail", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("posts the rendered email to Resend with the bearer token", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: "accepted" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(sendEmail("a@b.com", rendered, opts)).resolves.toEqual({ sent: true });
@@ -137,10 +166,26 @@ describe("sendEmail", () => {
   });
 
   it("includes reply_to only when one is given", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: "accepted" }));
     vi.stubGlobal("fetch", fetchMock);
     await sendEmail("a@b.com", rendered, { ...opts, replyTo: "hello@legibility.io" });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).reply_to).toBe("hello@legibility.io");
+  });
+
+  it("requires a provider receipt even on HTTP success and sends one stable idempotency key", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("no body"))
+      .mockResolvedValueOnce(Response.json({ id: " " }));
+    vi.stubGlobal("fetch", fetchMock);
+    for (let n = 0; n < 2; n++) {
+      const result = await sendEmail("a@b.com", rendered, {
+        ...opts,
+        idempotencyKey: "check/stable",
+      });
+      expect(result).toEqual({ sent: false, error: "missing receipt" });
+      expect(fetchMock.mock.calls[n][1].headers["Idempotency-Key"]).toBe("check/stable");
+    }
   });
 
   it("reports a provider rejection instead of throwing", async () => {
@@ -178,3 +223,14 @@ describe("sendEmail", () => {
     });
   });
 });
+
+it.each(["timeout", "error"] as const)(
+  "keeps a %s inconclusive across delivery formats",
+  (reason) => {
+    const email = renderVerdictEmail({ ...UNREADABLE, reason }, ORIGIN);
+    for (const part of [email.subject, email.text, email.html]) {
+      expect(part).toContain("The check for example.com was inconclusive.");
+      expect(part).not.toContain("A machine cannot read");
+    }
+  },
+);

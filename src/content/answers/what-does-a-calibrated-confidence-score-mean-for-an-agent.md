@@ -1,8 +1,8 @@
 ---
 title: "What does a calibrated confidence score mean when an agent reads product data?"
-description: "Why a calibrated confidence is a probability an agent can gate on, how Legibility measured its own, and where the number is looser."
+description: "Understand the 0.7 threshold, the limits of one 63-item evaluation and the checks an agent should make before relying on a price."
 published: "2026-10-21"
-updated: "2026-10-21"
+updated: "2026-12-22"
 tags: [confidence, calibration, trust gate]
 related:
   [
@@ -11,46 +11,46 @@ related:
   ]
 ---
 
-A calibrated confidence is a probability: a score of 0.7 means the result is about 70 percent likely to be correct. Legibility fits its scores with isotonic regression on a held-out labelled split and treats 0.7 as the trust gate, so an agent can decide to act, re-check or decline on a number that means something.
+A calibrated score describes how often similar results were correct in an evaluation. Legibility uses 0.7 as the threshold for a trusted read. A high score alone cannot tell an agent whether a price is current, a variant is right or a seller will honour an offer.
 
-Most extraction tools return a score that measures how many fields were filled, or how sure a model sounded. Neither tells an agent how often results at that score are actually right, which is the only thing it needs to know before acting.
+## What calibration means
 
-## Calibrated versus uncalibrated
+If a score is well calibrated on a representative set of examples, about seven in ten results scored 0.7 will meet the evaluation’s definition of correct. The definition matters. Matching a title does not establish the accuracy of a price. Performance can change across retailers and over time.
 
-An uncalibrated score orders results but does not say how often they are correct. A calibrated score is fitted against labelled outcomes so that, across many results, the stated number matches the observed rate of being right. That is what makes a fixed threshold meaningful: "act at 0.7 or above" becomes a statement about expected error rather than a guess.
+## What Legibility measured
 
-## The measured figures, with their limits
+The record dated 6 July 2026 covers 63 held-out examples for `iso-63-2026-07-05`. We restored the database row from an earlier report after the original row was lost. Restoring it gave us no new evidence about current performance.
 
-Legibility's calibration was measured on a held-out test split of 63 labelled items, in evaluation run `iso-63-2026-07-05`:
+The archived test contained 51 products and 12 examples to reject. **19 products cleared the threshold.** All 19 counted as matches under the test rules. The other 32 products did not produce an accepted match. That puts recall at about 37% on those products.
 
-- Precision at the 0.7 gate: 1.0, with a Wilson lower bound of 0.832.
-- GTIN recall: 1.0. Adversarial rejection: 1.0.
-- Expected calibration error across the full range: 0.19.
+- Precision among accepted matches was 1.0. The Wilson lower bound was 0.832.
+- GTIN recall and rejection of the included adversarial examples were both 1.0.
+- Expected calibration error across the full score range was 0.19.
 
-The honest reading is that the score is dependable at the gate and looser in the middle of the range. Sixty-three items is one evaluation run, which is a claim rather than a credential, so the sample size is published with the number. Every response carries `calibration_version`, so a stored score stays auditable after a recalibration.
+The match test did not require the brand, currency or high end of a price band to agree, and a missing price could still pass. The figures describe one run. They cannot establish current accuracy for a retailer or every field in a result.
 
-## How an agent should use it
+## How to use the score
 
-1. Gate on `confidence`. At 0.7 or above the object is treated as trusted; below it, treat the read as unknown.
-2. Use `field_confidence` when one field matters more than the rest, for example acting on the price only when the price field clears your own bar.
-3. Adjust the gate with `min_confidence` (0 to 1) when your task tolerates more or less risk than the default.
-4. Store `legibility_id` and `calibration_version` with any decision you make from the read.
-5. Close the loop with `report_outcome`, which records whether the answer led to a real result and is never billed.
+1. Check for an error and then for a returned product. Use `confidence` as one signal for deciding whether to continue.
+2. Verify the item, size and variant. Inspect `field_confidence` where a field matters. Check prices, offer dates and stock with the seller before ordering.
+3. Compare `as_of` with the age your task allows. A cache hit can reflect an earlier observation.
+4. Keep `request_id`, `calibration_version` and any `legibility_id` with your decision.
+5. Use [report_outcome](/docs/api/read-product#additional-tools) to tell Legibility when a product or price was wrong. Reporting is free.
 
-## Why the gate is also the billing unit
+## When a read counts
 
-With an API key, Legibility bills only trusted reads: a product returned at confidence 0.7 or higher. A miss or a below-gate read costs nothing and does not use quota. Charging for misses would reward the opposite of an honest gate. The method is described on the [home page](/#method) and in [the read_product answer](/answers/how-can-an-ai-agent-get-typed-product-data-from-a-url-or-barcode).
+An API call that returns a product at confidence 0.7 or higher uses a trusted read. A miss or a weaker match uses no trusted reads. Recorded calls can still count towards the minute limit.
 
 ## FAQ
 
-### Can I change the 0.7 threshold?
+### Can I change the threshold?
 
-Yes. Pass `min_confidence` between 0 and 1 on `read_product`, `resolve_product` or `brief_product`, over REST or MCP.
+Yes. Set `min_confidence` between 0 and 1 for `read_product` or `resolve_product`, or for `brief_product` on REST. The threshold for billing stays at 0.7. A stricter return threshold can give you a null product even above 0.7.
 
-### Is the score equally reliable at every value?
+### Can I treat a score of 1 as proof of a correct offer?
 
-No. Expected calibration error across the full range is 0.19, so the score is most dependable at the gate and looser in the middle.
+No. The offer may be limited to another region, past its end date or missing conditions. Check the original listing before spending money.
 
 ### How large was the evaluation?
 
-A held-out test split of 63 items in one run. The figures are published with that sample size rather than as a headline alone.
+One held-out split of 63 items. Evaluate your own products and failure cases before relying on the score.

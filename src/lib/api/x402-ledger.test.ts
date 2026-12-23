@@ -6,8 +6,15 @@ const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: h.rpc } }));
 
 const { paymentRequirements } = await import("./x402.server");
-const { USDC_USD, amountUsd, ledgerNetwork, paymentFacts, recordSettlement, settlementRow } =
-  await import("./x402-ledger");
+const {
+  USDC_USD,
+  beginSettlement,
+  amountUsd,
+  ledgerNetwork,
+  paymentFacts,
+  recordSettlement,
+  settlementRow,
+} = await import("./x402-ledger");
 
 const REQS = paymentRequirements(
   "https://legibility.io/api/mcp",
@@ -25,7 +32,7 @@ const PAID = header({
 
 beforeEach(() => {
   h.rpc.mockReset();
-  h.rpc.mockResolvedValue({ data: null, error: null });
+  h.rpc.mockResolvedValue({ data: "recorded", status: 200, error: null });
 });
 
 describe("paymentFacts", () => {
@@ -123,4 +130,73 @@ describe("recordSettlement", () => {
     h.rpc.mockRejectedValueOnce(new Error("down"));
     await expect(recordSettlement(PAID, REQS, { ok: true }, "x")).resolves.toBeUndefined();
   });
+});
+
+describe("durable payment dispatch", () => {
+  it("only admits an acknowledged matching reservation", async () => {
+    h.rpc.mockImplementationOnce(async (_name, p) => ({
+      data: { state: "reserved", id: p._attempt_id },
+      status: 200,
+      error: null,
+    }));
+    const r = await beginSettlement(PAID, REQS, "read_product");
+    expect(r?.state).toBe("reserved");
+    if (r?.state !== "reserved") throw Error("Payment was not reserved");
+    expect(h.rpc).toHaveBeenCalledWith("begin_x402_settlement", {
+      _attempt_id: r.id,
+      _payment_id: paymentFacts(PAID, REQS)?.paymentId,
+      _network: "base-sepolia",
+      _amount_usd: 0.01,
+      _usd_rate: 1,
+      _rate_as_of: "2026-10-27",
+      _tool: "read_product",
+    });
+    expect(await recordSettlement(PAID, REQS, { ok: true }, "read_product", r.id)).toBe("recorded");
+    expect(h.rpc).toHaveBeenLastCalledWith(
+      "record_x402_settlement",
+      expect.objectContaining({ _attempt_id: r.id }),
+    );
+  });
+  it("holds unconfirmed or contradictory reservations", async () => {
+    expect(await beginSettlement("bad", REQS, "read_product")).toBeNull();
+    expect(await beginSettlement(PAID, REQS, "bad tool")).toBeNull();
+    expect(h.rpc).not.toHaveBeenCalled();
+    for (const result of [
+      {
+        data: { state: "reserved", id: "ea22e74a-551b-467f-a480-277020edf8e6" },
+        status: 200,
+        error: null,
+      },
+      { data: { state: "unknown" }, status: 200, error: null },
+      { data: null, error: { code: "XX000" } },
+    ]) {
+      h.rpc.mockResolvedValueOnce(result);
+      expect(await beginSettlement(PAID, REQS, "read_product")).toBeNull();
+    }
+    h.rpc.mockRejectedValueOnce(Error("timeout"));
+    expect(await beginSettlement(PAID, REQS, "read_product")).toBeNull();
+  });
+  it("recognises a duplicate including when the facilitator declines the replay", async () => {
+    for (const state of ["pending", "settled"]) {
+      h.rpc.mockResolvedValueOnce({ data: { state }, status: 200, error: null });
+      expect(await beginSettlement(PAID, REQS, "resolve_product")).toEqual({ state });
+      h.rpc.mockResolvedValueOnce({ data: state, status: 200, error: null });
+      expect(await recordSettlement(PAID, REQS, { ok: false }, "resolve_product")).toBe(state);
+    }
+    h.rpc.mockResolvedValueOnce({ data: "unknown", status: 200, error: null });
+    expect(await recordSettlement(PAID, REQS, { ok: true }, "read_product")).toBeUndefined();
+  });
+});
+
+it("requires final confirmation before settling or calling a receipt recorded", async () => {
+  h.rpc.mockImplementationOnce(async (_, p) => ({
+    data: { state: "reserved", id: p._attempt_id },
+    error: null,
+    status: 202,
+  }));
+  expect(await beginSettlement(PAID, REQS, "read_product")).toBeNull();
+  h.rpc.mockResolvedValueOnce({ data: "recorded", error: null, status: 202 });
+  expect(
+    await recordSettlement(PAID, REQS, { ok: false, reason: "failed" }, "read_product"),
+  ).toBeUndefined();
 });

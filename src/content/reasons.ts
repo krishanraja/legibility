@@ -1,5 +1,6 @@
 import {
-  FAILURE_REASONS,
+  HOMEPAGE_REASONS,
+  PRODUCT_TOPICS,
   REASON_COPY,
   REASON_FIX,
   type FailureReason,
@@ -7,246 +8,200 @@ import {
 import { APP_ORIGIN } from "@/config/product";
 import { WHY_HUB } from "@/content/hubs";
 
-/**
- * Page-length content for each failure reason.
- *
- * REASON_COPY says what was found and REASON_FIX says what would change it. Both are one
- * sentence, because both are rendered inside a result card. This is the same eight findings
- * at the length someone needs when they have been handed one and are trying to work out
- * whether it matters and who has to do something about it.
- *
- * It lives here rather than in lib/api because it is content: prose that gets indexed and
- * quoted. It is keyed by FailureReason, so the three files cannot disagree about which
- * findings exist, and scripts/check-geo.ts scans it for the same banned register as the front
- * page, because these pages are the part of the site an answer engine is most likely to lift.
- *
- * Every page states the cost honestly, including where the honest answer is that there is no
- * cost. Two of the eight are not problems, and saying so is what makes the other six worth
- * believing.
- */
-
-export type ReasonPage = {
-  /** The h1. A finding, not a keyword. */
+// The page, its Markdown mirror and the full text directory share one guide.
+// State what the reader saw before offering a possible explanation.
+type ReasonPage = {
   title: string;
-  /** The meta description and the opening line. One sentence, no hedging. */
   summary: string;
-  /** What is actually happening, mechanically. */
   what: string[];
-  /** What it costs commercially, including "nothing" where that is true. */
-  cost: string[];
-  /** Who fixes it and roughly how much work it is. */
-  effort: string;
+  impact: string[];
+  owner: string;
 };
 
 export const REASON_PAGES: Record<FailureReason, ReasonPage> = {
-  blocked: {
-    title: "The site refused the request",
-    summary:
-      "The server answered a plain request with a refusal rather than a page. That is a decision the site made, and it is often the right one.",
-    what: [
-      "A request arrived carrying an identified user agent and no browser fingerprint, and the server returned 401, 403 or 429, or a 200 whose body is a challenge page rather than the site. Either way nothing readable came back.",
-      "This is usually a bot rule at a CDN or a firewall rather than a line someone wrote about this crawler specifically. Rules aimed at scrapers and credential stuffers catch every non-browser request, and an answer engine's crawler is a non-browser request.",
-      "We record a refusal only when a second independent request path reproduces it. A single refusal that one client sees and another does not is recorded as inconclusive, because a refusal names a company and one client's word is not enough to publish that.",
-    ],
-    cost: [
-      "If the refusal is intended, none. Choosing not to be read by machines is a legitimate position and plenty of publishers hold it deliberately.",
-      "If it is not intended, it is the most complete version of the problem: an assistant asked about your products gets nothing at all and answers from a marketplace listing, a review aggregator or a competitor instead.",
-      "Nothing about this appears in your analytics, because the request that failed was never a session and the visit that went elsewhere never happened.",
-    ],
-    effort:
-      "Whoever owns the CDN or WAF configuration. Minutes to see what the rule does, longer to decide what you want it to do.",
-  },
-
   js_shell: {
-    title: "The content is assembled by JavaScript",
-    summary:
-      "The page arrived, but the facts on it are built in the browser after load. A crawler that does not run scripts sees an empty frame.",
+    title: "The response contained very little text",
+    summary: "Compare the page source with what you see in the browser before asking for a change.",
     what: [
-      "The HTML came back successfully and contained almost no readable text: markup, script tags and a mount point, with the content fetched and rendered afterwards by the application.",
-      "A browser does the remaining work and a person sees a complete page. A crawler that does not execute JavaScript sees what the server actually sent, which is close to nothing.",
-      "This is the most common finding on modern commerce sites, and it is nearly always an accident of the framework rather than a decision anyone made.",
+      "The checker received a nonempty HTML response. It counted fewer than 500 characters of text before scripts ran and found no usable markup by its rules.",
+      "A short welcome page can fit that description. A shop can also send a small HTML shell and load the names and prices later. The character count alone cannot tell those cases apart.",
     ],
-    cost: [
-      "An assistant reading your product page finds no product. It will still answer the question it was asked, from whichever source it could read, which is usually a retailer carrying your item or a competitor carrying something close to it.",
-      "The cost scales with how much of your catalogue is affected, which for a client-rendered site is normally all of it at once.",
-      "It is also invisible in the usual places: nothing bounces, nothing times out, and no session is recorded, because the reader was never a session.",
+    impact: [
+      "A reader that skips scripts may miss details that appear later. Check whether a visitor needs those details on this particular page.",
+      "For example, if the source contains the shop name but the page is simply brief, adding filler would serve no purpose.",
     ],
-    effort:
-      "A frontend or platform engineer. Server-side rendering, static generation, or a prerender layer for crawlers all solve it. The test is one command: fetch your own page with curl and read what comes back.",
+    owner:
+      "Ask the web developer to compare the first response with the rendered page at the same address.",
   },
-
   no_structured_data: {
-    title: "The page has no structured data",
-    summary:
-      "The page reads fine as prose and carries nothing typed, so a machine has to infer what any of it means. Inference is where models invent things.",
+    title: "The markup didn’t pass this check",
+    summary: "See which fields the checker could use before adding a second copy of your data.",
     what: [
-      "The HTML came back, it contains real readable text, and it has no JSON-LD block and too few OpenGraph tags to work with.",
-      "Everything on the page is available to a model only as prose it has to interpret. Which number is the price, whether that price is current, which of the words is the brand and which is the model, are all guesses.",
-      "A guess that is right is indistinguishable from a guess that is wrong until someone acts on it.",
+      "The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. It can miss other formats.",
+      "A block can be present but invalid. Check for malformed JSON, duplicate keys or a missing type. Two copies of og:title count as one field. An empty og:description adds nothing.",
     ],
-    cost: [
-      "Your facts get restated approximately. Prices attach to the wrong variant, availability is asserted from a sentence that was true last quarter, and the brand name comes out as whatever appeared closest to the product name.",
-      "Where a competitor on the same query does publish typed data, theirs is the version that can be stated with confidence, so theirs is the version that gets stated.",
+    impact: [
+      "A page can still describe the shop clearly to a person. A machine looking for named fields may have to infer their meaning from the text.",
+      "A homepage that passes this check still needs a separate test for any specific product or offer.",
     ],
-    effort:
-      "One script tag in the head, and whoever owns the page template can add it. A schema.org Product block carrying name, brand, price, currency and availability is the single highest-value change on this list.",
+    owner:
+      "Ask the person who maintains the page template to inspect the initial HTML and correct one representative page first.",
   },
-
-  not_a_product: {
-    title: "The page is not a product page",
-    summary:
-      "The page was read successfully. Nothing on it identifies it as a product, because it probably is not one.",
+  blocked: {
+    title: "A restriction interrupted the read",
+    summary: "Use the time of the attempt to distinguish an access rule from a temporary limit.",
     what: [
-      "The read worked and the markup carried no indication that this page describes something purchasable.",
-      "For a homepage, a category listing, an article or an about page, that is correct and expected. The check requests one page, and on most sites that page is not a product page.",
-      "Where it is wrong is a genuine product page whose markup does not say so, which reads to a machine exactly like a page about nothing in particular.",
+      "A browser challenge can arrive with HTTP 200. The checker recognises some of these pages and stops before treating the challenge as site content.",
+      "For HTTP 401, 403 or 429, the weekly index looks for a second client to confirm the refusal. If it cannot, the finding is inconclusive. The free homepage check sees only one such response and leaves it inconclusive too.",
     ],
-    cost: [
-      "For a page that is not a product, none at all. This is a description rather than a fault.",
-      "For a product page that does not identify itself, the same cost as carrying no structured data: an assistant asked about that item does not find it here.",
+    impact: [
+      "The checker cannot judge what was behind the restriction. A different crawler might have different access.",
+      "Look for the requested path, LegibilityBot and the status in your server logs. A 429 can mean a temporary request limit. Wait before trying again.",
     ],
-    effort:
-      "Nothing, unless the page is meant to be a product. If it is, a schema.org Product block is what closes the gap.",
+    owner:
+      "The site owner decides who should have access. A hosting or security administrator can explain the rule that applied.",
   },
-
-  low_confidence: {
-    title: "The extraction did not clear the trust gate",
-    summary:
-      "Typed data was there and something was extracted, but not well enough to rely on, so nothing is returned rather than something uncertain.",
-    what: [
-      "The extraction produced a result whose calibrated confidence landed below 0.7, which is the gate at which a read is treated as trustworthy.",
-      "The usual causes are specific and fixable: a price with no currency attached, a product name that differs between the markup and the visible page, or several structured blocks on one page that disagree with each other.",
-      "Below the gate the answer is withheld rather than returned with a caveat. A number that is probably right is worse than no number, because it gets used.",
-    ],
-    cost: [
-      "You have done most of the work and are getting none of the benefit. The markup exists, and the disagreement inside it is enough to make the whole page unusable to anything that checks before it answers.",
-      "Anything that does not check before it answers will use it anyway, which is the worse outcome of the two.",
-    ],
-    effort:
-      "Whoever owns the product template. Usually a small correction rather than new work, because the markup is already there.",
-  },
-
-  timeout: {
-    title: "The page did not answer in time",
-    summary:
-      "Twelve seconds passed without a response. No verdict about the markup is possible, because no markup arrived.",
-    what: [
-      "The request was made and nothing came back within the budget. This is a statement about the response, not about the page.",
-      "It can be transient. It can also be what a plain server request from a datacenter address consistently gets, when a browser from a residential one does not.",
-      "Nothing is recorded about your structured data, because none of it was seen.",
-    ],
-    cost: [
-      "Directly, only that this read produced nothing. Worth repeating before drawing any conclusion from it.",
-      "Indirectly, it is worth knowing that most crawlers budget less time than twelve seconds. A page that takes that long here has already been abandoned by several of them.",
-    ],
-    effort:
-      "Whoever watches origin response times. Start by checking what the origin does for an uncached request with no browser headers.",
-  },
-
   robots_disallowed: {
-    title: "robots.txt asked us not to read the page",
-    summary:
-      "Your robots.txt disallows this crawler, so the page was never requested. That is recorded as a finding and never worked around.",
+    title: "The site asked LegibilityBot to stop",
+    summary: "Check whether the rule covers the path you intended to restrict.",
     what: [
-      "robots.txt is fetched before anything else. When it disallows the path, no request for the page is made at all.",
-      "Groups in robots.txt are not additive: the most specific matching group wins outright and the wildcard group is then ignored entirely. A rule written for one named crawler can silently stop applying to everything else, and the reverse.",
-      "A disallow is published as a data point. Routing around it would make every number this product publishes worthless.",
+      "LegibilityBot checks the rules before fetching the page. A redirect can lead to another site or path with its own rules. An earlier page may already have been requested when the crawler stops.",
+      "Check the rules for the destination. A matching group for LegibilityBot takes precedence over the wildcard group. If the policy cannot be verified, the homepage check is inconclusive.",
     ],
-    cost: [
-      "If the rule was meant, none. Asking not to be read is a legitimate choice and we record it as a choice rather than a failure.",
-      "If the rule was broader than intended, the cost is the same as a refusal: assistants answering questions about your products answer from somewhere else. A disallow aimed at one badly behaved scraper is often written in a way that covers every non-browser request, including the ones that would have cited you.",
+    impact: [
+      "The protected page stays unread. This tells you nothing about the page content or the rules another crawler follows.",
+      "The public index can show that a rule prevented a scheduled check. Running the free check does not add your site to that list.",
     ],
-    effort:
-      "Whoever owns robots.txt. Reading it carefully is most of the work, because the group precedence rule surprises people.",
+    owner:
+      "The person responsible for crawler policy can confirm whether the rule is intentional. Keep private paths protected.",
   },
-
-  error: {
-    title: "The result was inconclusive",
+  timeout: {
+    title: "The check ran out of time",
     summary:
-      "Something went wrong that we cannot attribute to your site. We would rather say we do not know than publish a finding we cannot stand behind.",
+      "Record the attempted address and time, then look for a matching request in your server logs.",
     what: [
-      "This covers the cases where the read failed for a reason that is not evidence about the page: an unexpected status, a connection that did not complete, or a refusal that one request path saw and a second did not.",
-      "That last case is the important one. During development a plain request received 403 from two well-known newspapers while a different client received 200 and 302 from the same machine seconds apart. The difference was the HTTP client, not the sites. Recording the first would have published a false accusation against both.",
-      "So when the evidence disagrees with itself, the verdict is this one rather than the more interesting one.",
+      "The homepage check allows 12 seconds for the fetch, including the policy check and permitted redirects. A response can start in time and still take too long to finish.",
+      "The scheduled index uses a separate 15-second fetch limit. A confirmation of an HTTP refusal can take additional time.",
     ],
-    cost: [
-      "None that can be established from this read. Anyone treating it as a problem with your site is reading more into it than it says.",
-      "Run it again. If it settles into a specific finding, that finding is the one to act on.",
+    impact: [
+      "One slow response leaves the result unknown. It cannot establish that the server is always slow or that other crawlers timed out.",
     ],
-    effort: "Nothing yet. The honest response to an inconclusive read is another read.",
+    owner:
+      "If a retry also times out, ask the hosting team to check the redirect chain, the policy request and the response time at the origin.",
+  },
+  error: {
+    title: "The check was inconclusive",
+    summary: "Wait for a complete read before changing the page.",
+    what: [
+      "The site might have returned an unexpected HTTP status, the policy check might have failed or the response might have exceeded a size or nesting limit.",
+      "A single 403 is an example. It cannot establish a general rule about who the site allows to read the page.",
+    ],
+    impact: [
+      "This result cannot establish whether a reader could find the facts you publish. A previous check still describes only its original observation.",
+    ],
+    owner:
+      "If the problem persists, give support the public address, UTC time and status. Leave out customer details, credentials and private links.",
+  },
+  not_a_product: {
+    title: "The lookup couldn’t identify an item",
+    summary:
+      "Start with a link to one specific product and keep the selected option in the address.",
+    what: [
+      "A shop homepage or a category page can describe a business or a range of products without offering one item. The homepage check can find valid markup there.",
+      "A product lookup can return product: null for several reasons. That response alone cannot establish that the page lacks a product. An access or verification error needs separate investigation.",
+    ],
+    impact: [
+      "Without an identified item, an agent cannot safely attach this page’s price or availability to the requested product. An individual null result uses no trusted read.",
+    ],
+    owner:
+      "A developer can retry with a known GTIN barcode, keeping leading zeroes. Check the variant and pack size against the seller’s listing.",
+  },
+  low_confidence: {
+    title: "How to assess a weak match",
+    summary: "Inspect the candidate and its source before deciding whether to use any field.",
+    what: [
+      "Product lookups use 0.7 as the default return threshold. A developer can set min_confidence between 0 and 1. Lowering it may return a weaker candidate. The threshold for a trusted read stays at 0.7.",
+      "The homepage check measures markup. It cannot score how well a particular kettle, colour or capacity matches a request.",
+    ],
+    impact: [
+      "A score below 0.7 uses no individual trusted read. Even a high score can accompany a wrong variant, a missing currency or an expired price. Check when the source was observed and compare each critical field with the current offer.",
+    ],
+    owner:
+      "Ask the integration team to try the exact product URL or barcode. If the answer is still uncertain, leave the field unknown and request human review.",
   },
 };
 
-/** Ordered for the hub page: the findings that cost something, before the ones that do not. */
-export const REASON_PAGE_ORDER: FailureReason[] = [
-  "js_shell",
-  "no_structured_data",
-  "blocked",
-  "low_confidence",
-  "robots_disallowed",
-  "not_a_product",
-  "timeout",
-  "error",
-];
+const homepage = {
+  title: "Homepage checks",
+  topics: HOMEPAGE_REASONS,
+  label: "Check a homepage",
+  href: "/#check",
+  detail: "Enter a public domain to check the initial HTML. You don’t need an account.",
+} as const;
 
-// The order must be a permutation of the closed set, not a second hand-maintained list that
-// drifts from it. Checked at module load, so a reason added to FAILURE_REASONS without being
-// placed here fails immediately rather than quietly vanishing from the hub page.
-if (REASON_PAGE_ORDER.length !== FAILURE_REASONS.length) {
-  throw new Error("REASON_PAGE_ORDER must list every FailureReason exactly once.");
+const product = {
+  title: "Product lookups",
+  topics: PRODUCT_TOPICS,
+  label: "See how to check one product",
+  href: "/docs/api/read-product",
+  detail: "Review a sample request and response. Running a product lookup requires API access.",
+} as const;
+
+export const REASON_GROUPS = [homepage, product] as const;
+export const REASON_PAGE_ORDER: FailureReason[] = REASON_GROUPS.flatMap<FailureReason>(
+  (group) => group.topics,
+);
+
+export function nextCheck(reason: FailureReason) {
+  return PRODUCT_TOPICS.some((topic) => topic === reason) ? product : homepage;
 }
 
-/** The section headings a reason page renders, held once for the page and its Markdown copy. */
 export const REASON_SECTIONS = {
-  what: "What is actually happening",
-  cost: "What it costs",
-  fix: "The fix",
-  who: "Who does it.",
+  what: "What the reader saw",
+  impact: "What it means",
+  fix: "What to do next",
 };
 
-/* ------------------------------------------------------------------ markdown copies */
-
-/**
- * The Markdown copy of each reason page, served at /why/<reason>.md, and of the hub, at
- * /why.md. Built from the same strings the pages render, in the order they render them, and
- * checked against the rendered pages by src/lib/markdown-mirror.test.tsx.
- */
 export const WHY_MIRROR_PATH = "/why.md";
-
 export const reasonUrl = (reason: FailureReason) => `${APP_ORIGIN}/why/${reason}`;
 export const reasonMirrorUrl = (reason: FailureReason) => `${reasonUrl(reason)}.md`;
 
+export function guideListing(reason: FailureReason): string {
+  const page = REASON_PAGES[reason];
+  return `- [${page.title}](${reasonUrl(reason)}): ${page.summary} Markdown: ${reasonMirrorUrl(reason)}`;
+}
+
 export function reasonMarkdown(reason: FailureReason): string {
   const page = REASON_PAGES[reason];
-  return [
-    `# ${page.title}`,
-    "",
-    page.summary,
-    "",
-    REASON_COPY[reason],
-    "",
-    `## ${REASON_SECTIONS.what}`,
-    "",
-    page.what.join("\n\n"),
-    "",
-    `## ${REASON_SECTIONS.cost}`,
-    "",
-    page.cost.join("\n\n"),
-    "",
-    `## ${REASON_SECTIONS.fix}`,
-    "",
-    REASON_FIX[reason],
-    "",
-    `${REASON_SECTIONS.who} ${page.effort}`,
-    "",
-  ].join("\n");
+  const next = nextCheck(reason);
+  return (
+    [
+      `# ${page.title}`,
+      page.summary,
+      REASON_COPY[reason],
+      `## ${REASON_SECTIONS.what}`,
+      ...page.what,
+      `## ${REASON_SECTIONS.impact}`,
+      ...page.impact,
+      `## ${REASON_SECTIONS.fix}`,
+      REASON_FIX[reason],
+      page.owner,
+      next.detail,
+      `[${next.label}](${APP_ORIGIN}${next.href})`,
+    ].join("\n\n") + "\n"
+  );
 }
 
 export function whyIndexMarkdown(): string {
-  const out = [`# ${WHY_HUB.heading}`, "", WHY_HUB.intro, "", WHY_HUB.closedSet];
-  for (const r of REASON_PAGE_ORDER) {
-    out.push("", `## [${REASON_PAGES[r].title}](${reasonMirrorUrl(r)})`, "", REASON_COPY[r]);
+  const out = [`# ${WHY_HUB.heading}`, WHY_HUB.intro, WHY_HUB.scope];
+  for (const group of REASON_GROUPS) {
+    out.push(`## ${group.title}`);
+    for (const reason of group.topics)
+      out.push(
+        `### [${REASON_PAGES[reason].title}](${reasonMirrorUrl(reason)})`,
+        REASON_COPY[reason],
+      );
+    out.push(group.detail, `[${group.label}](${APP_ORIGIN}${group.href})`);
   }
-  out.push("", WHY_HUB.outro, "");
-  return out.join("\n");
+  return out.join("\n\n") + "\n";
 }

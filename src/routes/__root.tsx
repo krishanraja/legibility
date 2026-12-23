@@ -1,8 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
-  createRootRouteWithContext,
+  createRootRoute,
   useRouter,
   useRouterState,
   HeadContent,
@@ -14,15 +13,19 @@ import { APP_ORIGIN, MCP_URL, API_BASE } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
 
 import appCss from "../styles.css?url";
+import serif from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
+import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { reportError } from "../lib/error-reporting";
-import { GA_INLINE, GA_SCRIPT_SRC } from "@/lib/google-tag";
+import { startMeasurement } from "@/lib/measurement";
 import { recordLanding } from "@/lib/attribution-client";
 import { AuthProvider } from "@/lib/auth";
-import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main
+      id="main-content"
+      className="flex min-h-screen items-center justify-center bg-background px-4"
+    >
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -38,19 +41,21 @@ function NotFoundComponent() {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
   const router = useRouter();
   useEffect(() => {
     reportError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main
+      id="main-content"
+      className="flex min-h-screen items-center justify-center bg-background px-4"
+    >
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           This page didn't load
@@ -76,11 +81,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -172,7 +177,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
               "@id": "https://legibility.io/#rest-api",
               name: "Legibility REST API",
               description:
-                "POST /api/v1/<tool> for read_product, resolve_product, compare_products and brief_product. Typed product objects with calibrated confidence, a price band and the cost of the call. Authenticated with an lgk_ API key as a Bearer token.",
+                "POST /api/v1/<tool> for read_product, resolve_product, compare_products and brief_product. Product reads include confidence scores, observation time and estimated processing cost. Price and stock can be unknown or out of date. Authenticated with an lgk_ API key as a Bearer token.",
               url: API_BASE,
               documentation: "https://legibility.io/docs",
               termsOfService: "https://legibility.io/terms",
@@ -192,12 +197,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ],
         }),
       },
-      {
-        // PostHog product analytics. Shared project; the product super-property
-        // separates ventures. Publishable client key (safe in page markup).
-        children:
-          "(function(){var s=document.createElement('script');s.async=true;s.src='https://us-assets.i.posthog.com/static/array.js';s.onload=function(){window.posthog.init('phc_uNKPzXzC9QCgkZo2VcTmpwVTNuKtZpghXdeuA5ciBBaz',{api_host:'https://us.i.posthog.com',person_profiles:'identified_only',capture_pageview:true,capture_pageleave:true});window.posthog.register({product:'legibility'});};document.head.appendChild(s);})();",
-      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -210,12 +209,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/site.webmanifest" },
       // Machine-readable summaries for answer engines and agents.
       { rel: "alternate", type: "text/plain", title: "llms.txt", href: "/llms.txt" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
-      },
+      { rel: "preload", href: serif, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: inter, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   shellComponent: RootShell,
@@ -246,14 +241,6 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        {/* Google tag (gtag.js). Google's instructions put it first in <head>, but React 19
-            hoists title, meta, link and async scripts ahead of any other head child during
-            SSR. So the async loader lands right after charset, viewport and the stylesheets,
-            and the inline config lands after the rest of the metadata, still ahead of the
-            JSON-LD and PostHog scripts. Rendering it here, before HeadContent, is as early as
-            React allows; head().scripts would put the config after the JSON-LD. */}
-        <script async src={GA_SCRIPT_SRC} />
-        <script dangerouslySetInnerHTML={{ __html: GA_INLINE }} />
         <HeadContent />
         <link rel="canonical" href={canonical} />
       </head>
@@ -273,16 +260,15 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
   // A2: keep the touch a page load carries (utm tags or an MCP directory), once per load.
-  useEffect(() => recordLanding(), []);
+  useEffect(() => {
+    recordLanding();
+    startMeasurement();
+  }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Outlet />
-        <Toaster richColors position="top-right" />
-      </AuthProvider>
-    </QueryClientProvider>
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
   );
 }

@@ -18,14 +18,19 @@ export const BOT_VERSION = "0.1";
 export const BOT_INFO_URL = `${APP_ORIGIN}/about/bot`;
 export const BOT_UA = `${BOT_TOKEN}/${BOT_VERSION} (+${BOT_INFO_URL})`;
 
-// Demo input used in every copy-pasteable sample. A real GTIN that returns a real
-// trusted object today (Barilla Spaghetti N.5 via the barcode path, confidence 0.745).
+// A check-digit-valid example. Coverage and prices depend on the providers at read time.
 export const DEMO_GTIN = "8076800195057";
+export const DEMO_NAME = "Rook enamel kettle";
+export const SHELL_KEY = "${LEGIBILITY_API_KEY:?Set LEGIBILITY_API_KEY first}";
 
-// The curl shown on the dashboard and in quickstart docs. Must succeed verbatim
-// (with a real key substituted). Never point samples at a domain that does not resolve.
-export const demoCurl = (keyPlaceholder = "lgk_your_key") =>
-  `curl -X POST ${API_BASE}/read_product \\
+// Closed examples only. Never interpolate arbitrary user input or credentials into a shell command.
+export const demoCurl = (
+  keyPlaceholder = SHELL_KEY,
+  tool: "read_product" | "resolve_product" = "read_product",
+) => {
+  const body = tool === "read_product" ? { gtin: DEMO_GTIN } : { name: DEMO_NAME };
+  return `curl -X POST ${API_BASE}/${tool} \\
   -H "authorization: Bearer ${keyPlaceholder}" \\
   -H "content-type: application/json" \\
-  -d '{"gtin":"${DEMO_GTIN}"}'`;
+  -d '${JSON.stringify(body)}'`;
+};

@@ -38,7 +38,7 @@ export function markdownMirror(pathname: string): Mirror | null {
   }
   const answer = pathname.match(/^\/answers\/([a-z0-9-]+)\.md$/);
   if (answer) {
-    const a = ANSWERS_BY_SLUG[answer[1]];
+    const a = ANSWERS_BY_SLUG.get(answer[1]);
     if (!a) return null;
     return {
       markdown: answerMarkdown(a.title, ANSWER_SOURCES[a.slug]),

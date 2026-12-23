@@ -298,3 +298,34 @@ describe("growthEventParams", () => {
     });
   });
 });
+
+describe("sensitive attribution", () => {
+  it.each([
+    "192.0.2.12",
+    "2001:db8::1",
+    "2001:db8:0:0:0:0:0:4",
+    "LGK_" + "a".repeat(32),
+    "sk_live_" + "a".repeat(20),
+    "https://private.example/path",
+    "buyer@example.test",
+  ])("drops the entire field across cookies, clients and events (%#)", (raw) => {
+    const invitation = "legibility:" + raw;
+    expect(invitationId(invitation)).toBeNull();
+    expect(utmValue(raw)).toBeNull();
+    expect(firstProductToken(raw)).toBeNull();
+    expect(mcpClientName(raw)).toBeNull();
+    expect(growthEventParams(invitation, "utm:" + raw.toLowerCase())).toEqual({
+      channel: "direct",
+    });
+    const candidate = landingTouch({
+      referrer: null,
+      search: "?utm_content=" + encodeURIComponent(invitation),
+      now: NOW,
+    });
+    expect(candidate).toBeNull();
+    const forged = encodeURIComponent(
+      JSON.stringify(touch({ invitation_id: invitation, utm_source: raw })),
+    );
+    expect(touchFromCookie(TOUCH_COOKIE + "=" + forged, NOW)).toBeNull();
+  });
+});

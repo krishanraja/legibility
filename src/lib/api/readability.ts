@@ -1,3 +1,6 @@
+import { withIssue } from "./markup-evidence";
+import { initialMarkup } from "./initial-markup";
+
 /**
  * The readability verdict: can a machine read this page, and if not, why not.
  *
@@ -11,79 +14,63 @@
  * judgement is what gets tested.
  */
 
-/**
- * The closed set, defined once as an ordered list.
- *
- * The union type is derived from this array rather than declared beside it, so a reason
- * cannot exist in one and be missing from the other. REASON_COPY is keyed by the derived
- * union, which makes a missing gloss a type error rather than an undefined at runtime.
- * Anything that renders the whole taxonomy (the bot page, the per-reason pages) iterates
- * this list, so a new reason appears everywhere or fails the build.
- */
-export const FAILURE_REASONS = [
-  "blocked",
+// Only these findings can come from the homepage checker or weekly index.
+// Product guidance has two more topics. Keep both URLs and older database
+// vocabulary, without treating them as possible homepage observations.
+export const HOMEPAGE_REASONS = [
   "js_shell",
   "no_structured_data",
-  "not_a_product",
-  "low_confidence",
-  "timeout",
+  "blocked",
   "robots_disallowed",
+  "timeout",
   "error",
 ] as const;
-
+export const PRODUCT_TOPICS = ["not_a_product", "low_confidence"] as const;
+export const FAILURE_REASONS = [...HOMEPAGE_REASONS, ...PRODUCT_TOPICS] as const;
+export type HomepageReason = (typeof HOMEPAGE_REASONS)[number];
 export type FailureReason = (typeof FAILURE_REASONS)[number];
+
+export const CHECK_DEPTH_LIMIT = "The page was too deeply nested to check in full.";
 
 export type Verdict = {
   readable: boolean;
-  reason: FailureReason | null;
+  reason: HomepageReason | null;
   method: string;
   detail: string;
 };
 
 /** Plain-English gloss for each reason, shown to a human looking at their own domain. */
 export const REASON_COPY: Record<FailureReason, string> = {
-  blocked: "The site refused the request. This is a choice the site made.",
+  blocked:
+    "The request met an access restriction or a browser challenge. We could not inspect the page.",
   js_shell:
-    "The page arrived, but its content is assembled by JavaScript. A crawler that does not run scripts sees an empty frame.",
+    "The initial HTML contained very little text. JavaScript may add content later, or the page may simply be short.",
   no_structured_data:
-    "The page is readable as text but carries no structured data, so a machine has to guess what any of it means.",
-  not_a_product: "The page was read successfully, but it is not a product page.",
-  low_confidence:
-    "The page was read, but the extraction did not clear the 0.7 trust gate, so it is not safe to rely on.",
+    "We could not find a typed JSON-LD block or two distinct Open Graph fields with values.",
+  not_a_product: "We could not identify a product on this page.",
+  low_confidence: "The result fell below the 0.7 threshold for a trusted product read.",
   timeout: "The page did not answer in time.",
   robots_disallowed:
-    "robots.txt asks machines not to read this path. Recorded as a data point, never circumvented.",
-  error: "The result was inconclusive. We do not know, and we would rather say so.",
+    "The site’s robots.txt rules asked LegibilityBot to skip this page. We stopped there.",
+  error: "We could not complete the check. This result says nothing about the page’s markup.",
 };
 
-/**
- * What to do about each reason, for the person who owns the site.
- *
- * Separate from REASON_COPY because they answer different questions: that one says what was
- * found, this one says what it would take to change it. Keyed by the same union, so adding a
- * reason without an answer is a type error rather than a blank space on a page.
- *
- * Written to be useful to someone who will forward it to a developer, which means naming the
- * actual mechanism rather than describing the benefit of fixing it. Where the honest answer
- * is "nothing, and that is fine", it says that instead of inventing a task.
- */
 export const REASON_FIX: Record<FailureReason, string> = {
   blocked:
-    "If the refusal was intended, nothing needs fixing. If it was not, it usually comes from a bot rule or a firewall setting applied to all non-browser traffic rather than a decision about this crawler. Check what your CDN or WAF does with a plain server request that carries no browser fingerprint.",
+    "If access is restricted on purpose, leave it as it is. Otherwise, check your firewall logs for LegibilityBot at the time shown.",
   js_shell:
-    "Serve the facts in the initial HTML response rather than assembling them after load. Server-side rendering, static generation, or a prerender layer for crawlers all achieve it. The test is simple: fetch your own page with curl and read what comes back.",
+    "View the page source with scripts off. If the facts are missing, ask your developer to include them in the first HTML response. Then check again.",
   no_structured_data:
-    "Add JSON-LD to the page. For a product that means a schema.org Product block carrying name, brand, price, currency and availability. It is one script tag in the head and it is the single highest-value change on this list.",
+    "Check the page source. Add or repair the JSON-LD for the organisation or page it describes. Include the name and URL, then check again. Product details belong on each product page.",
   not_a_product:
-    "Nothing, if the page is not meant to be one. If it is a product page, the markup on it does not identify it as such, and adding a schema.org Product block is what closes that gap.",
+    "If this is a product page, give the item a name and a Product type in the page’s JSON-LD. Otherwise, leave the page as it is.",
   low_confidence:
-    "Structured data was present but incomplete or inconsistent enough that the extraction could not be relied on. The usual causes are a price without a currency, a name that differs between the markup and the visible page, or several conflicting blocks on one page.",
+    "Check the item name, currency and price against the visible offer. Make sure all three refer to the same variant.",
   timeout:
-    "The page did not answer within 12 seconds from a plain server request. Worth checking what your origin does under that condition, because a crawler with a shorter budget than ours would have given up sooner.",
+    "Try again in a few minutes. If it happens again, check how long the server takes to send the page.",
   robots_disallowed:
-    "Nothing, unless the rule was broader than you meant. A disallow aimed at one badly behaved crawler is often written in a way that covers every non-browser request, including the ones answering questions about your products.",
-  error:
-    "Nothing yet. The result was inconclusive rather than bad, and the honest response to that is to read the page again rather than to report a finding we cannot stand behind.",
+    "Keep the rule if it was intentional. Otherwise, review the rules for LegibilityBot and the requested path with your site owner.",
+  error: "Try the check again before changing your site.",
 };
 
 /**
@@ -98,14 +85,14 @@ export const REASON_FIX: Record<FailureReason, string> = {
  * RFC 9309. Only a User-agent line after a rule starts a new one. Reading it the other way
  * would silently drop every rule after a Sitemap line, which fails open.
  *
- * An unreachable or empty robots.txt means permitted, which is what the standard says.
+ * Callers must handle transport failures before parsing a policy. An empty file has no restrictions.
  */
 export function isAllowedByRobots(robotsTxt: string, path: string, ua: string): boolean {
   const groups: { agents: string[]; rules: [string, string][] }[] = [];
   let current: { agents: string[]; rules: [string, string][] } | null = null;
   let lastWasAgent = false;
 
-  for (const raw of robotsTxt.split("\n")) {
+  for (const raw of robotsTxt.split(/\r\n?|\n/)) {
     const line = raw.replace(/#.*$/, "").trim();
     if (!line) continue;
     const i = line.indexOf(":");
@@ -123,27 +110,54 @@ export function isAllowedByRobots(robotsTxt: string, path: string, ua: string): 
     } else if (field === "allow" || field === "disallow") {
       if (current) current.rules.push([field, value]);
       lastWasAgent = false;
-    } else {
-      lastWasAgent = false;
     }
   }
 
   const token = ua.split("/")[0].toLowerCase();
-  const specific = groups.find((g) => g.agents.some((a) => a !== "*" && token.includes(a)));
-  const wildcard = groups.find((g) => g.agents.includes("*"));
-  const group = specific ?? wildcard;
-  if (!group) return true;
-
-  // Longest matching rule wins; Allow beats Disallow at equal length.
+  const named = groups.filter((g) => g.agents.includes(token));
+  const applicable = named.length ? named : groups.filter((g) => g.agents.includes("*"));
+  const candidate = robotsPath(path);
   let best: { allow: boolean; len: number } | null = null;
-  for (const [field, value] of group.rules) {
-    if (value === "") continue; // "Disallow:" with no value permits everything
-    if (!path.startsWith(value)) continue;
-    if (!best || value.length > best.len || (value.length === best.len && field === "allow")) {
-      best = { allow: field === "allow", len: value.length };
+  for (const group of applicable) {
+    for (const [field, raw] of group.rules) {
+      if (!raw) continue;
+      const pattern = robotsPath(raw);
+      if (!matchesPath(candidate, pattern)) continue;
+      const specificity = pattern.replace(/[*$]/g, "").length;
+      if (!best || specificity > best.len || (specificity === best.len && field === "allow")) {
+        best = { allow: field === "allow", len: specificity };
+      }
     }
   }
   return best ? best.allow : true;
+}
+
+// RFC 9309: compare escaped non-ASCII bytes and decode only unreserved
+// octets. A literal %2F in a path is distinct from a path separator.
+function robotsPath(path: string) {
+  return path.replace(/%[a-f0-9]{2}|[^\x21-\x7e]/giu, (part) => {
+    if (part[0] !== "%") return encodeURIComponent(part);
+    const ch = String.fromCharCode(parseInt(part.slice(1), 16));
+    return /^[a-z0-9._~-]$/i.test(ch) ? ch : part.toUpperCase();
+  });
+}
+
+// Match literal segments in order. Treating untrusted * patterns as a
+// regular expression could make checking a policy unbounded.
+function matchesPath(path: string, pattern: string) {
+  const anchored = pattern.endsWith("$");
+  const pieces = (anchored ? pattern.slice(0, -1) : pattern).split("*");
+  const first = pieces.shift()!;
+  if (!path.startsWith(first)) return false;
+  if (!pieces.length) return !anchored || first === path;
+  const last = anchored ? pieces.pop()! : "";
+  let offset = first.length;
+  for (const piece of pieces) {
+    const found = path.indexOf(piece, offset);
+    if (found < 0) return false;
+    offset = found + piece.length;
+  }
+  return path.length >= offset + last.length && path.endsWith(last);
 }
 
 /**
@@ -168,17 +182,21 @@ export function classify(status: number, html: string, refusalConfirmed = true):
         readable: false,
         reason: "error",
         method: "none",
-        detail: `HTTP ${status} from one client only, not reproduced by the second. Inconclusive, not recorded as a block.`,
+        detail: `HTTP ${status} on one request. Inconclusive. We could not confirm a block.`,
       };
     }
     return { readable: false, reason: "blocked", method: "none", detail: `HTTP ${status}` };
   }
-  if (status >= 400) {
+  if (status !== 200) {
     return { readable: false, reason: "error", method: "none", detail: `HTTP ${status}` };
   }
 
   // Challenge interstitials return 200 with a body that is not the site.
-  if (/just a moment|checking your browser|cf-browser-verification|px-captcha/i.test(html)) {
+  const markup = initialMarkup(html);
+  if (!markup)
+    return { readable: false, reason: "error", method: "none", detail: CHECK_DEPTH_LIMIT };
+  const { jsonLd, blocks, issue, ogTags, challenge, textLength } = markup;
+  if (challenge) {
     return {
       readable: false,
       reason: "blocked",
@@ -187,44 +205,46 @@ export function classify(status: number, html: string, refusalConfirmed = true):
     };
   }
 
-  const jsonLd = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>/gi)].length;
-  const ogTags = [...html.matchAll(/<meta[^>]+property=["']og:/gi)].length;
-
   if (jsonLd > 0) {
     return {
       readable: true,
       reason: null,
       method: "jsonld",
-      detail: `${jsonLd} JSON-LD block${jsonLd === 1 ? "" : "s"}`,
+      detail: withIssue(`${jsonLd} JSON-LD block${jsonLd === 1 ? "" : "s"}`, issue),
     };
   }
   if (ogTags >= 2) {
-    return { readable: true, reason: null, method: "opengraph", detail: `${ogTags} og: tags` };
+    return {
+      readable: true,
+      reason: null,
+      method: "opengraph",
+      detail: withIssue(`${ogTags} og: tags`, issue),
+    };
   }
 
-  // No typed data. Separate "the HTML is a shell" from "the HTML is prose with no markup",
-  // because those are different findings with different fixes. Text ratio is a blunt
-  // instrument, so the threshold is stated in the detail string rather than hidden.
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  if (issue) {
+    return {
+      readable: false,
+      reason: "no_structured_data",
+      method: "none",
+      detail: blocks > 1 ? `None of the ${blocks} JSON-LD blocks passed. ${issue}` : issue,
+    };
+  }
 
-  if (html.length > 0 && text.length < 500) {
+  // This cut-off is a visible heuristic. A short page can be intentionally sparse.
+  if (html.length > 0 && textLength < 500) {
     return {
       readable: false,
       reason: "js_shell",
       method: "none",
-      detail: `${html.length}B of HTML, only ${text.length}B of readable text`,
+      detail: `${textLength} characters of text before scripts run (fewer than 500)`,
     };
   }
   return {
     readable: false,
     reason: "no_structured_data",
     method: "none",
-    detail: `${Math.round(html.length / 1024)}KB of HTML, no JSON-LD, ${ogTags} og: tag${ogTags === 1 ? "" : "s"}`,
+    detail: `No JSON-LD, ${ogTags} og: tag${ogTags === 1 ? "" : "s"}`,
   };
 }
 
@@ -242,14 +262,15 @@ export function classify(status: number, html: string, refusalConfirmed = true):
 export function normaliseDomainInput(
   raw: string,
 ): { url: string; host: string } | { error: string } {
+  const example = "Enter a public domain, such as yourbrand.com.";
   const trimmed = raw.trim().toLowerCase();
   if (!trimmed) return { error: "Enter a domain." };
-  if (trimmed.length > 253) return { error: "That is not a domain." };
+  if (trimmed.length > 253) return { error: example };
 
   // Any explicit scheme is parsed and judged as written. Only a bare host gets https://
   // prepended. Doing it the other way round (prepend unless it starts with http) meant
   // "file:///etc/passwd" became "https://file:///etc/passwd", which throws and was reported
-  // as "that is not a domain" while the scheme check below sat permanently unreachable. The
+  // as a generic domain error while the scheme check below sat permanently unreachable. The
   // coverage ratchet flagged the dead branch, and the dead branch was the symptom.
   // The negative lookahead separates a scheme from a port. Without it "example.com:8080"
   // reads as the scheme "example.com:" and is refused for the wrong reason, hiding the
@@ -260,7 +281,7 @@ export function normaliseDomainInput(
   try {
     parsed = new URL(hasScheme ? trimmed : `https://${trimmed}`);
   } catch {
-    return { error: "That is not a domain." };
+    return { error: example };
   }
 
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
@@ -268,7 +289,7 @@ export function normaliseDomainInput(
   }
   // Credentials in the URL would let a caller aim us at an internal host that only
   // authenticates by userinfo.
-  if (parsed.username || parsed.password) return { error: "That is not a domain." };
+  if (parsed.username || parsed.password) return { error: example };
 
   // Default ports only. An arbitrary port turns this into a port scanner.
   if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
@@ -278,8 +299,9 @@ export function normaliseDomainInput(
   const host = parsed.hostname;
 
   // Must look like a real public name.
-  if (!host.includes(".") || host.endsWith(".")) return { error: "That is not a domain." };
-  if (!/^[a-z0-9.-]+$/.test(host)) return { error: "That is not a domain." };
+  if (!host.includes(".") || host.endsWith(".")) return { error: example };
+  if (host.split(".").some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))
+    return { error: example };
 
   // Private and special-use space, denied explicitly. An IP literal is never a customer's
   // marketing site, so all of them are refused rather than only the private ranges.

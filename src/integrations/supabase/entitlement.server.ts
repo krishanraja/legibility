@@ -2,39 +2,48 @@
 // account cannot run unbounded real-cost extractions (closes audit P1-1). Fails SAFE: on an
 // RPC error nobody is let through unmetered, and nobody is told their quota is used up. The
 // route answers 503 with retry-after (src/lib/api/unavailable.ts).
+import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TRIAL_USED_UP_MESSAGE } from "@/lib/api/trial";
-import { LookupUnavailable } from "@/lib/api/unavailable";
+import { confirmedLookup } from "@/lib/api/unavailable";
 
-export type Entitlement = {
-  allowed: boolean;
-  reason: "ok" | "quota_exceeded" | "cost_fuse" | "trial_used_up";
+// Match entitlement_check and reserve_product_read. The Free plan has a
+// fixed fuse. Trial grants have their own positive fuse, which this reply
+// does not include. The database rechecks it when reserving the read.
+const FREE_COST_FUSE_CENTS = 3000;
+const entitlement = z
+  .object({
+    allowed: z.boolean(),
+    reason: z.enum(["ok", "quota_exceeded", "cost_fuse", "trial_used_up"]),
+    plan_id: z.enum(["free", "trial", "starter", "growth"]),
+    included_calls: z.int().positive(),
+    used_billable: z.int().nonnegative(),
+    cost_spent_cents: z.number().nonnegative(),
+  })
+  .refine((e) => {
+    if (e.allowed !== (e.reason === "ok")) return false;
+    if (e.plan_id === "starter" || e.plan_id === "growth") return e.allowed;
+    const full = e.used_billable >= e.included_calls;
+    if (e.plan_id === "trial") {
+      if (e.allowed) return !full;
+      return e.reason === "trial_used_up" && (full || e.cost_spent_cents > 0);
+    }
+    if (full) return e.reason === "quota_exceeded";
+    if (e.cost_spent_cents >= FREE_COST_FUSE_CENTS) return e.reason === "cost_fuse";
+    return e.allowed;
+  });
+
+export type Entitlement = Omit<z.infer<typeof entitlement>, "cost_spent_cents" | "plan_id"> & {
   plan_id: string;
-  included_calls: number;
-  used_billable: number;
 };
 
 export async function entitlementCheck(userId: string): Promise<Entitlement> {
-  const { data, error } = await supabaseAdmin.rpc("entitlement_check", { _user_id: userId });
-  const row = Array.isArray(data)
-    ? (data[0] as
-        | {
-            allowed: boolean;
-            reason: string;
-            plan_id: string;
-            included_calls: number;
-            used_billable: number;
-          }
-        | undefined)
-    : undefined;
-  if (error || !row) throw new LookupUnavailable("entitlement", error?.code);
-  return {
-    allowed: row.allowed,
-    reason: (row.reason as Entitlement["reason"]) ?? "ok",
-    plan_id: row.plan_id,
-    included_calls: row.included_calls,
-    used_billable: Number(row.used_billable),
-  };
+  const [{ allowed, reason, plan_id, included_calls, used_billable }] = await confirmedLookup(
+    "entitlement",
+    () => supabaseAdmin.rpc("entitlement_check", { _user_id: userId }),
+    z.tuple([entitlement]),
+  );
+  return { allowed, reason, plan_id, included_calls, used_billable };
 }
 
 // The 402 body a route returns when quota or the cost fuse blocks a call.

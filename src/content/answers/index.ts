@@ -23,6 +23,8 @@ export const ANSWERS: Answer[] = sortAnswers(
   Object.entries(files).map(([file, raw]) => parseAnswer(file, raw)),
 );
 
-export const ANSWERS_BY_SLUG: Record<string, Answer> = Object.fromEntries(
+// Only filenames are article keys, including when a path matches a
+// built-in object property. HTML and Markdown use this same lookup.
+export const ANSWERS_BY_SLUG: ReadonlyMap<string, Answer> = new Map(
   ANSWERS.map((a) => [a.slug, a]),
 );

@@ -1,4 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { MAX_SWEEP_AGE, sweepState, type SweepState } from "./index-freshness";
+import { measuredRows } from "./internal-accounts";
 import { aggregate, type CohortSummary } from "@/lib/api/cohort";
 
 /**
@@ -35,43 +38,100 @@ export type DomainRow = {
 };
 
 export type IndexPayload = {
+  state: SweepState;
+  /** Remaining lifetime at verification, independent of the visitor's clock. */
+  remainingMs: number;
   cohorts: CohortRow[];
   domains: DomainRow[];
   /** Null when no sweep has ever completed, which the page must say rather than imply zero. */
   lastRun: { finished_at: string | null; attempted: number; status: string } | null;
 };
 
-const EMPTY: IndexPayload = { cohorts: [], domains: [], lastRun: null };
+export const EMPTY: IndexPayload = {
+  state: "unavailable",
+  remainingMs: 0,
+  cohorts: [],
+  domains: [],
+  lastRun: null,
+};
 
 export const getIndex = createServerFn({ method: "GET" }).handler(
   async (): Promise<IndexPayload> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    setResponseHeader("Cache-Control", "no-store");
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // The most recent completed run, so the page can date its own figures. A run still in
-    // flight is excluded: publishing a half-written sweep as though it were finished is the
-    // same class of error as publishing one that never ran.
-    const [{ data: runs }, { data: domains }] = await Promise.all([
-      supabaseAdmin
-        .from("sweep_runs")
-        .select("finished_at, attempted, status")
-        .not("finished_at", "is", null)
-        .order("finished_at", { ascending: false })
-        .limit(1),
-      supabaseAdmin
-        .from("domain_latest")
-        .select("domain, cohort, method, readable, failure_reason, observed_at"),
-    ]);
+      const deadline = AbortSignal.timeout(6_000);
+      // Reading the old completed run while an unfinished run is changing
+      // domain_latest would splice together two different snapshots. Check the
+      // newest start on both sides of the view read, including unfinished runs.
+      const latest = async () => {
+        const data = measuredRows(
+          await supabaseAdmin
+            .from("sweep_runs")
+            .select(
+              "id, started_at, finished_at, status, cohorts, attempted, succeeded, failed, blocked, inserted",
+              { count: "exact" },
+            )
+            .order("started_at", { ascending: false })
+            .limit(2)
+            .retry(false)
+            .abortSignal(deadline),
+          2,
+        );
+        if (!data) throw new Error("Could not verify sweep history.");
+        const [current, previous] = data;
+        if (previous) {
+          const start = Date.parse(current.started_at);
+          if (
+            Date.parse(previous.started_at) >= start ||
+            (previous.finished_at && Date.parse(previous.finished_at) > start)
+          )
+            throw new Error("Overlapping sweeps.");
+        }
+        return { current, previous };
+      };
 
-    if (!runs?.length || !domains?.length) return EMPTY;
+      const { current: before } = await latest();
+      if (before && before.status !== "ok") return EMPTY;
+      const domains = measuredRows(
+        await supabaseAdmin
+          .from("domain_latest")
+          .select(
+            "domain, target, cohort, method, readable, failure_reason, observed_at, robots_allowed",
+            { count: "exact" },
+          )
+          .retry(false)
+          .abortSignal(deadline),
+      );
+      if (!domains) return EMPTY;
+      const { current: run, previous } = await latest();
+      if (before?.id !== run?.id || before?.finished_at !== run?.finished_at) return EMPTY;
 
-    const rows = (domains as unknown as DomainRow[]).sort(
-      (a, b) => a.cohort.localeCompare(b.cohort) || a.domain.localeCompare(b.domain),
-    );
+      const checkedAt = Date.now();
+      const state = sweepState(run, domains, checkedAt, previous);
+      if (state !== "current" || !run.finished_at) return { ...EMPTY, state };
 
-    return {
-      cohorts: aggregate(rows),
-      domains: rows,
-      lastRun: runs[0] as IndexPayload["lastRun"],
-    };
+      // The view has nullable generated types. sweepState validates the values
+      // before the public fields leave this function.
+      const rows = domains
+        .map(
+          ({ domain, cohort, method, readable, failure_reason, observed_at }) =>
+            ({ domain, cohort, method, readable, failure_reason, observed_at }) as DomainRow,
+        )
+        .sort((a, b) => a.cohort.localeCompare(b.cohort) || a.domain.localeCompare(b.domain));
+      const { finished_at, attempted, status } = run;
+      return {
+        state,
+        // Equality at eight days is valid through this millisecond.
+        remainingMs: Date.parse(finished_at) + MAX_SWEEP_AGE - checkedAt + 1,
+        cohorts: aggregate(rows),
+        domains: rows,
+        lastRun: { finished_at, attempted, status },
+      };
+    } catch {
+      console.error("[index] Sweep verification unavailable");
+      return EMPTY;
+    }
   },
 );

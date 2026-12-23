@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, bucket, CHOSEN, DEFECT, INCONCLUSIVE, type DomainReading } from "./cohort";
+import {
+  verdictHeadline,
+  verdictLabel,
+  usedTagCount,
+  aggregate,
+  bucket,
+  CHOSEN,
+  DEFECT,
+  INCONCLUSIVE,
+  type DomainReading,
+} from "./cohort";
 import { FAILURE_REASONS } from "./readability";
 
 /**
@@ -110,4 +120,24 @@ describe("the three buckets", () => {
     expect(bucket(c, CHOSEN)).toBe(0);
     expect(bucket(c, DEFECT)).toBe(0);
   });
+});
+
+it.each([
+  [true, null, "Markup found", "structured data"],
+  [false, "js_shell", "No usable markup", "very little text"],
+  [false, "no_structured_data", "No usable markup", "no usable markup"],
+  [false, "robots_disallowed", "Access restricted", "restricted"],
+  [false, "error", "Inconclusive", "inconclusive"],
+  [false, null, "Inconclusive", "inconclusive"],
+] as const)("describes evidence consistently (%s, %s)", (readable, reason, label, headline) => {
+  expect(verdictLabel(readable, reason)).toBe(label);
+  expect(verdictHeadline(readable, reason, "this homepage")).toContain(headline);
+});
+
+it("distinguishes an earlier tag count from a transport failure or a current observation", () => {
+  for (const reason of [null, ...FAILURE_REASONS]) {
+    const check = { failure_reason: reason };
+    expect(usedTagCount(check)).toBe([null, "js_shell", "no_structured_data"].includes(reason));
+    expect(usedTagCount({ ...check, checker_version: 2 })).toBe(false);
+  }
 });

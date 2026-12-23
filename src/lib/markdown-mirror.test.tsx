@@ -135,6 +135,19 @@ describe("Markdown copies carry the words the page shows, in the same order", ()
 });
 
 describe("markdownMirror", () => {
+  it.each(["no-such-post", "constructor", "toString", "__proto__"])(
+    "unknown article %s is a real 404",
+    async (slug) => {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({ initialEntries: ["/answers/" + slug] }),
+        isServer: true,
+      });
+      await router.load();
+      expect(router.state.matches.map((m) => m.status)).toContain("notFound");
+      expect(markdownMirror("/answers/" + slug + ".md")).toBeNull();
+    },
+  );
   it("has a copy for every answer, every reason and both hubs, and lists them all", () => {
     const hub = markdownMirror("/answers.md")!;
     expect(hub.canonical).toBe("https://legibility.io/answers");
@@ -144,9 +157,26 @@ describe("markdownMirror", () => {
     for (const r of REASON_PAGE_ORDER) expect(why.markdown).toContain(`/why/${r}.md)`);
   });
 
+  it("keeps product lookup guidance separate from the six homepage outcomes", () => {
+    const [home, products] = markdownMirror("/why.md")!.markdown.split("## Product lookups");
+    const productCodes = ["low_confidence", "not_a_product"];
+    expect(new Set(REASON_PAGE_ORDER)).toEqual(new Set(FAILURE_REASONS));
+    expect(REASON_PAGE_ORDER).toHaveLength(8);
+    for (const reason of FAILURE_REASONS) {
+      const item = productCodes.includes(reason);
+      const path = `/why/${reason}.md`;
+      expect(item ? products : home).toContain(path);
+      expect(item ? home : products).not.toContain(path);
+      const guide = markdownMirror(path)!.markdown;
+      expect(guide).toContain(item ? "/docs/api/read-product" : "/#check");
+      expect(guide).not.toContain(item ? "/#check" : "/docs/api/read-product");
+    }
+  });
+
   it("returns null for anything else", () => {
     for (const p of [
       "/answers/no-such-post.md",
+      "/answers/constructor.md",
       "/why/no_such_reason.md",
       "/answers",
       "/why/js_shell",

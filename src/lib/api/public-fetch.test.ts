@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { LookupFunction } from "node:net";
 import { isPublicAddress, NotPublicError, publicFetch } from "./public-fetch";
 
-const h = vi.hoisted(() => ({ lookup: vi.fn() }));
+const h = vi.hoisted(() => ({ lookup: vi.fn(), close: vi.fn() }));
+vi.mock("undici", () => ({
+  Agent: class {
+    constructor(readonly config: { connect: { lookup: LookupFunction } }) {}
+    close = h.close;
+  },
+}));
 vi.mock("node:dns/promises", () => ({ lookup: h.lookup, default: { lookup: h.lookup } }));
 
 /** Answer each URL from a map; anything else is a test failure. */
@@ -23,6 +30,7 @@ beforeEach(() => {
   signal = new AbortController().signal;
   vi.unstubAllGlobals();
   h.lookup.mockReset();
+  h.close.mockClear();
   h.lookup.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
 });
 
@@ -84,6 +92,87 @@ describe("publicFetch", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it("binds each Node connection to the inspected answers and the original domain", async () => {
+    const second = "2606:2800:220:1:248:1893:25c8:1946";
+    const answers = [
+      { address: "93.184.216.34", family: 4 },
+      { address: second, family: 6 },
+    ];
+    h.lookup.mockResolvedValueOnce(answers).mockResolvedValueOnce([answers[1]]);
+    const spy = site({
+      "https://shop.example/": "https://www.shop.example/",
+      "https://www.shop.example/": new Response("ok"),
+    });
+    await publicFetch("https://shop.example/", {
+      signal,
+      headers: {
+        cookie: "private",
+        authorization: "private",
+        accept: "text/html",
+        "user-agent": "TestBot",
+      },
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+    for (const [index, [url, init]] of spy.mock.calls.entries()) {
+      const { config } = (
+        init as { dispatcher: { config: { connect: { lookup: LookupFunction } } } }
+      ).dispatcher;
+      const headers = new Headers(init.headers);
+      expect(headers.has("cookie")).toBe(false);
+      expect(headers.has("authorization")).toBe(false);
+      expect(headers.get("user-agent")).toBe("TestBot");
+      expect(headers.get("accept")).toBe("text/html");
+      const first = answers[index];
+      const result = vi.fn();
+      config.connect.lookup(url.hostname, { all: true }, result);
+      expect(result).toHaveBeenCalledWith(null, answers.slice(index));
+      config.connect.lookup(url.hostname, {}, result);
+      expect(result).toHaveBeenCalledWith(null, first.address, first.family);
+      config.connect.lookup("different.example", {}, result);
+      expect(result).toHaveBeenLastCalledWith(expect.any(NotPublicError), "");
+    }
+    expect(h.lookup).toHaveBeenCalledTimes(2);
+    expect(h.close).toHaveBeenCalledTimes(2);
+  });
+  it("closes the Node dispatcher on a failed request", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(Error("failed")));
+    await expect(publicFetch("https://shop.example/", { signal })).rejects.toThrow("failed");
+    expect(h.close).toHaveBeenCalledOnce();
+  });
+  it("rejects invalid or inconsistent address records before connecting", async () => {
+    const spy = site({});
+    for (const row of [
+      { address: "bad", family: 4 },
+      { address: "8.8.8.8", family: 6 },
+    ]) {
+      h.lookup.mockResolvedValueOnce([row]);
+      await expect(publicFetch("https://shop.example/", { signal })).rejects.toBeInstanceOf(
+        NotPublicError,
+      );
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["93.184.216.34", 4],
+    ["2606:2800:220:1:248:1893:25c8:1946", 6],
+  ] as const)(
+    "pins Bun's transport to %s, preserving the authority and TLS name",
+    async (address, family) => {
+      vi.stubGlobal("Bun", {});
+      h.lookup.mockResolvedValueOnce([{ address, family }]);
+      const spy = vi.fn().mockResolvedValue(new Response("ok"));
+      vi.stubGlobal("fetch", spy);
+      await publicFetch("https://shop.example/item?a=2", { signal });
+      const [url, opts] = spy.mock.calls[0];
+      expect(url.hostname).toBe(family === 6 ? "[" + address + "]" : address);
+      expect(url.pathname + url.search).toBe("/item?a=2");
+      expect(opts.tls.serverName).toBe("shop.example");
+      expect(opts.headers.get("host")).toBe("shop.example");
+      expect(opts.redirect).toBe("manual");
+      expect(opts.keepalive).toBe(false);
+      expect(opts.signal).toBe(signal);
+    },
+  );
   it("gives up on a redirect loop", async () => {
     const spy = site({ "https://shop.example/": "https://shop.example/" });
     await expect(publicFetch("https://shop.example/", { signal })).rejects.toThrow(
@@ -117,6 +206,9 @@ describe("isPublicAddress", () => {
     "169.254.169.254",
     "172.31.0.1",
     "192.168.1.1",
+    "invalid",
+    "3fff::1",
+    "192.88.99.1",
     "198.18.0.1",
     "224.0.0.1",
     "255.255.255.255",

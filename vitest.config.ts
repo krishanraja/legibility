@@ -10,9 +10,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: ["./src/test/offline.ts"],
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
-    // Truth tests hit the network and the live database, so they are opt-in via
-    // `bun run test:truth` and excluded from the default unit run.
+    // Hosted truth checks must run separately from this offline suite.
     exclude: ["**/node_modules/**", "src/test/truth/**"],
     coverage: {
       provider: "v8",

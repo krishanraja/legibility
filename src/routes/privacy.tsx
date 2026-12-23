@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -23,8 +23,7 @@ function Privacy() {
       <main id="main-content" className="mx-auto max-w-3xl px-6 py-16">
         <h1 className="font-display text-5xl">Privacy</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          Interim policy, plain language. Final text is under counsel review before paid general
-          availability. This is not legal advice.
+          Interim policy. Final wording requires legal review before paid general availability.
         </p>
         <p className="mt-6 text-muted-foreground">
           Legibility is operated by Mindmaker LLC, a United States company, and Mindmaker Ltd, a
@@ -38,25 +37,54 @@ function Privacy() {
 
         <Section n="01" title="What we collect">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Your email, for magic-link sign-in.</li>
             <li>
-              API key metadata: a one-way hash, the prefix, and the last four characters. We never
-              store the full key.
+              We use your email address to send sign-in links. Your profile can include a name and
+              company.
             </li>
             <li>
-              Per-call usage events: the tool, status, cost, latency, and timestamp. We do not store
-              request bodies beyond the product reference needed to serve and cache the result.
+              We use IP addresses to limit requests. A homepage check sends a request to the site
+              you enter.
+            </li>
+            <li>
+              If you save a homepage check, we keep your email, the domain, the result and the time.
+              We also record the request on our waitlist. We use these details to send your copy,
+              review the request and show your history when you sign in with that address.
+            </li>
+            <li>
+              For a takedown request we keep the public link, reason and contact email so we can
+              review the case and reply.
+            </li>
+            <li>
+              For each API key we keep its name, a one-way hash, a prefix, the last four characters
+              and usage dates. Save the full key when you create it. We cannot show it again.
+            </li>
+            <li>
+              A usage record can include the account, key and request identifiers, tool, domain,
+              time, duration, status, cost, confidence, source method and whether a product was
+              returned. We use hashes of inputs and retry identifiers to check repeated calls. We
+              can also record a hash of the result.
+            </li>
+            <li>
+              If you report an outcome, we link it to your account and the read. We keep any
+              observed price, currency and note you include. Leave buyer details out of notes.
+            </li>
+            <li>
+              We keep subscription, checkout and invoice records, including Stripe identifiers,
+              amounts and payment status. We also log administrative decisions about trials,
+              waitlist requests and which accounts count as internal.
             </li>
           </ul>
         </Section>
 
-        <Section n="02" title="Cookies and where you came from">
+        <Section n="02" title="Browser storage and referrals">
           <p>
-            When you arrive from a link that carries campaign tags (the utm parameters in a link we
-            sent or listed), or from an MCP directory that lists Legibility, we keep a first-party
-            cookie called lg_touch for 30 days. It holds only those tags, the name of the site that
-            sent you (never the page or anything after it), the directory, and the time you arrived.
-            It never holds your email, your IP address or anything you type.
+            We use browser storage to keep you signed in and resume the action you chose before
+            signing in. Sign out when you finish on a shared device.
+          </p>
+          <p>
+            If you follow an invitation or campaign link, or arrive from an MCP directory, we may
+            keep a first-party cookie called lg_touch for 30 days. It can hold campaign tags, an
+            invitation identifier, the referring site’s hostname, a directory name and the time.
           </p>
           <p>
             If you then create an account or an API key, we record the same details against it, and
@@ -65,13 +93,11 @@ function Privacy() {
             listings work.
           </p>
           <p>
-            We also measure how the site is used with Google Analytics and PostHog. The sign-up
-            events we send them carry only the campaign tag and the channel name, never your email,
-            IP address, product inputs or keys.
-          </p>
-          <p>
-            If you leave your email on the home page after a free check, PostHog links that email to
-            your earlier visits on this site, so we can follow up on the check you ran.
+            We use Google Analytics and PostHog to measure site use. Our sign-up events can include
+            the invitation and channel. Our homepage check events describe the finding and whether
+            you saved it. These events omit the domain you entered and your email. As with other web
+            services, your browser can send technical information, such as your IP address, when it
+            contacts an analytics provider.
           </p>
         </Section>
 
@@ -81,75 +107,96 @@ function Privacy() {
             entered, what you told us you are building, how you will call Legibility and which
             stores matter to you, with the result of the read. We use them to show you the report
             and, if you create an account, to attach them to it. We count runs against daily limits
-            using a one-way hash of your IP address; the address itself is not stored. The product
-            URL or barcode you entered is never shared outside Legibility.
+            using a one-way hash of your IP address in our test records. The product reference may
+            be sent to a public source, search provider or barcode provider to carry out the lookup.
+            Use only public references.
           </p>
         </Section>
 
         <Section n="04" title="The product cache">
           <p>
-            We cache the typed product objects we extract, keyed on public references (a URL or a
-            GTIN). The cache holds factual, publicly available product data. It contains no buyer or
-            end-user personal data. Entries expire on a TTL and can be purged on request.
+            We store product facts under public references such as product URLs and barcodes. A
+            lookup can send the reference or product name to the source or a provider. We can keep
+            the final public link with the result to check its origin. Keep personal details, signed
+            links and credentials out of references you submit.
           </p>
         </Section>
 
         <Section n="05" title="How we use data">
           <p>
-            We use the above only to operate, secure, meter, and bill the API, and to provide
-            support. We do not sell personal data.
+            We use this information to run and secure the service, respond to requests, measure
+            results, manage access and reconcile usage and billing. We do not sell personal data.
           </p>
         </Section>
 
-        <Section n="06" title="Processors we use">
+        <Section n="06" title="Service providers">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Supabase: database and authentication.</li>
-            <li>Vercel: application hosting.</li>
-            <li>Stripe: subscription billing (we never see full card numbers).</li>
-            <li>Google Analytics and PostHog: measuring how the site is used.</li>
             <li>
-              Cloudflare Turnstile: checking that a test run on the Founding 200 page comes from a
-              person.
+              Supabase provides the database and sign-in service. Vercel hosts the application.
             </li>
             <li>
-              The public sources we extract from on your behalf, plus search and barcode providers
-              used to resolve a query.
+              Stripe processes subscription payments. Resend handles emailed copies of saved checks
+              when configured.
+            </li>
+            <li>Google Analytics and PostHog measure site use.</li>
+            <li>Cloudflare Turnstile helps check for automated submissions to Founding 200.</li>
+            <li>
+              Product lookups can involve public sources, search and barcode providers, and services
+              that fetch or render a public page.
+            </li>
+            <li>
+              Where test payments are enabled, a payment facilitator receives the signed payment
+              information to verify and settle the test transaction.
             </li>
           </ul>
         </Section>
 
-        <Section n="07" title="Retention">
+        <Section n="07" title="How long we keep data">
           <p>
-            Usage events are retained for at least 90 days for billing and abuse prevention. Cache
-            entries follow their TTL (a few days by default, shorter for volatile fields like
-            price). Account data is kept while your account is active.
+            Product cache entries normally expire after seven days. Prices and stock can change
+            sooner. After expiry we can keep the product identifier and hashes of the original and
+            redirected links. These help recognise a returning product and enforce removals. For a
+            restricted page we can also retain a record of the reference to prevent reuse.
           </p>
           <p>
-            Where you came from, a Founding 200 test linked to your account and any trial on it are
-            kept with your account and deleted when it is deleted. A Founding 200 test that never
-            becomes an account, the hashed IP counts behind the daily limits, and the record of each
-            x402 payment (which holds no wallet address) are kept, and nothing deletes them
-            automatically yet. Contact us to have a test you ran deleted.
+            While your account is active, we normally keep usage records for at least 90 days for
+            billing and abuse prevention. When we delete your account, we remove linked API keys,
+            usage and outcome reports, trials, Founding entries, referral details and checkout
+            records from the account database. Separate administrative logs, support requests and
+            records held by payment providers can remain.
+          </p>
+          <p>
+            Saved homepage checks and waitlist records stay linked to your email after account
+            deletion. They have no automatic deletion date. Unlinked Founding tests, IP hashes used
+            for test limits and test payment records can also remain until removed. A test payment
+            record includes a hashed payment identifier, the network, amount and status. Our
+            settlement tables omit wallet addresses. Contact us to request deletion of a saved check
+            or test.
           </p>
         </Section>
 
         <Section n="08" title="Your rights and takedowns">
           <p>
-            Contact us to access or delete your account data. Rights holders can request removal of
-            cached product data via the takedown form, which purges matching entries promptly.
+            Contact us to access or delete your account data or saved checks. Rights holders can
+            request a review of a published homepage finding or cached product data via the{" "}
+            <Link to="/takedown" className="underline">
+              takedown form
+            </Link>
+            . We aim to respond within 24 hours. Confirmation means we received your request. We
+            review the details before removing data.
           </p>
         </Section>
 
         <Section n="09" title="Security">
           <p>
-            Keys are stored only as hashes. Row-level security isolates each account's data, and all
-            traffic is over TLS.
+            We check account access before returning private records. We use database access rules
+            and limit sensitive operations to the server. Keep sign-in links and API keys private.
+            Revoke an exposed key in your dashboard.
           </p>
         </Section>
 
         <p className="mt-12 text-xs text-muted-foreground">
-          Interim policy. Last updated: 27 October 2026. Pending final counsel review before paid
-          GA.
+          Interim policy. Revised 22 December 2026. Pending legal review.
         </p>
       </main>
       <SiteFooter />

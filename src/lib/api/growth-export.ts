@@ -12,6 +12,14 @@
 //     prefix, a wallet address, a User-Agent, a Stripe id or a database id.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
+import {
+  attributionHost,
+  invitationId,
+  isDirectory,
+  mcpClientName,
+  privateAttribution,
+  utmValue,
+} from "./attribution";
 import { scrubFreeText } from "@/lib/api/founding";
 
 export const EXPORT_VERSION = "1.0.0";
@@ -201,19 +209,19 @@ function money(value: number | string | null): number {
 
 /** The label as the engine reads it; anything malformed is unattributed, never dropped. */
 function label(value: string): string {
-  return LABEL.test(value) ? value : "unattributed";
+  return LABEL.test(value) && !privateAttribution(value) ? value : "unattributed";
 }
 
 function touch(t: RawTouch | null, withClient: boolean) {
   if (!t) return null;
   return {
-    invitation_id: t.invitation_id,
-    utm_source: t.utm_source,
-    utm_medium: t.utm_medium,
-    utm_campaign: t.utm_campaign,
-    referrer_host: t.referrer_host,
-    directory: t.directory,
-    client: withClient ? t.client : null,
+    invitation_id: invitationId(t.invitation_id),
+    utm_source: utmValue(t.utm_source),
+    utm_medium: utmValue(t.utm_medium),
+    utm_campaign: utmValue(t.utm_campaign),
+    referrer_host: attributionHost(t.referrer_host),
+    directory: isDirectory(t.directory) ? t.directory : null,
+    client: withClient ? mcpClientName(t.client) : null,
     touched_at: t.touched_at,
   };
 }

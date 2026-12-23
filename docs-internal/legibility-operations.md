@@ -211,8 +211,9 @@ reader is a backstop and can take up to the next run to report an incident.
 1. Capture the request ID, tool, observation time, cache flag, affected field and
    confidence label. Use an approved private context. Never paste a key or a signed link
    into a ticket. Check source permission and takedown state before any further read.
-2. Use the original `as_of`. A returned URL or GTIN product can reuse a single observation
-   of price and stock for up to seven days. The [API validator](../src/lib/api/worker-result.ts)
+2. Use the original `as_of`. The [worker candidate](https://github.com/krishanraja/legibility-worker/pull/15)
+   limits priced cache hits to less than one hour and refreshes unmarked prices. Older
+   deployments and unpriced entries can reuse an observation for up to seven days. The [API validator](../src/lib/api/worker-result.ts)
    rejects a future observation, inconsistent timestamps and age at or above 168 hours.
    The [database check](../supabase/migrations/20261222140000_cache_identity.sql) also
    checks the current row and its expiry. The purge is housekeeping. It does not fetch
@@ -353,9 +354,25 @@ when every row passes for the release candidate.
 | Gate            | Evidence required                                                                                                                                                                                                                                                                                                             |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Application     | Green PR checks, review and a signed-in recheck on the candidate. Verify saved evidence stays with the correct account and host.                                                                                                                                                                                              |
-| Independent QA  | Rerun all four scenarios with the database-generated request ID. Resolve LEG-001 and LEG-002 against that build. Three scenarios passed in the last independent run. A corrected local fixture alone cannot clear the fourth.                                                                                                 |
+| Independent QA  | Run all four scenarios with the request ID from the seeded read. Confirm the owner can see the outcome and verify LEG-001 and LEG-002 at the candidate revision.                                                                                                                                                              |
 | Offer integrity | Run paired valid and invalid offers through the worker and cache. Preserve the original sign, currency and validity window. Verify expired, future, negative and conflicting offers produce no actionable price or debit. Verify valid controls still work. Holding every price degrades health and fails the valid controls. |
 | Database        | Verify project access, live ledger, restore point, rehearsal and drain plan. The branch adds 23 migrations to a 28-file baseline. Determine pending versions from the live ledger. Never infer production state from those counts.                                                                                            |
+
+### Evidence from 23 December
+
+- Application code at `c2cd2ad` passed GitHub verification, including calibration and plan
+  checks. Neither check reads the migration ledger or proves a backup exists.
+- [QA change](https://github.com/krishanraja/software-qa/pull/31) at `604be73` records
+  the fixing revision. All four scenarios passed locally. The rerun
+  `legibility-pr-20261223T214601Z` passed the evidence and registry checks. The harness
+  warned that its firewall was absent. The outer network namespace had loopback only.
+- Worker code at `7dfbb85` passed 131 tests. With synthetic pages and cache storage, the
+  HTTP handler and app meter accepted four valid offers twice each, including cache hits.
+  Both attempts for each negative, future, expired and mixed-currency case returned no
+  product and were nonbillable. These checks did not settle a payment.
+- Database preflight is outstanding. Record the live versions and recovery point privately.
+  While drained, verify worker deployment and cache compatibility before opening the app.
+  After squash, point QA at the merged revision before retiring the candidate branch.
 
 After the first three gates and database preflight pass, follow the drain and migration
 procedure below. Keep traffic paused through verification of grants, schema reload and

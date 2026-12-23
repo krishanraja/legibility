@@ -4,7 +4,7 @@
 request arrives. If a job is missing, cancelled, late or red, check its individual steps and the
 stored results. An Actions annotation or summary gives no assurance that a person saw it.
 
-This guide describes the proposed release. Check the deployed revision, migration ledger,
+Check the deployed revision, migration ledger,
 enabled schedules and last successful executions before relying on it. Get approval before
 contacting sites, accessing production, writing data, publishing or replying to a requester.
 
@@ -211,7 +211,7 @@ reader is a backstop and can take up to the next run to report an incident.
 1. Capture the request ID, tool, observation time, cache flag, affected field and
    confidence label. Use an approved private context. Never paste a key or a signed link
    into a ticket. Check source permission and takedown state before any further read.
-2. Use the original `as_of`. The [worker candidate](https://github.com/krishanraja/legibility-worker/pull/15)
+2. Use the original `as_of`. The [worker](https://github.com/krishanraja/legibility-worker/pull/15)
    limits priced cache hits to less than one hour and refreshes unmarked prices. Older
    deployments and unpriced entries can reuse an observation for up to seven days. The [API validator](../src/lib/api/worker-result.ts)
    rejects a future observation, inconsistent timestamps and age at or above 168 hours.
@@ -227,7 +227,7 @@ reader is a backstop and can take up to the next run to report an incident.
    the incident. Check affected variants and hand the original fixture to the worker
    owner through an approved channel. Known failure classes include lost offer dates,
    price signs and currency conflicts. Reverting an API build cannot recover discarded
-   source terms. Keep the release on hold until the repaired worker and cache pass
+   source terms. Keep the release on hold until the deployed worker and cache pass
    paired controls. No scheduled check here verifies product prices.
 
 ### Recover a missing citation
@@ -347,16 +347,19 @@ offline checks. A skipped comparison provides no evidence of agreement.
 
 ## Release decision
 
-**Hold the merge.** Main deploys automatically. Record the candidate commit, worker revision,
-independent test report and database evidence together. The founder clears the hold only
-when every row passes for the release candidate.
+**Released on 23 December 2026.** Main deploys automatically. Record the candidate commit, worker revision,
+independent test report and database evidence together. For each coordinated release, clear the following checks before merging.
 
 | Gate            | Evidence required                                                                                                                                                                                                                                                                                                             |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Application     | Green PR checks, review and a signed-in recheck on the candidate. Verify saved evidence stays with the correct account and host.                                                                                                                                                                                              |
 | Independent QA  | Run all four scenarios with the request ID from the seeded read. Confirm the owner can see the outcome and verify LEG-001 and LEG-002 at the candidate revision.                                                                                                                                                              |
 | Offer integrity | Run paired valid and invalid offers through the worker and cache. Preserve the original sign, currency and validity window. Verify expired, future, negative and conflicting offers produce no actionable price or debit. Verify valid controls still work. Holding every price degrades health and fails the valid controls. |
-| Database        | Verify project access, live ledger, restore point, rehearsal and drain plan. The branch adds 23 migrations to a 28-file baseline. Determine pending versions from the live ledger. Never infer production state from those counts.                                                                                            |
+| Database        | Verify project access, live ledger, restore point, rehearsal and drain plan. Compare the live versions with the reviewed SQL files. A migration on main can still be pending in production.                                                                                                                                   |
+
+Keep traffic paused while verifying grants, schema reload and withdrawals. Merge
+only after the database checks pass. Reconcile queued work. On a mismatch keep the
+affected path closed and follow [rollback](#offline-rehearsal-and-rollback).
 
 ### Evidence from 23 December
 
@@ -370,16 +373,36 @@ when every row passes for the release candidate.
   HTTP handler and app meter accepted four valid offers twice each, including cache hits.
   Both attempts for each negative, future, expired and mixed-currency case returned no
   product and were nonbillable. These checks did not settle a payment.
-- Database preflight is outstanding. Record the live versions and recovery point privately.
-  While drained, verify worker deployment and cache compatibility before opening the app.
-  After squash, point QA at the merged revision before retiring the candidate branch.
+- The production ledger had 27 versions. The application branch added 23 files and
+  one earlier migration was pending. The 27-to-51 upgrade passed twice on restored
+  synthetic data. A duplicate active key stopped the test without revoking either key.
+- After verifying a completed backup and draining traffic, the operator applied all 24
+  versions together. The ledger matched all 51 files. Service grants, the API schema
+  and the entitlement request header passed checks before traffic resumed.
+- [App #115](https://github.com/krishanraja/legibility/pull/115) merged at `a19aa28`.
+  [Worker #15](https://github.com/krishanraja/legibility-worker/pull/15) merged at
+  `d9c55be`. Both production health probes returned 200. The unauthenticated read
+  returned 401. The merged application passed the four database scenarios again.
 
-After the first three gates and database preflight pass, follow the drain and migration
-procedure below. Keep traffic paused through verification of grants, schema reload and
-withdrawals. Merge only after the database checks pass. Verify the deployed revision,
-health, access controls and receipts before resuming writers and schedules. Record the
-first successful runs and reconcile queued work. On any mismatch keep traffic paused
-and follow [rollback](#offline-rehearsal-and-rollback).
+### Public index incident, 23 December
+
+The [production reader](https://github.com/krishanraja/legibility/actions/runs/51451774925)
+refreshed the production counts but failed its independent index check. The 21 December
+run reported seven readable sites and eight blocked. The stored view had eight readable
+and seven blocked. The [single recovery sweep](https://github.com/krishanraja/legibility/actions/runs/51452007967)
+stopped before writing because it could not verify robots.txt for zara.com.
+Keep the figures withheld. The founder owns the [sweep incident](./ops.md#cohort-sweep-incident).
+Do not change the historical counts. At the next authorised complete sweep, compare
+the run, all 20 latest rows and the public page, then verify the independent reader.
+
+### Resume traffic after a coordinated release
+
+Pausing a Vercel project also blocks automatic production builds. If this happens,
+keep an explicit maintenance response on the public app while resuming builds.
+Deploy the reviewed worker first. Check the production aliases against the intended
+commits, including any automated documentation fold. Check health and rejection of
+unauthenticated reads before removing maintenance. Restore the previous schedules
+and verify the production reader. A successful deployment cannot clear a stale index.
 
 ## Before deployment
 

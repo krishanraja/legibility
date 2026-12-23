@@ -3,11 +3,15 @@
 This list exists to clear the way to the North Star: outside production agents making trusted
 reads every week ([`NORTH_STAR.md`](NORTH_STAR.md) has the target and deadline, `NOW.md` the reading). The engine,
 trusted-read billing, quota and monitoring work. What stops an outside agent finding Legibility and
-paying it is below, most valuable first, with whose move it is. Last updated 2026-12-21.
+paying it is below, most valuable first, with whose move it is. Last updated 2026-12-23.
 
-**Release hold, 23 December.** Local QA and offer controls passed on the candidates.
-[Production preflight and a coordinated migration](../docs-internal/legibility-operations.md#release-decision)
-remain open. Verify the deployed worker and cache before reopening priced traffic.
+**Released on 23 December.** The app and worker are live. The
+[release record](../docs-internal/legibility-operations.md#release-decision) covers
+the migration, permissions, QA and production checks. No live payment was tested.
+
+**Public index incident.** The previous sweep and stored view disagree. The recovery
+run could not verify source permission. The [incident record](../docs-internal/legibility-operations.md#public-index-incident-23-december)
+explains the publication hold and recovery check.
 
 **Clear these three first. Each one is a door an agent cannot get through today:**
 

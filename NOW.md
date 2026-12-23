@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- App #115 and worker #15 are live with all 51 migrations. Health and access checks passed. The reader refreshed counts but withheld the inconsistent homepage index. The recovery sweep stopped on an unverified robots policy without writing. (2026-12-23)
 - Candidate only. Local checks covered recovery, sandbox activation, source restrictions, expiry and replay. Owners can compare dated homepage readings and copy a developer note. The signed-in walkthrough passed in Chromium, Firefox and WebKit. All four local database scenarios and the paired offer replay passed. No production migration or deployment. (2026-12-23)
 - Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
 - **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
@@ -71,7 +72,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-23): Verify the live migration ledger and recovery point. Keep release and priced automation on hold under docs-internal/legibility-operations.md.
+- Next (2026-12-23): The founder owns the public index incident in docs-internal/legibility-operations.md. Verify source permission and reconcile the next complete sweep before publishing figures.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.

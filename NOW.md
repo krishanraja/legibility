@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- Candidate only. Local checks covered recovery, sandbox activation, source restrictions, expiry and replay. Owners can compare dated homepage readings and copy a developer note. The signed-in walkthrough passed in Chromium, Firefox and WebKit. All four local database scenarios and the paired offer replay passed. No production migration or deployment. (2026-12-23)
 - Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
 - **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
 - The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
@@ -70,7 +71,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): Krish creates the MCP Registry publishing key and publishes `server.json`, so agents can find the server (`docs-internal/ops.md`, "Publish to the MCP Registry"). Proof: a registry search for "legibility" returns `io.legibility/mcp`.
+- Next (2026-12-23): Verify the live migration ledger and recovery point. Keep release and priced automation on hold under docs-internal/legibility-operations.md.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
@@ -87,7 +88,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-22): holds.
+- North Star check (2026-12-23): holds.
 
 ## Read next
 

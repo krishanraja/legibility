@@ -344,6 +344,26 @@ offline checks. A skipped comparison provides no evidence of agreement.
    restoring the last verified artifact and compatible code together. Never change the
    database to fit a stale file.
 
+## Release decision
+
+**Hold the merge.** Main deploys automatically. Record the candidate commit, worker revision,
+independent test report and database evidence together. The founder clears the hold only
+when every row passes for the release candidate.
+
+| Gate            | Evidence required                                                                                                                                                                                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application     | Green PR checks, review and a signed-in recheck on the candidate. Verify saved evidence stays with the correct account and host.                                                                                                                                                                                              |
+| Independent QA  | Rerun all four scenarios with the database-generated request ID. Resolve LEG-001 and LEG-002 against that build. Three scenarios passed in the last independent run. A corrected local fixture alone cannot clear the fourth.                                                                                                 |
+| Offer integrity | Run paired valid and invalid offers through the worker and cache. Preserve the original sign, currency and validity window. Verify expired, future, negative and conflicting offers produce no actionable price or debit. Verify valid controls still work. Holding every price degrades health and fails the valid controls. |
+| Database        | Verify project access, live ledger, restore point, rehearsal and drain plan. The branch adds 23 migrations to a 28-file baseline. Determine pending versions from the live ledger. Never infer production state from those counts.                                                                                            |
+
+After the first three gates and database preflight pass, follow the drain and migration
+procedure below. Keep traffic paused through verification of grants, schema reload and
+withdrawals. Merge only after the database checks pass. Verify the deployed revision,
+health, access controls and receipts before resuming writers and schedules. Record the
+first successful runs and reconcile queued work. On any mismatch keep traffic paused
+and follow [rollback](#offline-rehearsal-and-rollback).
+
 ## Before deployment
 
 Follow [Deploy](./ops.md#deploy). Use reviewed code on `main` and verify the exact project in

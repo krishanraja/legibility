@@ -34,6 +34,24 @@ to at least one of them.
 4. "Tell my agent what a thing costs, with enough signal to decide."
 5. "Let my agent pay for this itself."
 
+## Homepage comparisons
+
+The question is whether the checker saw different markup in the initial HTML.
+A saved reading gives the owner a starting point. Opening the checker does not contact
+the site until the owner submits. Changing the domain clears the comparison.
+The developer note works with a single reading too. It includes no sign-in link or
+account identifier. Review the host and diagnostic detail before sharing it.
+
+Compare only readings for the same host with strictly increasing timestamps.
+Check both HTTP results and the recorded redirect hosts. A refusal, timeout or older
+tag-count result leaves a gap in the evidence. A warning disappearing means only
+that this check did not see it. Equal recorded evidence can hide changes elsewhere
+on the page. The comparison uses recorded fields and cannot reconstruct source HTML.
+
+For acceptance, recheck a saved site, compare both UTC timestamps and copy the note.
+Repeat with clipboard access denied, then change hosts and confirm the old evidence
+is absent. Check the uncertain cases in [the comparison tests](../src/components/check-change.test.ts).
+
 ## Non-goals (v1)
 
 - Live order placement, checkout, or fulfilment.

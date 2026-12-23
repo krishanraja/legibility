@@ -34,6 +34,18 @@ checks the response and persisted reference before serving a trusted URL or GTIN
 An upstream change is still needed to validate original offer terms on all paths. See
 [the internal API guide](./docs-internal/api.md) and [operations](./docs-internal/legibility-operations.md).
 
+## Check a homepage after a change
+
+1. Open **Developer note** on the result and choose **Copy note**. If copying is blocked,
+   select the text manually. The note includes the host, UTC time, response and next step.
+2. After the developer updates the site, sign in and open **Your sites**. Choose
+   **Check this site again** on the saved result. Confirm the domain and press **Check homepage**.
+3. Read **Before** and **Latest** under **Check the change**. If the request failed or
+   the destination host changed, inspect the page before drawing conclusions. If the
+   checker now finds markup, test a specific product separately before relying on its offer.
+
+See [how the comparison works](./docs-internal/product.md#homepage-comparisons).
+
 ## Quickstart
 
 1. Sign in at https://legibility.io and create an API key (`lgk_...`) in the dashboard. The

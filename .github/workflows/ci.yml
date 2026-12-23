@@ -13,6 +13,13 @@ on:
     branches: [main]
 
 jobs:
+  # Krish's banned fonts: a pull request may not add one. The list, the exception test and the check live in ai-harness.
+  font-rule:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: krishanraja/ai-harness/.github/workflows/font-rule.yml@main
+
   secret-scan:
     runs-on: ubuntu-latest
     steps:

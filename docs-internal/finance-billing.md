@@ -2,24 +2,24 @@
 
 ## The billing unit: the trusted read
 
-Legibility bills **trusted reads**, not raw calls. A `usage_events` row is
-`billable = true` only when the response **returned a product AND
-confidence >= 0.7**. Everything else (a null read, or a product below the
-gate) is logged for calibration and metrics but charges nothing and does
-**not** consume monthly quota.
+A successful keyed product result counts once when it returns a product with
+confidence of at least 0.7. This includes a cache hit. A comparison counts once
+if any item qualifies. Misses and weaker candidates consume no monthly allowance.
+Minute limits can still apply. See the [API rules](./api.md) and
+[production measurement](./legibility-operations.md) for the other checks on
+the response, account and key.
 
-Confidence is a **calibrated probability**, not a heuristic score. The
-worker runs a content-validity stage (`worker/src/isproduct.ts`, a Haiku
-verifier, off with `LEGIBILITY_LLM_VERIFY=0`, deterministic-first), a rewritten
-`confidence.ts`, and isotonic calibration (`worker/src/calibrate.ts` +
-`calibration.json`). Because the score is calibrated, the 0.7 gate means
-"about 70% likely to be correct." That is the North Star unit: we take
-money for answers an agent can trust, and only those.
+This is a usage rule. Confidence alone cannot establish the current price of a
+specific variant or the availability of an offer. In the December 2026 offline
+review, an expired offer and a future offer could both clear the gate. Withhold
+price-reliability claims until the extraction service checks the terms on the
+same permitted response and binds that evidence to the cached product.
 
-Measured on a held-out golden test split: precision at the gate 1.0
-(Wilson lower bound 0.832), adversarial rejection 1.0, GTIN recall 1.0,
-zero crashes. Each billable read stamps `confidence`, `method`, `domain`,
-`envelope_hash`, and `calibration_version` for audit and later recalibration.
+The previous evaluation recorded precision 1.0 at the gate (Wilson lower bound
+0.832), adversarial rejection 1.0, GTIN recall 1.0 and zero crashes on its own
+held-out split. These are historical results for that split. They do not
+measure current production error rates. Audit the source, calibration version,
+observed time and method alongside any subsequent reported outcome.
 
 ## Stripe SKUs
 
@@ -46,17 +46,17 @@ portal configuration now exists; the
 account had none, so `createPortalSession` would have failed at the first
 click.
 
-**Checkout cannot complete today, and the blocker is not in this repo.**
+**Historical status on 2026-09-23. Recheck before use.**
 The live account reports `charges_enabled: false` with the
 `card_payments` capability **inactive**, while `details_submitted` is true
 and `requirements` is null. Stripe's Checkout API refuses with "No valid
 payment method types for this Checkout Session". The API cannot clear it:
 `POST /v1/account` answers "You cannot use this method on your own
-account: you may only use it on connected accounts." **Activating card
-payments is a dashboard action on the Stripe account and is the single
-remaining step before a first charge is possible.** No charge and no
-subscription has ever been created on this account, so the live canary
-above remains unrun.
+account: you may only use it on connected accounts." The owner needed to review card activation in the Stripe dashboard.
+There was no recorded first charge or live subscription at that check.
+Use the [inbound billing runbook](./ops.md#stripe-webhook-gap) to check
+current capability, endpoint selection and restricted key access. A local
+receipt or a successful redirect cannot establish live readiness.
 
 **Webhook endpoints.** A second endpoint was deleted on
 2026-09-23. It pointed at `https://plinth-tan.vercel.app/api/stripe/webhook`,
@@ -78,20 +78,38 @@ deliberately, but both currently 404 and are worth a decision:
 
 Subscriptions are flat monthly in v1. Free requires **no card**.
 
-**The 30-day trial (A8)** is not a Stripe product. An admin grants it
-(`/dashboard/waitlist`, Trials): a number of trusted reads (default 5,000)
-over at most 30 days, its own cost fuse, one per account, no card, nothing
-charged. When it is used up the Free plan decides, and after day 30 the
-account is on Free. It writes no `subscriptions` row and creates nothing in
-Stripe. Detail: `docs-internal/data-model.md`, "The 30-day trial".
+**Local candidate, 2026-12-22.** The inbound handler uses the signed
+notification to identify the customer and event. It rechecks mutable records
+with Stripe and verifies the paid period on the item. Signed, terminal
+cancellations can be recorded without a provider read. The subscription,
+related invoice and event receipt commit together. The dashboard shows a
+paid invoice's paid amount, or the remaining balance on an open invoice.
+The subscription status determines the allowance. A late failure notice
+alone cannot reverse a recovered subscription.
+
+**A trial (A8)** gives an account a separate allowance for up to 30 days.
+An admin grants one on the Trials tab at `/dashboard/waitlist`. An automatic
+grant for a new Founding key requires `FOUNDING_AUTO_TRIAL=true`. The
+default is 5,000 trusted reads. Each account can have one trial. A paid
+plan takes priority. The Free plan applies to an unpaid account after the
+trial ends or reaches a limit. A trial requires no card and creates neither
+a charge nor a subscription.
+
+The cost limit uses the larger of mean and 95th percentile cost per call over
+30 days, multiplied by the allowance and a safety factor of three. Calculate
+in microdollars and round up once to whole cents, with a 3,000-cent floor.
+A confirmed sample of zero calls uses $0.02 per call. A failed or incomplete
+measurement stops an automatic grant. The Free key remains usable under its
+plan limits. Check the actual entitlement and grant history before considering
+a manual trial. See [the operator procedure](./ops.md#grant-or-end-a-trial).
 
 ## Quota enforcement
 
 - **Before the worker call**, `entitlement_check` (RPC) decides whether
   the account may spend. If the account is over its included trusted
   reads with no overage headroom (Free is a hard stop), it returns
-  **402** before the worker ever runs, so a null or an over-quota request
-  costs Legibility nothing.
+  **402** before dispatch. A miss after dispatch consumes no trusted read
+  but can still incur a processing cost.
 - A **free cost fuse** backstops the Free tier: even if quota accounting
   drifted, Free-tier spend is capped so an abusive caller cannot run up
   real COGS. Free is a hard stop, not metered overage.
@@ -113,7 +131,10 @@ overage_cost   = max(0, billable_reads - included_reads) * overage_rate
 a roadmap item, founder-gated on the live canary (we do not push a first
 metered charge to a customer until the live-Stripe path has been proven
 end to end once). Until then, overage is a reporting figure, not an
-automatic invoice line.
+automatic invoice line. Usage shows the excess count and an estimate using
+the current plan rate, including fractions of a cent. If the rate is unavailable
+the count remains visible. Review any plan changes during the month before
+reconciling the actual amount with the customer.
 
 The public terms say the same thing, and must keep saying it. Section 06
 of `/terms` previously read "Overage above your included calls is billed
@@ -134,47 +155,49 @@ paragraph is part of the change, not a follow-up to it.
 - Per-call USDC settles directly to `X402_RECIPIENT`; we do not custody funds.
 - x402 and Stripe are independent payment paths. Paying over x402 does not
   credit a Stripe account.
-- For accounting, x402 revenue is read from `x402_settlements` (one row
-  per payment attempt: status, network, `amount_usd` with its dated USDC
-  rate, tool; A5), vouched for only from the date in `capture_sources`.
+- For accounting, use confirmed settled live payments in `x402_settlements`.
+  Exclude testnet amounts, refusals and pending records. Each payment has at
+  most one ledger row. No window before `capture_sources` is verified. A
+  pending confirmation blocks export for its dispatch window. See
+  [payment reconciliation](./legibility-operations.md#reconcile-a-payment).
   The ledger stores no transaction hash and no wallet address, so tying a
   row to a chain transaction means matching the recipient wallet's
   on-chain history by time and amount. No real settlement exists yet.
 
 ## COGS
 
-Per-read cost is logged on every `usage_event` (`cost_internal_usd`,
-server-only). Margin = `cost_usd` (the price stamped in the response)
-minus `cost_internal_usd`. Watch the weekly weighted margin in admin
-(`/dashboard/metrics`).
+The [meter](../src/lib/api/meter.ts) stores the service's reported processing
+cost in `usage_events.cost_usd`. It does not measure the price paid by the
+customer. A free read, included paid read and additional read may have the
+same processing cost. A cache hit can still have nonzero cost.
 
-Cost structure by path:
+**Check what is missing.** New keyed receipts with `meta.worker_cost_complete`
+set to false contain a subtotal of the available worker estimates. One item
+can succeed while another loses its response after processing. Include the known
+cost and investigate the gap before reporting margin. Older comparisons have no
+completeness flag. Work outside the keyed ledger needs its own reconciliation.
 
-- **Structured-data reads** (serving JSON-LD, Shopify via `/meta.json`,
-  GTIN/barcode, verified OpenGraph): cheap. A fetch plus the Haiku
-  content-validity check when it fires. The verifier is deterministic-first,
-  so the Haiku cost is only incurred when structured signals are ambiguous;
-  it is a fraction of a cent per read at most.
-- **Cached trusted reads:** near-zero COGS. A cache hit returns the stored
-  product with real `field_confidence` (columns `field_confidence`,
-  `calibration_version`, `legibility_id` on `product_cache`) without a fresh
-  fetch, so its margin is close to 100%.
-- **Hard, bot-hostile retailers** (Apple, Nike, Lego): the datacenter IP is
-  blocked. A **Bright Data Web Unlocker fallback** exists
-  (`worker/src/unblock.ts`, fallback-only, pay-per-success, cost-capped) at
-  roughly **$0.003 per successful read**. The worker's production
-  environment has it configured (read 2026-11-15), with no recorded trusted read
-  of those retailers yet. Margin on these hard reads would run about **40% to 75%**: against the $0.005 Growth
-  overage rate a $0.003 success is ~40%, and against the $0.01 Starter
-  overage rate it is ~70%. Bundled into an included allotment the effective
-  margin sits inside that band. Because it is fallback-only and
-  pay-per-success, it never charges Legibility for a read it did not deliver.
-- **Name-resolve** (Exa) has a per-query cost and only works when Exa has
-  credits.
+At the full included volume, a 60% margin leaves $11.60 on Starter and $79.60
+on Growth for all direct costs each month. That is $0.00232 and $0.001592 per
+included read respectively, before allowing for misses, payment fees or hosting.
+These are limits implied by the list prices, not forecasts.
 
-Investigate if the weekly weighted margin drops below 60%. The Web Unlocker
-path is the one to watch, since it is the thinnest-margin read and the only
-one with a true per-success external cost.
+Compare reconciled subscription revenue for the period with the costs of
+all attempts, including unbilled work. Keep provisional overages separate.
+Confirm the provider invoice, infrastructure costs and actual included
+volume before reporting gross margin. A usage record alone cannot establish it.
+
+The November 2026 operating note estimated $0.003 for a successful optional
+unblocker fetch. At the advertised additional-read rates this would leave 40%
+on Growth and 70% on Starter before any other cost. This example assumes one
+paid additional read, one such fetch and no retries. Recheck configuration,
+permissions, supplier rates and actual availability. Do not infer current
+coverage from the historical configuration. Name resolution can also incur
+search charges.
+
+Investigate weekly weighted margin below 60% when verified revenue and
+costs are available. With zero or unverified revenue report the margin as
+unmeasured.
 
 ## Invoicing
 

@@ -2,27 +2,60 @@ import { createFileRoute } from "@tanstack/react-router";
 import { postOnly } from "@/lib/api/http";
 import { orUnavailable } from "@/lib/api/unavailable";
 
-// PLAN P4.5 + MOAT: the outcome-closure channel. An agent reports whether a Legibility
-// answer led to a real outcome (the buy succeeded at the stated price, or it did not).
-// This is the ONE label class a competitor cannot crawl, buy, or self-adjudicate,
-// because it exists only downstream of a real agent acting on a real Legibility answer.
-// Keyed by lgk_ (the agent's identity), joined to usage via request_id / legibility_id.
+import { z } from "zod";
+import { requestJson } from "@/lib/api/bounded-json";
+import { amount, currency } from "@/lib/api/worker-result";
+
+// A report describes what happened after a particular answer. A client can
+// retry the same observation but cannot silently rewrite another report.
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 }
 
-const OUTCOMES = new Set([
-  "purchased",
-  "price_matched",
-  "price_mismatch",
-  "out_of_stock",
-  "wrong_product",
-  "other",
-]);
+const observation = z
+  .object({
+    outcome: z.enum([
+      "purchased",
+      "price_matched",
+      "price_mismatch",
+      "out_of_stock",
+      "wrong_product",
+      "other",
+    ]),
+    request_id: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/)
+      .nullish(),
+    legibility_id: z
+      .string()
+      .regex(/^(lg|pl)_[A-Za-z0-9_-]{1,96}$/)
+      .nullish(),
+    observed_price: amount.nullish(),
+    observed_currency: currency.nullish(),
+    note: z
+      .string()
+      .refine((s) => !/(?:@|https?:\/\/|lgk_|\p{Cc})/iu.test(s))
+      .transform((s) => Array.from(s).slice(0, 500).join(""))
+      .nullish(),
+  })
+  .refine(
+    (x) =>
+      !!(x.request_id || x.legibility_id) &&
+      (x.observed_price == null) === (x.observed_currency == null),
+  );
+function unconfirmed() {
+  return json(
+    {
+      error: "outcome_unconfirmed",
+      message: "We could not confirm the report. Retry with the same details.",
+    },
+    503,
+  );
+}
 
 export const Route = createFileRoute("/api/v1/report_outcome")({
   server: {
@@ -44,43 +77,67 @@ export const Route = createFileRoute("/api/v1/report_outcome")({
 
         let body: unknown;
         try {
-          body = await request.json();
+          body = await requestJson(request);
         } catch {
           return json({ error: "invalid_json" }, 400);
         }
-        const b = (body ?? {}) as Record<string, unknown>;
-        const outcome = typeof b.outcome === "string" ? b.outcome : "";
-        if (!OUTCOMES.has(outcome)) {
+        const parsed = observation.safeParse(body);
+        if (!parsed.success)
           return json(
             {
               error: "invalid_request",
-              message: `outcome must be one of: ${[...OUTCOMES].join(", ")}`,
+              message:
+                "Include an outcome and the request_id or legibility_id. Supply price and currency together. Leave personal details, keys and links out of notes.",
             },
             422,
           );
+        const b = parsed.data;
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { error, status, data } = await supabaseAdmin.rpc("record_read_outcome", {
+            _user_id: principal.userId,
+            _key_id: principal.keyId,
+            _request_id: b.request_id ?? null,
+            _legibility_id: b.legibility_id ?? null,
+            _outcome: b.outcome,
+            _observed_price: b.observed_price ?? null,
+            _observed_currency: b.observed_currency ?? null,
+            _note: b.note ?? null,
+          });
+          if (error || status !== 200) return unconfirmed();
+          switch (data) {
+            case "received":
+              return json({ received: true }, 202);
+            case "revoked":
+              return json({ error: "unauthorized", message: "This key is no longer active." }, 401);
+            case "unmatched":
+              return json(
+                {
+                  error: "unmatched_read",
+                  message:
+                    "Use the request_id of one trusted read from this account. For a comparison, use that item's request_id.",
+                },
+                422,
+              );
+            case "conflict":
+              return json(
+                {
+                  error: "outcome_conflict",
+                  message: "A different report is already on file for this read.",
+                },
+                409,
+              );
+            case "invalid":
+              return json(
+                { error: "invalid_request", message: "Check the price, currency and note." },
+                422,
+              );
+            default:
+              return unconfirmed();
+          }
+        } catch {
+          return unconfirmed();
         }
-        if (typeof b.request_id !== "string" && typeof b.legibility_id !== "string") {
-          return json(
-            {
-              error: "invalid_request",
-              message: "Provide request_id or legibility_id to link the outcome to a read.",
-            },
-            422,
-          );
-        }
-
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.from("outcome_reports").insert({
-          user_id: principal.userId,
-          request_id: typeof b.request_id === "string" ? b.request_id : null,
-          legibility_id: typeof b.legibility_id === "string" ? b.legibility_id : null,
-          outcome,
-          observed_price: typeof b.observed_price === "number" ? b.observed_price : null,
-          observed_currency: typeof b.observed_currency === "string" ? b.observed_currency : null,
-          note: typeof b.note === "string" ? b.note.slice(0, 500) : null,
-        });
-        if (error) return json({ error: "insert_failed", message: error.message }, 500);
-        return json({ received: true }, 202);
       }),
     },
   },

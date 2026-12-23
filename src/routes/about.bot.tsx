@@ -25,7 +25,7 @@ export const Route = createFileRoute("/about/bot")({
     meta: pageMeta({
       title: "LegibilityBot · Legibility",
       description:
-        "LegibilityBot requests one page, once, as a plain GET, to record whether a machine can read it. It obeys robots.txt. This page explains what it does and how to block it.",
+        "How LegibilityBot checks a homepage, when it stops and how to request a review.",
       path: "/about/bot",
     }),
   }),
@@ -35,24 +35,21 @@ export const Route = createFileRoute("/about/bot")({
 /** What the bot does and does not do, stated as pairs so neither side can quietly drop. */
 const BEHAVIOUR: [string, string][] = [
   [
-    "One request, to your homepage",
-    "A single GET. It does not crawl your site, follow internal links, or come back on a schedule unless someone checks your domain again.",
+    "A homepage check",
+    "The checker requests robots.txt first. It follows permitted redirects and checks the destination rules. It does not browse links in the page.",
   ],
   [
-    "No headless browser",
-    "It does not execute your JavaScript. That is deliberate: an answer engine's crawler often does not either, so running one would flatter the result and measure the wrong thing.",
+    "HTML before scripts run",
+    "The checker looks for structured data in the HTML the server sends. It does not run JavaScript.",
   ],
   [
-    "No proxy, no residential IP",
-    "The capability to route around a refusal exists and is switched off. A site that refuses a plain request is recorded as having refused, which is the finding.",
+    "When the check stops",
+    "A rule that forbids the page stops the check. If we cannot verify the rules, the result is inconclusive. One failed request is not enough to say that you blocked access.",
   ],
+  ["No sign-in", "The checker does not submit forms or sign in to your site."],
   [
-    "Nothing is submitted",
-    "It does not post forms, accept cookies, log in, or touch anything behind an account.",
-  ],
-  [
-    "It reads the markup, not the people",
-    "What gets recorded is whether structured data was present and parseable. No personal data is collected from your pages, and no buyer data exists in this product at all.",
+    "What a saved check contains",
+    "We record the domain, time, finding and supporting details. If someone asks to save a free check, we link it to the email address they provide.",
   ],
 ];
 
@@ -71,16 +68,24 @@ function AboutBot() {
               You found this in your access log.
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-              LegibilityBot requested one page from your site. It was almost certainly because
-              someone entered your domain into the free checker at{" "}
+              You may see a request when someone uses the{" "}
               <Link to="/" className="text-signal underline underline-offset-4">
-                legibility.io
+                free homepage check
               </Link>
-              , which reads a single page and reports whether a machine can extract typed facts from
-              it.
+              , when we update our{" "}
+              <Link to="/readability" className="text-signal underline underline-offset-4">
+                weekly index
+              </Link>{" "}
+              or when the product API checks access to a page. A request for robots.txt does not
+              mean we read the page.
             </p>
 
-            <pre className="mt-8 overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground">
+            <pre
+              role="group"
+              aria-label="Crawler user agent"
+              tabIndex={0}
+              className="mt-8 overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground"
+            >
               {`User-Agent: ${BOT_UA}`}
             </pre>
           </div>
@@ -116,24 +121,26 @@ function AboutBot() {
               </h2>
             </div>
             <div className="space-y-6 text-muted-foreground">
-              <p>
-                Add this to your robots.txt. It is checked before the page is requested, so a
-                disallow means the page is never fetched at all.
-              </p>
-              <pre className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed">
+              <p>To ask LegibilityBot to skip your site, add this group to your robots.txt.</p>
+              <pre
+                role="group"
+                aria-label="Robots exclusion example"
+                tabIndex={0}
+                className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed"
+              >
                 {`User-agent: ${BOT_TOKEN}\nDisallow: /`}
               </pre>
               <p>
-                A site that blocks us is recorded as having chosen to, and that is published as a
-                finding rather than treated as an obstacle to get around. We do not retry from a
-                different address, and we do not interpret a refusal as a technical fault.
+                The checker and the weekly index honour this rule before requesting a page. The
+                index can report that robots.txt prevented a check. A free check alone does not add
+                your site to the index.
               </p>
               <p>
-                To remove a page we have already read,{" "}
+                To ask us to review a published finding or cached product data,{" "}
                 <Link to="/takedown" className="text-signal underline underline-offset-4">
                   file a takedown
                 </Link>
-                . We honour it within 24 hours.
+                . We aim to respond within 24 hours. Each request goes to a person for review.
               </p>
             </div>
           </div>
@@ -145,16 +152,14 @@ function AboutBot() {
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
                 §03 · what it records
               </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">
-                One verdict, from a closed list.
-              </h2>
+              <h2 className="font-display mt-3 text-4xl text-balance">What a finding means.</h2>
             </div>
             <div className="space-y-6 text-muted-foreground">
               <p>
-                A page is readable when typed facts can be extracted from it without guessing, which
-                in practice means JSON-LD or OpenGraph. When it is not readable, the reason is one
-                of these and nothing else. There is no free-text judgement of your site anywhere in
-                this product.
+                For a homepage we look for typed JSON-LD or at least two distinct Open Graph fields
+                with values. That tells us what markup we found, without establishing whether a
+                price or stock level is current. The first six findings below apply to homepage
+                checks. The last two describe individual product lookups.
               </p>
               <dl className="divide-y divide-hairline border-y border-hairline">
                 {FAILURE_REASONS.map((reason) => (
@@ -163,7 +168,13 @@ function AboutBot() {
                     className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-[200px_1fr]"
                   >
                     <dt className="font-mono text-xs uppercase tracking-widest text-signal">
-                      {reason}
+                      <Link
+                        to="/why/$reason"
+                        params={{ reason }}
+                        className="inline-flex min-h-6 items-center underline underline-offset-4"
+                      >
+                        {reason}
+                      </Link>
                     </dt>
                     <dd className="text-sm">{REASON_COPY[reason]}</dd>
                   </div>

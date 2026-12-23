@@ -6,30 +6,34 @@
  * than by care:
  *
  *   Robots is obeyed. A site that disallows us is recorded as a data point and is never
- *   fetched. The credibility of the referee is the whole asset and it can be destroyed
- *   once, so the fetch is not merely skipped by convention: checkRobots runs before the
- *   page request exists, and a disallow returns a finished observation.
+ *   fetched. readPermittedPage also checks the destination before following a redirect.
  *
  *   Spend is capped structurally. There is an item cap and a cost ceiling, both checked
  *   inside the loop, so a runaway sweep is impossible rather than unlikely.
  *
  * What this measures, precisely, because the published number has to say how it was made:
- * we issue one plain GET for the site's own homepage with an identifying user agent, and
- * classify the HTML that comes back. This is the same request an answer engine's crawler
- * makes. It deliberately does not run a headless browser and does not use the proxy-based
- * unblocker, which exists in the worker and stays switched off: a site being unreadable
- * without those is the finding, not a defect to work around.
+ * we request the site's own homepage with an identifying user agent and classify
+ * the initial HTML. This sweep never runs scripts or uses the worker's unblocker.
  *
  * Usage:
  *   bun scripts/sweep.ts --json            classify and print, write nothing
  *   bun scripts/sweep.ts                   classify and write to Supabase
  *   bun scripts/sweep.ts --cohort retail   one cohort only
  */
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { parseArgs } from "node:util";
+import { z } from "zod";
 import cohortData from "../src/data/cohorts.json";
 // One implementation of the verdict, shared with the public checker at /api/check. Two
 // copies would drift, and the first public disagreement would end the index's credibility.
-import { classify, isAllowedByRobots, type FailureReason } from "../src/lib/api/readability";
+import { classify, type HomepageReason } from "../src/lib/api/readability";
+import {
+  readPermittedPage,
+  RobotsDisallowedError,
+  RobotsUnavailableError,
+} from "../src/lib/api/permitted-page";
+import { MAX_INCONCLUSIVE_RATE, sweepState } from "../src/lib/api/index-freshness";
 import { nextObservation, type StoredObservation } from "../src/lib/api/observation-series";
 import { BOT_UA } from "../src/config/product";
 
@@ -53,7 +57,7 @@ type Observation = {
   target: string;
   method: string;
   readable: boolean;
-  failure_reason: FailureReason | null;
+  failure_reason: HomepageReason | null;
   http_status: number | null;
   confidence: number | null;
   robots_allowed: boolean;
@@ -66,14 +70,14 @@ type Observation = {
  * Recording, over PostgREST with the service role.
  *
  * Deliberately the same shape as sync-calibration.ts and sync-plans.ts rather than a
- * Supabase client: three fetches against a REST endpoint do not justify a dependency, and
+ * Supabase client: the CLI only needs JSON over HTTP, and
  * keeping the three scripts identical means one idiom to learn.
  *
- * Writing is opt-in. `--json` prints and records nothing, which is what every exploratory
+ * `--json` prints the readings and records nothing, which is what every exploratory
  * run should use, and is what proved this sweep's egress was sound before a single row was
  * ever written about a named company.
  */
-const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function dbHeaders(extra: Record<string, string> = {}) {
@@ -89,14 +93,41 @@ async function db(path: string, init: RequestInit & { headers?: Record<string, s
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
     headers: dbHeaders(init.headers),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    redirect: "error",
     ...(PROXY ? { proxy: PROXY } : {}),
-  } as RequestInit);
-  if (!res.ok) {
-    throw new Error(
-      `${init.method ?? "GET"} ${path} failed: HTTP ${res.status} ${await res.text()}`,
-    );
+  } as RequestInit).catch(() => null);
+  if (!res?.ok) {
+    // Public workflow logs must not echo an upstream diagnostic, query or credential.
+    await res?.body?.cancel().catch(() => {});
+    const reason = res ? `HTTP ${res.status}` : "no response";
+    throw new Error(`${init.method ?? "GET"} ${path.split("?")[0]} failed: ${reason}`);
   }
   return res;
+}
+
+async function records<T>(res: Response): Promise<T[]> {
+  const body = await res.json().catch(() => null);
+  if (!Array.isArray(body)) throw new Error("Incomplete database response.");
+  return body;
+}
+
+// Even a successful response can be a partial page. The history query needs
+// at most two rows, but must not treat a truncated response as no history.
+async function readRows<T>(path: string, limit = Infinity): Promise<T[]> {
+  const res = await db(path, { headers: { prefer: "count=exact" } });
+  const range = res.headers.get("content-range");
+  const total = Number(range?.match(/\/(\d+)$/)?.[1]);
+  const size = Math.min(total, limit);
+  const rows = await records<T>(res);
+  if (
+    !Number.isSafeInteger(total) ||
+    (res.status !== 200 && !(res.status === 206 && total > limit)) ||
+    range !== (size ? "0-" + (size - 1) : "*") + "/" + total ||
+    rows.length !== size
+  )
+    throw new Error(`Incomplete ${path.split("?")[0]} readback.`);
+  return rows;
 }
 
 /**
@@ -110,21 +141,6 @@ async function db(path: string, init: RequestInit & { headers?: Record<string, s
  */
 const PROXY = process.env.HTTPS_PROXY ?? process.env.https_proxy ?? undefined;
 
-async function withTimeout(url: string, ms: number): Promise<Response> {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), ms);
-  try {
-    return await fetch(url, {
-      redirect: "follow",
-      signal: ac.signal,
-      headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
-      ...(PROXY ? { proxy: PROXY } : {}),
-    } as RequestInit);
-  } finally {
-    clearTimeout(t);
-  }
-}
-
 /**
  * Second opinion on an alleged refusal, over a deliberately different client.
  *
@@ -133,11 +149,28 @@ async function withTimeout(url: string, ms: number): Promise<Response> {
  * paths are refused, the site is refusing machines rather than refusing one library.
  * Returns true only when the refusal reproduces.
  */
-async function confirmRefusal(target: string): Promise<boolean> {
+async function confirmRefusal(target: string, address: string): Promise<boolean> {
+  // A forward proxy can do its own resolution. Without a direct second
+  // connection to the inspected address the result stays inconclusive.
+  if (
+    PROXY ||
+    process.env.all_proxy ||
+    process.env.ALL_PROXY ||
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy
+  )
+    return false;
+  const url = new URL(target);
+  const port = url.port || (url.protocol === "https:" ? "443" : "80");
+  const peer = address.includes(":") ? "[" + address + "]" : address;
   try {
     const proc = Bun.spawn(
       [
         "curl",
+        "--disable",
+        "--globoff",
+        "--resolve",
+        url.hostname + ":" + port + ":" + peer,
         "-sS",
         "-o",
         "/dev/null",
@@ -152,7 +185,7 @@ async function confirmRefusal(target: string): Promise<boolean> {
       { stdout: "pipe", stderr: "ignore" },
     );
     const code = parseInt((await new Response(proc.stdout).text()).trim(), 10);
-    if (!Number.isFinite(code) || code === 0) return false; // no second opinion, so no accusation
+    if ((await proc.exited) !== 0 || !Number.isFinite(code) || code === 0) return false; // no second opinion, so no accusation
     return code === 403 || code === 401 || code === 429;
   } catch {
     return false;
@@ -160,47 +193,20 @@ async function confirmRefusal(target: string): Promise<boolean> {
 }
 
 async function observe(cohort: string, site: { domain: string; target: string }) {
-  const url = new URL(site.target);
-
-  // Robots first, always. The page request does not exist until this passes.
-  let robotsAllowed = true;
   try {
-    const r = await withTimeout(`${url.origin}/robots.txt`, FETCH_TIMEOUT_MS);
-    if (r.status === 200) {
-      robotsAllowed = isAllowedByRobots(await r.text(), url.pathname, USER_AGENT);
-    }
-  } catch {
-    robotsAllowed = true; // unreachable robots.txt means permitted, per the standard
-  }
-
-  if (!robotsAllowed) {
-    return {
-      cohort,
-      domain: site.domain,
-      target: site.target,
-      method: "none",
-      readable: false,
-      failure_reason: "robots_disallowed" as const,
-      http_status: null,
-      confidence: null,
-      robots_allowed: false,
-      cost_usd: 0,
-      envelope_hash: createHash("sha256").update(`robots_disallowed:${site.target}`).digest("hex"),
-      detail: "robots.txt disallows this path for our user agent. Recorded, not fetched.",
-    } satisfies Observation;
-  }
-
-  try {
-    const res = await withTimeout(site.target, FETCH_TIMEOUT_MS);
-    const html = await res.text();
+    const res = await readPermittedPage(site.target, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { accept: "text/html,application/xhtml+xml" },
+      ...(PROXY ? { proxy: PROXY } : {}),
+    });
 
     // Only pay for the second opinion when the first one alleges a refusal.
     let refusalConfirmed = true;
     if (res.status === 403 || res.status === 401 || res.status === 429) {
-      refusalConfirmed = await confirmRefusal(site.target);
+      refusalConfirmed = await confirmRefusal(res.url, res.address);
     }
 
-    const c = classify(res.status, html, refusalConfirmed);
+    const c = classify(res.status, res.body, refusalConfirmed);
     return {
       cohort,
       domain: site.domain,
@@ -221,14 +227,36 @@ async function observe(cohort: string, site: { domain: string; target: string })
       detail: c.detail,
     } satisfies Observation;
   } catch (e) {
-    const timedOut = e instanceof Error && (e.name === "AbortError" || /abort/i.test(e.message));
+    if (e instanceof RobotsUnavailableError)
+      throw new Error(`Could not verify robots.txt for ${site.domain}. Nothing recorded.`);
+    if (e instanceof RobotsDisallowedError) {
+      return {
+        cohort,
+        domain: site.domain,
+        target: site.target,
+        method: "none",
+        readable: false,
+        failure_reason: "robots_disallowed" as const,
+        http_status: null,
+        confidence: null,
+        robots_allowed: false,
+        cost_usd: 0,
+        envelope_hash: createHash("sha256")
+          .update(`robots_disallowed:${site.target}`)
+          .digest("hex"),
+        detail: "robots.txt disallows this path for our user agent. Recorded, not fetched.",
+      } satisfies Observation;
+    }
+    const timedOut =
+      e instanceof Error &&
+      (e.name === "AbortError" || e.name === "TimeoutError" || /abort/i.test(e.message));
     return {
       cohort,
       domain: site.domain,
       target: site.target,
       method: "none",
       readable: false,
-      failure_reason: (timedOut ? "timeout" : "error") as FailureReason,
+      failure_reason: (timedOut ? "timeout" : "error") as HomepageReason,
       http_status: null,
       confidence: null,
       robots_allowed: true,
@@ -236,20 +264,45 @@ async function observe(cohort: string, site: { domain: string; target: string })
       envelope_hash: createHash("sha256")
         .update(`${timedOut ? "timeout" : "error"}:${site.target}`)
         .digest("hex"),
-      detail: e instanceof Error ? e.message : String(e),
+      detail: timedOut ? "The request timed out." : "Could not verify the complete page.",
     } satisfies Observation;
   }
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  const jsonOnly = args.includes("--json");
-  const only = args.includes("--cohort") ? args[args.indexOf("--cohort") + 1] : null;
+// The writer submits whole milliseconds. A database receipt can include
+// trailing zeros and a UTC offset, but not a different microsecond.
+const stamp = z.iso.datetime({ offset: true });
+function sameInstant(received: string, sent: string) {
+  return (
+    stamp.safeParse(received).success &&
+    !/\.\d{3}\d*[1-9]/.test(received) &&
+    Date.parse(received) === Date.parse(sent)
+  );
+}
 
-  const cohorts = cohortData.cohorts.filter((c) => !only || c.id === only);
+async function main() {
+  const {
+    values: { json: jsonOnly, cohort: only },
+  } = parseArgs({
+    args: process.argv.slice(2),
+    options: { json: { type: "boolean" }, cohort: { type: "string" } },
+  });
+  const cohorts = cohortData.cohorts.filter((c) => only === undefined || c.id === only);
   if (cohorts.length === 0) {
     console.error(`No cohort matched "${only}".`);
     process.exit(1);
+  }
+
+  if (!jsonOnly && (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY))
+    throw new Error("Database configuration missing. No requests made.");
+
+  if (!jsonOnly) {
+    const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
+    const project = config.match(/^project_id\s*=\s*"([a-z0-9]+)"/m)?.[1];
+    const local =
+      !process.env.GITHUB_ACTIONS && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(SUPABASE_URL!);
+    if (!local && (!project || SUPABASE_URL !== `https://${project}.supabase.co`))
+      throw new Error("Database project mismatch. No requests made.");
   }
 
   const observations: Observation[] = [];
@@ -292,9 +345,11 @@ async function main() {
   // entirely an artefact of egress and would have been a catastrophic thing to publish
   // about twenty named companies. Transport-level errors are ours, not the sites', so a
   // run with too many of them is not a finding and must not be recorded.
-  const transportErrors = observations.filter((o) => o.failure_reason === "error").length;
+  const transportErrors = observations.filter(
+    (o) => o.failure_reason === "error" || o.failure_reason === "timeout",
+  ).length;
   const errorRate = transportErrors / observations.length;
-  if (errorRate > 0.25) {
+  if (errorRate > MAX_INCONCLUSIVE_RATE) {
     console.error(
       `::error::${transportErrors}/${observations.length} observations are transport errors ` +
         `(${(100 * errorRate).toFixed(0)}%). That is a broken sweep, not a finding about these ` +
@@ -316,31 +371,28 @@ async function main() {
       `(${((100 * unreadable.length) / observations.length).toFixed(0)}%), spend $${spend.toFixed(4)}`,
   );
 
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    console.error(
-      "\nSUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set, so nothing was recorded. " +
-        "Use --json if that was the intent.",
-    );
-    process.exit(1);
-  }
-
   // The run row opens before the observations so a crash mid-write leaves a 'running' row
   // rather than a silent gap. A sweep that died is a different thing from a sweep that
   // never started, and the table should be able to tell them apart.
   const startedAt = new Date().toISOString();
+  const start = {
+    started_at: startedAt,
+    cohorts: cohorts.map((c) => c.id),
+    attempted: observations.length,
+    cost_cap_usd: COST_CAP_USD,
+    item_cap: ITEM_CAP,
+    status: "running",
+  };
   const runRes = await db("sweep_runs?select=id", {
     method: "POST",
     headers: { prefer: "return=representation" },
-    body: JSON.stringify({
-      started_at: startedAt,
-      cohorts: cohorts.map((c) => c.id),
-      attempted: observations.length,
-      cost_cap_usd: COST_CAP_USD,
-      item_cap: ITEM_CAP,
-      status: "running",
-    }),
+    body: JSON.stringify(start),
   });
-  const runId = ((await runRes.json()) as { id: string }[])[0].id;
+  const opened = await records<{ id: string }>(runRes);
+  if (opened.length !== 1 || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(opened[0]?.id))
+    throw new Error("Could not identify one new sweep run.");
+  const runId = opened[0].id;
+  const openRun = `sweep_runs?id=eq.${runId}&status=eq.running`;
 
   // A row is written when a site differs from its own latest stored row, not from any earlier
   // one. Until 2026-12-22 a site that changed and then changed back matched an old row, the new
@@ -349,16 +401,23 @@ async function main() {
   // on_conflict still names the dedupe index explicitly. Without it, resolution=ignore-duplicates
   // applies only to the primary key, which is a fresh uuid on every row and so never conflicts.
   let inserted: number;
+  const blocked = observations.filter((o) => o.failure_reason === "blocked").length;
+  const totals = {
+    succeeded: observations.length - unreadable.length,
+    failed: unreadable.length,
+    blocked,
+  };
   try {
     const changed = (
       await Promise.all(
         observations.map(async (o) => {
-          const stored = (await (
-            await db(
-              `observations?target=eq.${encodeURIComponent(o.target)}` +
-                `&select=method,envelope_hash&order=observed_at.desc&limit=2`,
-            )
-          ).json()) as StoredObservation[];
+          const stored = await readRows<StoredObservation>(
+            `observations?target=eq.${encodeURIComponent(o.target)}` +
+              `&select=method,envelope_hash&order=observed_at.desc&limit=2`,
+            2,
+          );
+          if (stored.some((row) => !row.method || !/^[a-f0-9]{64}$/.test(row.envelope_hash)))
+            throw new Error("Invalid observation history.");
           return nextObservation(o, stored);
         }),
       )
@@ -370,39 +429,87 @@ async function main() {
         headers: { prefer: "return=representation,resolution=ignore-duplicates" },
         body: JSON.stringify(changed.map((o) => ({ ...o, run_id: runId, observed_at: startedAt }))),
       });
-      inserted = ((await insertRes.json()) as unknown[]).length;
+      inserted = (await records(insertRes)).length;
     }
     if (inserted !== changed.length) {
       throw new Error(`${changed.length} sites changed but only ${inserted} rows were stored`);
     }
+
+    // Compare what the public reader actually consumes, even on a no-op replay.
+    const rows = await readRows<Observation & { observed_at: string }>(
+      "domain_latest?select=domain,target,cohort,method,readable,failure_reason,observed_at,robots_allowed,http_status",
+    );
+    const latest = new Map(rows.map((r) => [r.target, r]));
+    const fields = [
+      "domain",
+      "cohort",
+      "method",
+      "readable",
+      "failure_reason",
+      "robots_allowed",
+      "http_status",
+    ] as const;
+    for (const seen of observations) {
+      const saved = latest.get(seen.target);
+      if (!saved || fields.some((field) => saved[field] !== seen[field]))
+        throw new Error(`Stored result does not match ${seen.domain}.`);
+    }
+    const candidate = {
+      ...start,
+      ...totals,
+      id: runId,
+      inserted,
+      status: "ok",
+      finished_at: new Date().toISOString(),
+    };
+    if (!only && !capped && sweepState(candidate, rows, Date.now()) !== "current")
+      throw new Error("The complete index could not be verified.");
   } catch (e) {
-    // Close the run as failed rather than leaving it 'running' forever. A row stuck in
-    // 'running' is indistinguishable from a sweep still in flight, and the reason the row is
-    // opened first is to tell a crash apart from a sweep that never started.
-    await db(`sweep_runs?id=eq.${runId}`, {
+    await db(openRun, {
       method: "PATCH",
       body: JSON.stringify({
         finished_at: new Date().toISOString(),
         status: "failed",
-        notes: e instanceof Error ? e.message.slice(0, 500) : String(e).slice(0, 500),
+        notes: "Recording or readback failed. Check the sweep workflow before retrying.",
       }),
     }).catch(() => {});
     throw e;
   }
 
-  const blocked = observations.filter((o) => o.failure_reason === "blocked").length;
-  await db(`sweep_runs?id=eq.${runId}`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      finished_at: new Date().toISOString(),
-      succeeded: observations.filter((o) => o.readable).length,
-      failed: unreadable.length,
-      blocked,
-      inserted,
-      cost_usd: spend,
-      status: capped ? "capped" : "ok",
-    }),
+  // A lost acknowledgement can mean the write committed. Re-read once by id.
+  // Never retry the insert or mark an already successful run as failed.
+  const finish = {
+    finished_at: new Date().toISOString(),
+    ...totals,
+    inserted,
+    cost_usd: spend,
+    status: capped ? "capped" : "ok",
+  };
+  await db(openRun, { method: "PATCH", body: JSON.stringify(finish) }).catch(() => {
+    console.error("::warning::Sweep completion unconfirmed. Checking the stored run once.");
   });
+  const receipts = await readRows<
+    typeof finish & { id: string; started_at: string; cohorts: string[]; attempted: number }
+  >(
+    `sweep_runs?id=eq.${runId}&select=id,started_at,cohorts,attempted,status,finished_at,succeeded,failed,blocked,inserted,cost_usd`,
+  );
+  const [receipt] = receipts;
+  if (
+    receipts.length !== 1 ||
+    receipt.id !== runId ||
+    !sameInstant(receipt.started_at, startedAt) ||
+    JSON.stringify(receipt.cohorts) !== JSON.stringify(start.cohorts) ||
+    receipt.attempted !== observations.length ||
+    !sameInstant(receipt.finished_at, finish.finished_at) ||
+    receipt.status !== "ok" ||
+    receipt.status !== finish.status ||
+    receipt.succeeded !== finish.succeeded ||
+    receipt.failed !== finish.failed ||
+    receipt.blocked !== blocked ||
+    receipt.inserted !== inserted ||
+    receipt.cost_usd !== spend
+  )
+    throw new Error("Sweep completion could not be verified. Reconcile the run before retrying.");
 
   console.error(
     `recorded run ${runId}: ${inserted} new observation(s) of ${observations.length} ` +
@@ -410,4 +517,11 @@ async function main() {
   );
 }
 
-if (import.meta.main) await main();
+if (import.meta.main)
+  await main().catch((error) => {
+    console.error(
+      "::error::Sweep failed.",
+      error instanceof Error ? error.message : "Unexpected error.",
+    );
+    process.exitCode = 1;
+  });

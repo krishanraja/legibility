@@ -15,11 +15,19 @@ export const claimSignUp = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const userId = (context as { userId: string }).userId;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin.rpc("record_email_verified", {
+    const { data, error, status } = await supabaseAdmin.rpc("record_email_verified", {
       _account_id: userId,
     });
     const row = data?.[0];
-    if (error || !row) {
+    if (
+      status !== 200 ||
+      error ||
+      !Array.isArray(data) ||
+      data.length !== 1 ||
+      typeof row?.first !== "boolean" ||
+      !(row.source === null || typeof row.source === "string") ||
+      !(row.invitation_id === null || typeof row.invitation_id === "string")
+    ) {
       if (error) console.error("[attribution] sign-up not recorded", error.code);
       return { first: false, channel: null, invitation_id: null };
     }

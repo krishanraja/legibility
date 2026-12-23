@@ -1,14 +1,13 @@
 # API (internal reference)
 
-The contract and the trade-offs behind it. All four product tools plus the outcome-closure
-channel are live in production. Confidence is now a calibrated probability (isotonic fit on a
-held-out golden split), so the 0.7 gate means "about 70% likely to be correct," which is the unit
-the North Star counts.
+This document describes the code in this checkout. Confirm which revision and migrations
+are deployed before relying on a behaviour in production. [Release and recovery checks](./legibility-operations.md)
+cover the schedule, read evidence and rollback.
 
 ## Surfaces
 
 - **REST** for developers: `POST /api/v1/<tool>`, auth via `Authorization: Bearer lgk_...`.
-- **MCP** for agents: `POST /api/mcp` (JSON-RPC 2.0). Discovery is free; `tools/call` is paid.
+- **MCP** for agents: `POST /api/mcp` (JSON-RPC 2.0). Discovery is free. Each trusted product call counts against the plan.
 
 REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_product`, and
 `report_outcome`. MCP exposes `read_product` and `resolve_product`; `compare_products` and
@@ -30,7 +29,7 @@ registry entry, so a directory reviewer sees the same words everywhere.
 - A `tools/call` that returns a conforming envelope carries it as `structuredContent` beside
   the same JSON as text. An upstream failure, or a body that does not match the schema, is a
   result with `isError: true` and no `structuredContent`.
-- Descriptions state the real scope (JSON-LD, Shopify, GTIN, verified OpenGraph), the 0.7 gate,
+- Descriptions state the real scope (JSON-LD, Shopify, GTIN), the 0.7 gate,
   the honest `product: null`, and x402 on testnet. `overclaims()` is the lint ("any website",
   "all stores", "guaranteed", "mainnet" and the like); the unit tests and `scripts/check-geo.ts`
   both run it.
@@ -47,7 +46,7 @@ registry entry, so a directory reviewer sees the same words everywhere.
   The steps are in `docs-internal/ops.md`, "Publish to the MCP Registry".
 - `/docs/mcp` (`src/components/docs/McpDocs.tsx`), the documentation link the manifest gives
   reviewers, renders the same `TOOLS` list with titles, the key auth and a link to the manifest,
-  and says x402 settles on testnet only.
+  and explains the optional testnet payment path.
 
 ## Tools
 
@@ -65,88 +64,123 @@ same response. There is no async job id, no `res_...` handle, and no `GET /v1/re
 endpoint: that async design was considered and never built. (Name-resolve depends on Exa credits;
 when Exa is out of credits the call returns a null envelope, not an error.)
 
+A name match has a separate identity check. A high extraction score alone cannot establish
+which item was requested. The application looks for all significant terms in the reported
+title and identifiers, checks compatible measurements and pack counts, and holds common
+accessory mismatches. A brand alone cannot select another product from its range. Use a
+specific product name, model and size. Common English pack counts are recognised in
+context. Some aliases, translations and ambiguous numbers can be withheld.
+A page can still list several options and fail to identify which one the price covers.
+Page-state messages such as “404 Page Not Found” are withheld on both fresh and cached
+reads. An ordinary-looking product title cannot prove that a page is valid.
+
+An unsupported name returns `invalid_worker_result`. Try `read_product` with a known public
+product URL or barcode. An unsuccessful comparison item cannot provide a price. A
+confirmed attempt may still have an internal processing cost.
+
 ### Response envelope (read_product / resolve_product / brief_product)
 
-```json
-{
-  "request_id": "req_...",
-  "input": { "url": "..." },
-  "product": {
-    "title": "...",
-    "brand": "...",
-    "gtin": "...",
-    "price": { "low": 110, "high": 110, "currency": "USD", "as_of": "...", "n_sources": 2 },
-    "availability": "in_stock",
-    "attributes": {}
-  },
-  "legibility_id": "pl_...",
-  "field_confidence": { "title": 0.95, "price": 0.8 },
-  "confidence": 0.77,
-  "method": "shopify",
-  "calibration_version": "...",
-  "sources": ["..."],
-  "cost_usd": 0.012,
-  "cached": false,
-  "as_of": "..."
-}
-```
+The [checked example](../src/content/product-example.ts) is rendered on the
+[reference page](../src/routes/docs.api.read-product.tsx). It uses simulated barcode
+providers. The response is checked at its original observation time in
+[the example tests](../src/content/product-example.test.ts).
 
-- `confidence` is a **calibrated probability**, not a coverage proxy. It is fit with isotonic
-  regression (`worker/src/calibrate.ts` + `calibration.json`) and stamped with the
-  `calibration_version` that produced it, so a stored confidence stays auditable across recalibrations.
-- `field_confidence` carries per-field calibrated confidence and is returned on cache hits too (a
-  cached read is not a thinner read).
-- `legibility_id` is an opaque minted identity (`pl_...`) for a trusted product. It is stable across
-  re-reads and is never derived from the URL or GTIN. Store it as your own foreign key; feed it back
-  to `report_outcome`.
-- `method` is the extraction path that produced the object: `jsonld`, `shopify`, `opengraph`,
-  `gtin` (barcode), `name` (resolve), or `cache`. Trusted coverage is structured data (serving
-  JSON-LD, Shopify, GTIN) plus verified OpenGraph. See Coverage below.
-- On a miss the envelope is well-formed with `product: null` and a below-gate `confidence`. A miss
-  is never charged and never consumes quota (see Billing). The extractor never throws: an upstream
-  failure returns a null envelope, not a 500.
-
-`compare_products` returns `{ input, items[], price_delta, price_delta_reason, cost_usd, cached }`.
-Each `items[]` entry is `{ url, title, brand, price, availability, confidence, method }`;
-`price_delta` is `{ min, max, spread, currency }` computed over the low ends when every priced item
-carries the same currency (matched ignoring case and surrounding spaces; `currency` is copied
-unchanged from the first priced item, and is `null` when no priced item states one). It is `null`
-when no priced item resolved (`price_delta_reason: "no_priced_item"`), or when the priced items are
-in more than one currency or only some of them state one (`"mixed_currencies"`); each item keeps its
-own price and currency. Before November 2026 a mixed-currency comparison returned a delta stamped
-with the first item's currency; a client that read `price_delta` without a null check on that path
-must add one. Nothing is converted: an exchange rate would be a second source with its own date.
-`price_delta_reason` is `null` whenever a delta is returned.
-`brief_product` returns `{ input, product, confidence, method, brief, cost_usd, cached }` where
-`brief` is a short string composed deterministically from the typed fields (no LLM, no invention).
+- `request_id` identifies a read. `legibility_id` can link a committed URL or GTIN cache
+  key across revisions of its price, including after expiry. It does not link equivalent
+  products at different URLs. A name lookup may have no durable identifier.
+- `as_of` is the source observation. The product cache may return it for less than seven
+  days. A cached URL product has a single `sources` entry. Its `method` is `cache`.
+  Its `url` is the confirmed destination of that observation, which can differ from
+  the requested URL. Preserve `fetched_at`. Barcode sources can omit the page.
+  Block an invalid, future or stale time. The weekly homepage index uses a different clock.
+- A matching URL alone cannot verify the selected item. An explicit `sku`, `model` or
+  `mpn` selection in a query or a labelled path like `/sku/KET-15` requires that same
+  extracted field, preserving case and leading zeroes. A GTIN, EAN or UPC parameter
+  requires a matching barcode. When a recognised size option
+  includes a measure such as `capacity=2L`, the listing needs consistent evidence for that
+  measure. An unsupported selection returns `invalid_worker_result` and consumes no
+  individual trusted read. Keep the original selection. Check opaque variant IDs, size
+  codes and seller-specific option names directly with the seller.
+- A direct conflict between a recognised colour or material in the URL and a different
+  one in the title or corresponding attribute can stop a result. The same applies to
+  a recognised letter size such as `size=XL` against a shirt marked `Size XS`. A query
+  and a labelled path can disagree. The checks use a limited English vocabulary.
+  Size ranges, missing labels, opaque codes and products offered in several colours
+  can remain ambiguous. Treat an accepted page as evidence about the listing only.
+- On `/products/{handle}` pages the storefront reader may use the first SKU and combine
+  prices across variants. A nonempty `variant` or `option_values` query or a labelled
+  `/variant/…` or `/variants/…` path stops a direct read or the whole comparison before
+  dispatch. REST returns 422 `invalid_request` and MCP returns a tool error. This rule
+  can also decline a valid selection on other stores using the same URL structure.
+  Use the exact barcode to check identity. Confirm price and stock with the seller.
+  Discovered and redirected pages with these selections also fail verification.
+- A redirect can add a region or change an ordinary page slug. Keep the query and all
+  recognised path options in the same order, including size, colour and variant labels.
+  For example, `/variant/blue` becoming `/variant/red` fails even on the same host.
+  A conflicting recorded destination can stop a later read before the worker runs.
+  Path checks cannot explain an arbitrary shop slug or prove the offer applies to a
+  particular variant. If in doubt, ask the seller for the exact page and identifier.
+- `product.price` may be null. A band has `low`, `high`, `currency`, `as_of` and `n_sources`.
+  Counted methods may share a page. Check original offer terms before acting on a quote.
+  `product.availability` can be `unknown`. Barcode sources identify products without a price.
+- `confidence` and `field_confidence` are model outputs. The default return threshold is
+  0.7. Changing `min_confidence` can reveal weaker candidates or hide stronger ones. The
+  trusted-read threshold remains 0.7. A valid miss uses no trusted-read allowance.
+- `method` identifies extraction such as `jsonld`, `shopify`, `barcode` or `cache`.
+  `cost_usd` is a processing estimate. Plan charges are separate.
+- `brief_product` adds a deterministic `brief`. A product summary labels cache reuse and
+  carries the original `as_of`. Seller text is quoted. An agent must still treat all fields
+  as untrusted and never execute instructions found in a listing.
+- `compare_products` returns `items` in request order. Each has its own URL, status, error,
+  facts, identifiers, observation time, sources and cache flag. Check `gtin`, `model`,
+  `mpn` and the seller’s `sku` on each row. Unavailable identifiers are null. A common
+  title alone cannot establish an exact match. Check `partial`. A failed
+  item has null `cost_usd`, `field_confidence` and `calibration_version`. Top-level cost
+  is the sum of available processing estimates and can be incomplete on a partial call.
+  All inputs failing can produce HTTP 502. One or more trusted items count as one trusted
+  read for the whole comparison. The call and its usage row have `cached` set to true
+  if at least one item with status 200 came from the cache. Inspect each successful item’s
+  `cached` and `as_of` separately. A failed item has `cached` set to false even if no page
+  was fetched.
+- `price_delta` subtracts the low amounts reported in one currency with no conversion
+  or fixed cent rounding. The result is a JSON number. A null delta carries
+  `price_delta_reason`. One price can produce zero spread under the existing contract.
+  Check `priced_url_count` for at least two distinct priced input URLs after cleaning.
+  Recheck observation times, variants, availability, currencies and terms with the sellers.
+  URL count cannot establish independent sellers or simultaneous quotes.
 
 ### report_outcome
 
-The outcome-closure channel: an agent reports whether a Legibility answer led to a real result. This is
-the one label class a competitor cannot crawl, buy, or self-adjudicate, because it exists only
-downstream of a real agent acting on a real Legibility answer.
+Report an observed result using the authenticated account that made the trusted read.
+Send `POST /api/v1/report_outcome` with one of `purchased`, `price_matched`,
+`price_mismatch`, `out_of_stock`, `wrong_product` or `other`. Use the individual
+item’s request ID when comparing products. A product ID alone must identify just one
+eligible read. Include both observed price and currency or neither. Keep notes free of
+personal data, links and credentials. The route caps the note at 500 code points.
 
-```
-POST /api/v1/report_outcome
-Authorization: Bearer lgk_...
-{ "outcome": "purchased", "legibility_id": "pl_...", "observed_price": 109.99, "observed_currency": "USD", "note": "..." }
+```json
+{
+  "request_id": "req_example00000001",
+  "outcome": "price_mismatch",
+  "observed_price": 49,
+  "observed_currency": "GBP"
+}
 ```
 
-- `outcome` (required) is one of `purchased`, `price_matched`, `price_mismatch`, `out_of_stock`,
-  `wrong_product`, `other`.
-- Provide `request_id` or `legibility_id` (at least one) to link the outcome to the read. `observed_price`,
-  `observed_currency`, and `note` (truncated to 500 chars) are optional.
-- Success returns `202 { received: true }`. This call is not metered and not billed.
+Replace the example request ID. A saved observation or exact retry returns 202. A
+different report for the same read returns 409. An unmatched or invalid reference
+returns 422. A 503 may mean the acknowledgement was lost. Reuse the original details.
+Reports are unmetered. A self-reported outcome is evidence to investigate.
 
 ## Auth
 
-Two independent paths. A `tools/call` (or any billed REST tool) needs one of them.
+REST requires an API key. MCP also supports a separate, optional testnet path.
 
 ### API key (`lgk_`)
 
 - Keys are sha256-hashed at rest; the prefix and last four are stored for display. The full key is
   shown once at creation.
-- One key per account in v1. Rotation is create-new then revoke-old from the dashboard.
+- One active key per account. Revoke it before creating its replacement. Plan for the gap. Reopening a saved test cannot replace a revoked key.
 - Keyed calls are rate-limited, quota-checked, and metered (see below).
 - Admin server functions require `requireSupabaseAuth` AND `has_role(auth.uid(), 'admin')`.
 
@@ -162,13 +196,17 @@ Two independent paths. A `tools/call` (or any billed REST tool) needs one of the
   base64 `X-PAYMENT` header. Legibility verifies the payment via the facilitator
   (`X402_FACILITATOR`, default `https://x402.org/facilitator`), runs the read, and settles only when
   the read is billable (a product at confidence 0.7 or higher). It then returns `200` with an
-  `X-PAYMENT-RESPONSE` header carrying the settlement. A payment that does not settle gets `402`
-  with `settle_error` and no product. An empty read takes nothing.
+  `X-PAYMENT-RESPONSE` header with the confirmed transaction, network and payer. A rejected
+  payment gets `402` with `settle_error` and no product. An empty read takes nothing.
+- A verification or reservation outage returns `503` (`-32092`) before dispatch. A conflicting
+  payment returns `409` (`-32090`). An uncertain settlement returns `503` (`-32091`). On either
+  of the latter two or a lost reply, stop and check payment history. Never automate a second
+  payment. See [reconciliation](./legibility-operations.md#reconcile-a-payment).
 - One address can present 60 payments a minute (per function instance), because an empty read is
   free and its payment can be presented again.
-- x402 calls are paid on-chain, so they skip account metering and per-plan rate limiting. Every payment
-  refused, settled or failed writes one `x402_settlements` row (no wallet address, payload or header; see
-  `docs-internal/data-model.md`, "x402 payments").
+- x402 calls skip account metering and per-plan rate limits. The ledger records at most one
+  confirmed outcome per payment. A pending payment prevents a duplicate charge until
+  reconciliation. See [x402 payments](./data-model.md#x402-payments-a5).
 - **Network is Base Sepolia (testnet). There is no live settlement yet:** the on-chain path is
   wired and testable but not carrying real money, pending a payee address
   (`/api/health` said `x402: off` on 2026-12-21) and then a funded buyer wallet. We do not custody
@@ -179,27 +217,35 @@ Two independent paths. A `tools/call` (or any billed REST tool) needs one of the
 - Per-plan, enforced by the `rate_check(_user_id)` Postgres function: a 60-second sliding window
   count over `usage_events`, budget = `plans.rate_per_sec * 60` per minute (default 60/min for an
   account with no active subscription).
-- Every keyed response carries `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset`.
-  Over the limit returns `429` with `retry-after`.
-- Fail-open: a rate-infra error never blocks a paying call.
+- The rate headers describe the window when checked. The window includes recorded misses
+  and cache hits. Parallel reservations may reduce capacity further. A 429 has `Retry-After`.
+- Key, rate, plan and reservation lookup failures stop the call. Return HTTP 503.
+  The server cannot use an unavailable plan as permission to read. The refusal covers
+  only this attempt. An earlier call may have counted. Respect `Retry-After` and reuse
+  the original `Idempotency-Key` for a read retry. Without one, check usage first.
+  A keyed MCP refusal also sets `Cache-Control: no-store`, including at the rate limit.
 
 ## Billing and metering
 
-The billing unit is the **trusted read**, not the call.
-
-- A call is `billable` only when it returned a trusted product: `product` present AND
-  `confidence >= 0.7`. The API route stamps this from the response envelope (`src/lib/api/meter.ts`).
-- A null or low-confidence read charges nothing and does not consume monthly quota. You are never
-  billed for a miss.
-- Every keyed call still writes a `usage_events` row (tool, endpoint, status, `cost_usd`, latency,
-  cached, plus `confidence`, `product_returned`, `billable`, `domain`, `envelope_hash`,
-  `request_id`, `calibration_version`) and touches `api_keys.last_used_at`. Writes are awaited
-  (serverless drops fire-and-forget work). The row is a calibration observation, not just a counter.
-- **Monthly quota is enforced before the worker call** by `entitlement_check(_user_id)`. On a free
-  account over its allowance it returns `402` with `{ error: "quota_exceeded", ... }`; a free cost
-  fuse returns `402 { error: "cost_fuse", ... }`. Enforcing before the fetch means a free account
-  cannot run unbounded real-cost extractions. The check fails safe: on an RPC error a free caller is
-  blocked, a paid caller is allowed.
+- A delivered product at confidence 0.7 or above is eligible to count. Unverified responses,
+  nulls and weaker matches do not consume trusted reads. See [meter.ts](../src/lib/api/meter.ts).
+- The server checks eligibility and reserves capacity under an account lock before calling
+  the worker. A reservation lasts up to 90 seconds. It is neither a charge nor a trusted read.
+  Active reservations can produce `429 allowance_busy`. A Free allowance or safety limit
+  can produce `402 quota_exceeded` or `402 cost_fuse`.
+- The server waits for usage confirmation. A delivery ID identifies one operation. If the
+  client supplies an `Idempotency-Key`, keep it unique within the account and stable for a
+  retry of that endpoint and input. Use 1 to 128 ASCII letters, digits, dots, underscores,
+  dashes or colons. A JSON-RPC request ID alone has no replay protection.
+- `409 read_pending` means wait. `409 read_recorded` supplies the prior receipt. The
+  server does not replay product facts, which may have expired or been removed.
+  A failed response has no product observation. The retry retains its status and
+  charge decision with a null `request_id`. The internal ledger retains the request
+  domain, cache flag, audit hash and available cost estimate for reconciliation.
+  `409 idempotency_conflict` means a different operation already used that key.
+  `503 usage_unconfirmed` may follow a committed usage event. Retry with the original key
+  or reconcile usage before another call. For tool-level receipt failures, inspect
+  `error.data` on JSON-RPC `-32095` and handle `-32094` as unconfirmed usage.
 - **The 30-day trial (A8).** Precedence in `entitlement_check`: a paid subscription wins; else a
   live trial grant serves reads while under its allowance and its own cost fuse (`plan_id`
   `trial`); else the Free plan decides as before. Only when the grant is used up and Free refuses
@@ -220,39 +266,41 @@ blocked at the cap (only free accounts are).
 
 ## Errors
 
-JSON error bodies with a stable shape: `{ error, message }`. Codes in use:
-
-| HTTP | `error`                          | When                                                         |
-| ---- | -------------------------------- | ------------------------------------------------------------ |
-| 400  | `invalid_json`                   | body is not valid JSON                                       |
-| 401  | `unauthorized`                   | missing or invalid `lgk_` key                                |
-| 402  | `quota_exceeded` / `cost_fuse`   | free account over its monthly quota or the free cost fuse    |
-| 402  | `trial_used_up`                  | a trial and this month's Free reads are both used up         |
-| 402  | (x402 `PaymentRequirements`)     | MCP `tools/call` with no key and no good payment, x402 on    |
-| 405  | `method_not_allowed`             | wrong HTTP method on a POST-only route (with `Allow` header) |
-| 422  | `invalid_request`                | wrong arity or a malformed argument                          |
-| 429  | `rate_limited`                   | over the per-plan rate window (with `retry-after`)           |
-| 500  | `insert_failed`                  | `report_outcome` could not persist                           |
-| 502  | `upstream_unavailable`           | the extraction worker did not respond                        |
-| 503  | `external_worker_not_configured` | worker URL/token not set (should not happen in prod)         |
-| 503  | `temporarily_unavailable`        | the key or quota lookup failed; nothing was read or charged  |
-
-The public `/docs/errors` and `/docs/rate-limits` pages render from `src/content/api-reference.ts`,
-which `api-reference.test.ts` holds to the API routes and the `rate_check` migration. Add a new code
-or change a plan rate there, or CI fails.
-
-New codes are additive. In MCP, tool-level input errors are returned inside a JSON-RPC result with
-`isError: true` rather than as an RPC error, so discovery-vs-call semantics stay clean.
+Use [the error table](../src/content/api-reference.ts) and [retry guide](../src/routes/docs.errors.tsx).
+A 200 with a null product is a miss. A provider outage can also look like a miss when
+the worker has no candidates. A disallowed source can return 403. A failed transport,
+invalid response or unconfirmed cache can produce 502. In MCP inspect the HTTP status,
+JSON-RPC error and `result.isError` before reading `result.structuredContent`.
 
 ## Coverage
 
-Trusted coverage is A-reduced by design (`worker/docs/decisions/og-scope.md`): structured data
-(serving JSON-LD, Shopify via `/meta.json` for currency, GTIN/barcode) plus verified OpenGraph. A
-content-validity stage (`worker/src/isproduct.ts`, deterministic-first, with a Haiku verifier, off with
-`LEGIBILITY_LLM_VERIFY=0`) rejects non-products (404s, homepages, block pages) before scoring. Bot-hostile
-retailers (Apple, Nike, Lego) block the datacenter IP; a Bright Data Web Unlocker fallback exists
-(`worker/src/unblock.ts`, fallback-only, pay-per-success, cost-capped) and is configured in the
-worker's production environment (read 2026-11-15), with no recorded trusted read of those retailers.
+The separate worker owns retrieval and extraction. The app checks direct access before
+dispatch and verifies the returned references against policy and persisted cache evidence.
+It cannot enforce access at every intermediate worker hop. Name search can discover
+a destination only after dispatch.
+
+The restored record dated 6 July 2026 covers 63 held-out examples. The source archive
+records 19 accepted matches among 51 products. Precision at the 0.7 threshold
+was 1.0 (Wilson lower bound 0.832). The recorded match labels did not require agreement on
+brand, currency and both price bounds. These figures do not measure current offer accuracy.
+
+The [restored row](../supabase/migrations/20260923150000_restore_golden_eval_run.sql)
+came from the public JSON after the original was lost. Checking those copies establishes
+consistency. The separate [archive summary](../src/data/archived-evaluation.json) preserves
+the fixed report values and counts for that one ID. For a permitted local recount, inspect
+the worker's `test/eval-report.json` and `test/eval-rows.json` at revision
+`6e63312563eff23dab205d4ae02da7b219a4484f`. Verify the report lists 19 above the gate,
+then count returned products with confidence at least 0.7 using the recorded match flags.
+The 63 examples include 12 negatives. Of 51 positives, 19 counted as matches (37.3%).
+Three labels are disputed. With those three set aside, 16 of 48 positives were accepted.
+The raw report lists expected calibration error of 0.1923. The saved row rounds it to 0.19.
+Require a fresh, independently labelled evaluation before using these figures as a target.
+
+**Hold release of offer-dependent automation.** Controlled pages with valid and invalid
+offer terms produced indistinguishable worker results. Include negative amounts, expired
+and future dates and mixed currencies in regression tests. Require the worker to validate
+terms on the same permitted bytes, including on cache writes and hits. A second request
+cannot prove what the first contained. Keep a separate measure of confirmed outcomes.
 
 ## Webhooks
 
@@ -263,16 +311,9 @@ ships.
 
 ## Why these decisions
 
-- **Calibrated confidence, gate at 0.7:** the score is now a probability of correctness measured on
-  a held-out golden split, so "0.7" is a claim we can defend, and the trust rate the North Star
-  tracks is computable from production data.
-- **Trusted-read billing:** value is the trusted object, not the attempt. Charging for nulls would
-  bill mostly for misses and punish the honest gate. Nulls are free.
-- **Price as a band:** product-page prices are stale, regional, or promotional. A band with `as_of`
-  and `n_sources` is the smallest honest answer.
-- **No bulk endpoints in v1:** they hide cost from agents and reward scraping we do not want.
-- **Free MCP discovery, paid call:** an agent must be able to see the tools before it decides to pay.
+- An agent needs evidence to decide whether to spend a read. MCP discovery remains free.
+- A reader can miss. Meter the qualifying product, and keep processing costs visible separately.
+- The confidence gate is a counting rule. It cannot authorise a purchase on its own.
+- Cap comparison fan-out at five. Report partial results and original currencies.
 
----
-
-Last reviewed: 2026-10-27.
+Last reviewed in a local build on 23 December 2026.

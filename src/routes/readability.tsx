@@ -1,71 +1,48 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { getIndex, type CohortRow, type DomainRow } from "@/lib/api/index.functions";
+import { EMPTY, getIndex, type CohortRow, type DomainRow } from "@/lib/api/index.functions";
 import { REASON_COPY, type FailureReason } from "@/lib/api/readability";
 import { bucket as sum, CHOSEN, DEFECT, INCONCLUSIVE } from "@/lib/api/cohort";
 import { APP_ORIGIN, BOT_TOKEN } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
 
-/**
- * The published index.
- *
- * llms.txt has advertised this since the repositioning and there has never been a page,
- * because no sweep had run against egress anyone trusted. One has now, and every refusal it
- * records was corroborated against production before a row was written.
- *
- * The presentation carries one analytical decision that the raw percentage does not. A site
- * that refuses a plain request and a site that renders only in JavaScript are both
- * "unreadable", and reporting them as one number would be the overclaim this whole product
- * argues against: six of the eight news failures here are publishers deliberately refusing
- * machines, which is a choice they are entitled to make, not a defect. So the page splits
- * what it found into refusal, defect and inconclusive, and puts the honest headline on the
- * defect column rather than the total.
- *
- * Every figure comes from cohort_readability, which is a view over the raw observations, so
- * dropping and rebuilding it reproduces the page exactly. The sample is twenty sites and the
- * page says twenty sites, everywhere, in the same breath as the percentage.
- */
-
+// The cohort is fixed, but its findings can change every week. The page and
+// its search metadata only describe the latest complete, verified snapshot.
 export const Route = createFileRoute("/readability")({
-  loader: () => getIndex(),
-  head: ({ loaderData }) => {
-    const total = (loaderData?.cohorts ?? []).reduce((n, c) => n + c.observations, 0);
-    const chosen = (loaderData?.cohorts ?? []).reduce((n, c) => n + sum(c, CHOSEN), 0);
-    const defect = (loaderData?.cohorts ?? []).reduce((n, c) => n + sum(c, DEFECT), 0);
-    const description = total
-      ? `Of ${total} well-known sites read once each with a plain request, ${chosen} refuse machines by choice and ${defect} could be read and are not. Method, sample size and every per-site verdict published.`
-      : "The machine-readability index over a fixed cohort of well-known sites.";
-    return {
-      meta: pageMeta({
-        title: "The machine readability index · Legibility",
-        description,
-        path: "/readability",
-      }),
-      scripts: [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Dataset",
-            name: "Legibility machine readability index",
-            description,
-            url: `${APP_ORIGIN}/readability`,
-            isAccessibleForFree: true,
-            creator: { "@id": `${APP_ORIGIN}/#org` },
-            measurementTechnique:
-              "One plain HTTP GET of each site's homepage with an identified user agent, no headless browser and no proxy fallback, classified into a closed set of eight outcomes.",
-            variableMeasured: "Whether typed facts can be extracted from the page without guessing",
-          }),
-        },
-      ],
-    };
+  loader: async ({ abortController }) => {
+    const startedAt = typeof window === "undefined" ? null : performance.now();
+    try {
+      const data = await getIndex({
+        signal: AbortSignal.any([abortController.signal, AbortSignal.timeout(8000)]),
+      });
+      return {
+        ...data,
+        startedAt,
+        receivedAt: typeof window === "undefined" ? null : performance.now(),
+      };
+    } catch {
+      // Offline refreshes must retire both the figures and their metadata.
+      return { ...EMPTY, startedAt, receivedAt: null };
+    }
   },
+  headers: () => ({ "cache-control": "no-store" }),
+  // Link previews can be cached after the index expires. Keep the date
+  // and result together with their visible figures in the rendered page.
+  head: () => ({
+    meta: pageMeta({
+      title: "The machine readability index · Legibility",
+      description:
+        "See which retail and news homepages expose JSON-LD or Open Graph before JavaScript runs. Legibility checks the same sites each Monday.",
+      path: "/readability",
+    }),
+  }),
   component: IndexPage,
 });
 
 function when(iso: string | null) {
-  return iso ? iso.slice(0, 10) : "not yet";
+  return iso ? new Date(iso).toISOString().slice(0, 10) : "not yet";
 }
 
 function DomainList({ rows }: { rows: DomainRow[] }) {
@@ -81,10 +58,16 @@ function DomainList({ rows }: { rows: DomainRow[] }) {
             <dt className="font-mono text-sm text-foreground">{d.domain}</dt>
             <dd className="font-mono text-xs text-signal">
               {d.readable ? (
-                <span className="text-verified">readable · {d.method}</span>
+                <span className="text-verified">
+                  {d.method === "jsonld" ? "JSON-LD" : "Open Graph"}
+                </span>
               ) : reason ? (
-                <Link to="/why/$reason" params={{ reason }} className="hover:underline">
-                  {reason}
+                <Link
+                  to="/why/$reason"
+                  params={{ reason }}
+                  className="underline underline-offset-4"
+                >
+                  {reason.replaceAll("_", " ")}
                 </Link>
               ) : (
                 "unknown"
@@ -92,7 +75,7 @@ function DomainList({ rows }: { rows: DomainRow[] }) {
             </dd>
             <dd className="text-sm text-muted-foreground">
               {d.readable
-                ? "Typed facts were extracted without guessing."
+                ? "We detected structured markup in the initial HTML."
                 : reason
                   ? REASON_COPY[reason]
                   : ""}
@@ -104,19 +87,100 @@ function DomainList({ rows }: { rows: DomainRow[] }) {
   );
 }
 
+function useCurrentIndex() {
+  const data = Route.useLoaderData();
+  const router = useRouter();
+  const [retired, retire] = useState<string | null>(null);
+  useEffect(() => {
+    const verify = () => void router.invalidate({ filter: (m) => m.routeId === Route.id });
+    if (data.state !== "current") {
+      window.addEventListener("online", verify);
+      return () => window.removeEventListener("online", verify);
+    }
+    // The server verified the reading between the request and response.
+    // Hide it at the earliest possible expiry, then recheck once after
+    // the latest possible expiry. This also covers a streamed response.
+    const navigation = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const start = data.startedAt ?? navigation?.requestStart ?? 0;
+    const finish = data.receivedAt ?? (navigation?.responseEnd || performance.now());
+    const hideAt = start + data.remainingMs;
+    const refreshAt = finish + data.remainingMs;
+    // A suspended tab can miss its timer. Use elapsed time on resume,
+    // without requiring the visitor's clock to match our server.
+    const wallAtOrigin = Date.now() - performance.now();
+    let timer: number;
+    let requested = false;
+    function resume() {
+      if (requested) return;
+      window.clearTimeout(timer);
+      const now = Math.max(performance.now(), Date.now() - wallAtOrigin);
+      if (now >= hideAt) retire(data.lastRun?.finished_at ?? null);
+      if (now >= refreshAt) {
+        requested = true;
+        verify();
+      } else {
+        timer = window.setTimeout(resume, Math.ceil((now < hideAt ? hideAt : refreshAt) - now));
+      }
+    }
+    timer = window.setTimeout(resume, Math.max(0, Math.ceil(hideAt - performance.now())));
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [data, router]);
+  return retired && data.lastRun?.finished_at === retired ? null : data;
+}
+
 function IndexPage() {
-  const { cohorts, domains, lastRun } = Route.useLoaderData();
+  const current = useCurrentIndex();
+  const { state, cohorts, domains, lastRun } = current ?? EMPTY;
+
+  if (!current)
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        <SiteHeader />
+        <main id="main-content" className="mx-auto max-w-[820px] px-6 py-24">
+          <h1 className="font-display text-5xl text-balance">Checking for a newer index</h1>
+          <p role="status" className="mt-6 text-lg text-muted-foreground">
+            The previous figures have expired.
+          </p>
+        </main>
+        <SiteFooter />
+      </div>
+    );
 
   if (!cohorts.length) {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <SiteHeader />
-        <main id="main-content" className="mx-auto max-w-[820px] px-6 py-24">
-          <h1 className="font-display text-5xl">No sweep has been recorded.</h1>
+        <main id="main-content" className="mx-auto max-w-[820px] px-6 py-24 wrap-anywhere">
+          <h1 className="font-display text-5xl text-balance">
+            {state === "empty"
+              ? "No sweep has been recorded."
+              : state === "stale"
+                ? "The index is out of date."
+                : "The index is temporarily unavailable."}
+          </h1>
           <p className="mt-6 text-lg text-muted-foreground">
-            There is no index to show yet. Rather than publish a zero, which would read as a finding
-            about these sites, this page says plainly that nothing has been measured.
+            {state === "empty"
+              ? "The first complete check will appear here. We check the same homepages every Monday."
+              : state === "stale"
+                ? "The latest complete check is more than eight days old. Figures will return after the next verified sweep."
+                : "We could not verify the full set of results. Please try again later."}
           </p>
+          {state !== "empty" && (
+            <a
+              href="/readability"
+              className="mt-5 inline-flex min-h-11 items-center text-signal underline underline-offset-4"
+            >
+              {state === "stale" ? "Check again" : "Try again"}
+            </a>
+          )}
         </main>
         <SiteFooter />
       </div>
@@ -128,47 +192,60 @@ function IndexPage() {
   const chosen = cohorts.reduce((n, c) => n + sum(c, CHOSEN), 0);
   const defect = cohorts.reduce((n, c) => n + sum(c, DEFECT), 0);
   const inconclusive = cohorts.reduce((n, c) => n + sum(c, INCONCLUSIVE), 0);
-  const pct = (n: number) => Math.round((100 * n) / total);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
 
-      <main id="main-content">
+      <main id="main-content" className="wrap-anywhere">
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Dataset",
+            name: "Legibility machine readability index",
+            description: `On ${when(lastRun?.finished_at ?? null)} we detected structured markup on ${readable} of ${total} homepages. See the method and each site's result.`,
+            url: `${APP_ORIGIN}/readability`,
+            isAccessibleForFree: true,
+            creator: { "@id": `${APP_ORIGIN}/#org` },
+            dateModified: lastRun?.finished_at,
+            measurementTechnique:
+              "An identified crawler checks robots.txt and looks for JSON-LD or Open Graph in the initial HTML, without running JavaScript.",
+            variableMeasured: "Presence of supported markup on a site's homepage",
+          })}
+        </script>
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-[820px] px-6 py-20">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              Machine readability index · read {when(lastRun?.finished_at ?? null)}
+              Machine readability index · checked {when(lastRun?.finished_at ?? null)}
             </p>
             <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
-              {readable} of {total} well-known sites could be read by a machine.
+              We detected structured markup on {readable} of {total} homepages.
             </h1>
             <p className="mt-8 text-lg leading-relaxed text-muted-foreground">
-              Each site's homepage was requested once, with one plain GET, identified as {BOT_TOKEN}
-              , exactly as an answer engine's crawler would. No headless browser. No proxy to get
-              around a refusal. Twenty sites is a small sample and every figure below says so.
+              Each Monday, {BOT_TOKEN} checks the same retail and news homepages for JSON-LD or Open
+              Graph. We look at the HTML a crawler receives before JavaScript runs.
             </p>
             <p className="mt-4 text-lg leading-relaxed text-foreground">
-              The total is the least interesting part of it. What matters is that these are three
-              different findings wearing one word.
+              A homepage can pass while individual products are missing or out of date. This check
+              cannot verify prices, stock or catalogue coverage.
             </p>
 
             <dl className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-hairline bg-hairline sm:grid-cols-3">
               {[
                 [
-                  "Chose not to be read",
+                  "Access restricted",
                   chosen,
-                  "Refused the request or disallowed it in robots.txt. A decision, and often a reasonable one.",
+                  "A robots.txt rule, a refusal or a browser challenge stopped the check.",
                 ],
                 [
-                  "Could be read, and was not",
+                  "No usable markup",
                   defect,
-                  "Reachable and readable as a page, carrying nothing a machine can use without guessing.",
+                  "We received the page but could not use its markup for this check.",
                 ],
                 [
                   "Inconclusive",
                   inconclusive,
-                  "The read failed for reasons that are ours, not theirs. Counted against nobody.",
+                  "We could not complete the check. The result says nothing about the markup.",
                 ],
               ].map(([label, n, note]) => (
                 <div key={label as string} className="bg-background p-5">
@@ -185,10 +262,8 @@ function IndexPage() {
             </dl>
 
             <p className="mt-6 text-sm text-muted-foreground">
-              The middle column is the one with a cost attached. {defect} of {total} sites,{" "}
-              {pct(defect)} percent, are readable pages that a machine still cannot extract a fact
-              from. That is the problem this product measures, and it is the only one of the three
-              anybody can fix in an afternoon.
+              We withhold the figures if a sweep is incomplete, more than eight days old or
+              inconclusive for more than a quarter of the sites.
             </p>
           </div>
         </section>
@@ -199,7 +274,7 @@ function IndexPage() {
               §01 · by cohort
             </p>
             <h2 className="font-display mt-3 text-4xl text-balance">
-              News refuses on purpose. Retail mostly does not.
+              How retail and news homepages compare.
             </h2>
             <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
               {cohorts.map((c) => (
@@ -209,14 +284,13 @@ function IndexPage() {
                     <span className="text-muted-foreground">{c.domains} sites</span>
                   </div>
                   <p className="font-display mt-3 text-3xl">
-                    {c.readable} readable
-                    <span className="text-base text-muted-foreground"> of {c.observations}</span>
+                    {c.readable} of {c.observations} with markup
                   </p>
                   <dl className="mt-4 space-y-1 border-t border-hairline pt-3 font-mono text-xs">
                     {(
                       [
-                        ["chose not to be read", sum(c, CHOSEN)],
-                        ["could be read, and was not", sum(c, DEFECT)],
+                        ["access restricted", sum(c, CHOSEN)],
+                        ["no usable markup", sum(c, DEFECT)],
                         ["inconclusive", sum(c, INCONCLUSIVE)],
                       ] as [string, number][]
                     ).map(([k, v]) => (
@@ -237,12 +311,9 @@ function IndexPage() {
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
               §02 · every site
             </p>
-            <h2 className="font-display mt-3 text-4xl text-balance">
-              The whole cohort, with what was found.
-            </h2>
+            <h2 className="font-display mt-3 text-4xl text-balance">Results for each homepage.</h2>
             <p className="mt-4 max-w-2xl text-muted-foreground">
-              Nothing is aggregated away. Each verdict links to what that finding means, what it
-              costs and what would change it.
+              Follow a finding to see what it means and what to check next.
             </p>
             {cohorts.map((c) => (
               <div key={c.cohort} className="mt-10">
@@ -267,28 +338,23 @@ function IndexPage() {
             </div>
             <div className="space-y-5 text-muted-foreground">
               <p>
-                One plain GET of each homepage, identified as {BOT_TOKEN}, with robots.txt checked
-                first: a site that disallows us is recorded as having done so and its page is never
-                requested. No headless browser, and the proxy fallback that would read sites which
-                refuse machines exists and stays switched off, because a site being unreadable
-                without it is the finding.
+                We identify ourselves as {BOT_TOKEN} and check robots.txt before requesting a page,
+                including after a redirect. We skip disallowed pages. We never use a browser or an
+                unblocker for this index.
               </p>
               <p>
-                A refusal is only recorded as a refusal when a second, independent request path
-                reproduces it. Where the two disagree the verdict is inconclusive, because an index
-                that cannot tell must say so rather than pick the more interesting answer. Every
-                refusal published here was additionally corroborated against this site's own live
-                checker before it was recorded.
+                If a site returns HTTP 401, 403 or 429, we try the same address with a second
+                client. If that client cannot confirm the refusal, we mark the check inconclusive. A
+                visible browser challenge can also restrict access.
               </p>
               <p className="text-foreground">
-                The honest limits. Twenty sites is a small sample and a homepage is one page, so
-                nothing here describes a whole catalogue. The cohort is fixed rather than random,
-                chosen for being well known. A site can change between reads, and two of these did
-                while this index was being built.
+                This small, fixed sample cannot represent the wider web. A page can change between
+                checks. The date above shows when we last checked the full set, including sites
+                whose results stayed the same.
               </p>
               <p>
                 <Link to="/why" className="text-signal underline underline-offset-4">
-                  The eight findings, and what each one costs
+                  How to interpret a finding
                 </Link>
                 {" · "}
                 <Link to="/about/bot" className="text-signal underline underline-offset-4">
@@ -302,14 +368,14 @@ function IndexPage() {
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-[820px] px-6 py-16">
             <p className="text-muted-foreground">
-              Your own site is not in this cohort. The check on the front page reads it the same
-              way, with the same classifier, and returns one of the same eight answers.
+              Check your own homepage for structured markup. Your result stays separate from the
+              weekly index.
             </p>
             <a
               href="/#check"
               className="mt-5 inline-block rounded-sm bg-signal px-4 py-2 font-mono text-xs text-background hover:opacity-90"
             >
-              See what a machine sees
+              Check your homepage
             </a>
           </div>
         </section>

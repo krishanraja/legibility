@@ -69,6 +69,17 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Check reported measurements and pricing offline
+        run: bun test scripts/published-facts.test.ts
+
+      # Catch a broken sweep or reader before it reaches its schedule.
+      # Keep the same offline tests in the scheduled jobs as a preflight.
+      - name: Rehearse the cohort sweep offline
+        run: bun test scripts/sweep-offline.test.ts
+
+      - name: Check reporting and watchdogs offline
+        run: node --test scripts/production-readers.test.mjs
+
       - name: Unit tests with coverage
         run: bunx vitest run --coverage
 

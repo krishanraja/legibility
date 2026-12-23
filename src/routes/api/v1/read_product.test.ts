@@ -1,3 +1,4 @@
+import { cacheReply, sampleRead, sampleCode } from "@/test/worker-response";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -16,6 +17,11 @@ const h = vi.hoisted(() => ({
   entitlementCheck: vi.fn(),
   inserts: [] as Record<string, unknown>[],
   keyUpdates: [] as Record<string, unknown>[],
+}));
+
+vi.mock("@/lib/api/permitted-page", () => ({
+  assertPermitted: vi.fn(),
+  RobotsDisallowedError: class extends Error {},
 }));
 
 vi.mock("@/integrations/supabase/api-keys.server", () => ({
@@ -41,10 +47,22 @@ vi.mock("@/integrations/supabase/entitlement.server", () => ({
 
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: async (name: string, args: Record<string, unknown>) =>
+      ["verify_product_cache", "verify_product_source"].includes(name)
+        ? cacheReply(args)
+        : name === "reserve_product_read"
+          ? {
+              status: 200,
+              error: null,
+              data: { state: "reserved", delivery_id: args._delivery_id },
+            }
+          : Promise.reject(new Error("Unexpected RPC")),
     from: (table: string) => ({
       insert: (row: Record<string, unknown>) => {
         if (table === "usage_events") h.inserts.push(row);
-        return Promise.resolve({ error: null });
+        return {
+          select: () => ({ single: async () => ({ error: null, status: 201, data: row }) }),
+        };
       },
       update: (row: Record<string, unknown>) => ({
         eq: () => {
@@ -61,15 +79,7 @@ const ALLOWED_RL = { allowed: true, limit: 60, used: 1, reset: 60 };
 
 /** A trusted worker envelope. */
 function envelope(over: Record<string, unknown> = {}) {
-  return JSON.stringify({
-    request_id: "req_1",
-    product: { name: "Wool Runner" },
-    confidence: 0.93,
-    calibration_version: "iso-63",
-    cost_usd: 0.004,
-    cached: false,
-    ...over,
-  });
+  return JSON.stringify({ ...sampleRead(sampleCode), ...over });
 }
 
 function stubWorker(bodyText: string, status = 200) {
@@ -78,7 +88,10 @@ function stubWorker(bodyText: string, status = 200) {
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       calls.push({ url, init });
-      return { status, text: async () => bodyText } as Response;
+      return new Response(status === 204 ? null : bodyText, {
+        status,
+        headers: { "content-type": "application/json" },
+      });
     }),
   );
   return calls;
@@ -102,7 +115,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.inserts.length = 0;
   h.keyUpdates.length = 0;
-  process.env.LEGIBILITY_EXTRACTOR_URL = "https://legibility-worker.vercel.app/extract";
+  process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
   process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token-for-tests";
   h.validateApiKey.mockResolvedValue(PRINCIPAL);
   h.rateCheck.mockResolvedValue(ALLOWED_RL);
@@ -215,20 +228,18 @@ describe("read_product: input validation", () => {
     expect((await post({ gtin: "" }, AUTH)).status).toBe(422);
   });
 
-  it("forwards min_confidence only when it is a number", async () => {
+  it("forwards an explicit numeric threshold", async () => {
     const calls = stubWorker(envelope());
-    await post({ gtin: "1", min_confidence: 0.9 }, AUTH);
-    expect(JSON.parse(calls[0].init.body as string)).toEqual({ gtin: "1", min_confidence: 0.9 });
-
-    stubWorker(envelope());
-    const calls2 = stubWorker(envelope());
-    await post({ gtin: "1", min_confidence: "0.9" }, AUTH);
-    expect(JSON.parse(calls2[0].init.body as string)).toEqual({ gtin: "1" });
+    await post({ ...sampleCode, min_confidence: 0.9 }, AUTH);
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({
+      ...sampleCode,
+      min_confidence: 0.9,
+    });
   });
 
   it("sends the worker bearer token, never the caller's key", async () => {
     const calls = stubWorker(envelope());
-    await post({ gtin: "1" }, AUTH);
+    await post(sampleCode, AUTH);
     const sent = calls[0].init.headers as Record<string, string>;
     expect(sent.authorization).toBe("Bearer worker-token-for-tests");
     expect(JSON.stringify(sent)).not.toContain("lgk_valid");
@@ -237,7 +248,11 @@ describe("read_product: input validation", () => {
 
 describe("read_product: metering", () => {
   it("writes a billable row for a trusted read", async () => {
-    stubWorker(envelope({ confidence: 0.93 }));
+    stubWorker(
+      JSON.stringify(
+        sampleRead({ url: "https://www.allbirds.com/products/x" }, { confidence: 0.93 }),
+      ),
+    );
     const res = await post({ url: "https://www.allbirds.com/products/x" }, AUTH);
     expect(res.status).toBe(200);
     expect(h.inserts).toHaveLength(1);
@@ -255,7 +270,12 @@ describe("read_product: metering", () => {
   it("STILL writes a row for a null read, with billable false", async () => {
     // This is the behaviour the whole panel thesis depends on: a failed read is an
     // observation we keep, not an event we discard.
-    stubWorker(envelope({ product: null, confidence: 0.2 }));
+    stubWorker(
+      JSON.stringify({
+        ...sampleRead({ url: "https://www.lego.com/x" }, { confidence: 0.2 }),
+        product: null,
+      }),
+    );
     await post({ url: "https://www.lego.com/x" }, AUTH);
     expect(h.inserts).toHaveLength(1);
     expect(h.inserts[0]).toMatchObject({
@@ -272,48 +292,136 @@ describe("read_product: metering", () => {
         throw new Error("connection reset");
       }),
     );
-    const res = await post({ gtin: "1" }, AUTH);
+    const res = await post(sampleCode, AUTH);
     expect(res.status).toBe(502);
     expect(h.inserts).toHaveLength(1);
     expect(h.inserts[0]).toMatchObject({ status: 502, billable: false });
   });
 
   it("does not bill a below-gate read even though a product came back", async () => {
-    stubWorker(envelope({ confidence: 0.69 }));
-    await post({ gtin: "1" }, AUTH);
+    stubWorker(envelope({ confidence: 0.69, legibility_id: null }));
+    await post({ ...sampleCode, min_confidence: 0.5 }, AUTH);
     expect(h.inserts[0]).toMatchObject({ product_returned: true, billable: false });
   });
 
   it("touches last_used_at on the key alongside the meter row", async () => {
     stubWorker(envelope());
-    await post({ gtin: "1" }, AUTH);
+    await post(sampleCode, AUTH);
     expect(h.keyUpdates).toHaveLength(1);
     expect(typeof h.keyUpdates[0].last_used_at).toBe("string");
   });
 
-  it("still returns the worker body when metering throws", async () => {
-    // Metering is best-effort by design: a telemetry failure must not fail a paid call.
+  it("withholds the result if no usage receipt can be confirmed", async () => {
+    // A failed display touch alone remains harmless. An unconfirmed charge is different.
     stubWorker(envelope());
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     vi.spyOn(supabaseAdmin, "from").mockImplementation(() => {
       throw new Error("db down");
     });
-    const res = await post({ gtin: "1" }, AUTH);
-    expect(res.status).toBe(200);
-    expect((await res.json()).product).toEqual({ name: "Wool Runner" });
+    const res = await post(sampleCode, AUTH);
+    expect(res.status).toBe(503);
+    const answer = await res.json();
+    expect(answer.error).toBe("usage_unconfirmed");
+    expect(answer.product).toBeUndefined();
     vi.restoreAllMocks();
   });
 
   it("passes the worker status through rather than flattening it to 200", async () => {
     stubWorker(JSON.stringify({ error: "bad_input" }), 422);
-    const res = await post({ gtin: "1" }, AUTH);
+    const res = await post(sampleCode, AUTH);
     expect(res.status).toBe(422);
   });
 
   it("returns rate-limit headers on a success", async () => {
     stubWorker(envelope());
-    const res = await post({ gtin: "1" }, AUTH);
+    const res = await post(sampleCode, AUTH);
     expect(res.headers.get("x-ratelimit-limit")).toBe("60");
     expect(res.headers.get("content-type")).toBe("application/json");
   });
 });
+
+describe("read_product: response integrity", () => {
+  it.each([200, 201, 204, 206, 302, 401, 503])(
+    "keeps an invalid worker body private and nonbillable (%i)",
+    async (status) => {
+      const raw = JSON.stringify({
+        product: { title: "PRIVATE UPSTREAM NOTE" },
+        confidence: 1,
+        cost_usd: 4,
+      });
+      stubWorker(raw, status);
+      const res = await post({ gtin: "8076800195057" }, AUTH);
+      expect(res.status).toBe(502);
+      expect(await res.text()).not.toContain("PRIVATE UPSTREAM");
+      expect(h.inserts[0]).toMatchObject({
+        billable: false,
+        product_returned: null,
+        confidence: null,
+      });
+    },
+  );
+  it.each([NaN, -0.01, 1.01, "0.95", true, null])(
+    "rejects a malformed threshold before extraction (%j)",
+    async (min_confidence) => {
+      const calls = stubWorker("{}");
+      expect((await post({ gtin: "8076800195057", min_confidence }, AUTH)).status).toBe(422);
+      expect(calls).toHaveLength(0);
+    },
+  );
+  it.each([
+    { url: "https://user:pass@shop.example/" },
+    { url: "file:///home" },
+    { url: "http://localhost/" },
+    { gtin: "00000000" },
+    { gtin: "8076800195058" },
+    { gtin: "1" },
+  ])("rejects invalid selectors before extraction (%j)", async (input) => {
+    const calls = stubWorker("{}");
+    expect((await post(input, AUTH)).status).toBe(422);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+it("does not attempt a read with an invalid retry key", async () => {
+  const calls = stubWorker(envelope());
+  const res = await post(sampleCode, { ...AUTH, "idempotency-key": "bad key" });
+  expect(res.status).toBe(422);
+  expect(res.headers.has("retry-after")).toBe(false);
+  expect((await res.json()).error).toBe("invalid_retry_key");
+  expect(calls).toHaveLength(0);
+});
+
+it.each(["rate", "allowance"])(
+  "retrieves the earlier receipt when %s is exhausted",
+  async (gate) => {
+    if (gate === "rate")
+      h.rateCheck.mockResolvedValue({ allowed: false, limit: 60, used: 60, reset: 25 });
+    else h.entitlementCheck.mockResolvedValue({ allowed: false, reason: "quota_exceeded" });
+    const calls = stubWorker(envelope());
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const reply = (data: unknown) =>
+      ({ error: null, data, status: 200, statusText: "OK", count: null }) as never;
+    const mock = vi
+      .spyOn(supabaseAdmin, "rpc")
+      .mockResolvedValueOnce(
+        reply({ state: "recorded", request_id: "req_earlier", status: 200, billable: true }),
+      )
+      .mockResolvedValueOnce(reply({ state: "busy" }));
+    try {
+      const headers = { ...AUTH, "Idempotency-Key": "same-one" };
+      const res = await post(sampleCode, headers);
+      expect(res.status).toBe(409);
+      expect((await res.json()).receipt.request_id).toBe("req_earlier");
+      expect(mock).toHaveBeenCalledWith(
+        "reserve_product_read",
+        expect.objectContaining({ _delivery_id: null }),
+      );
+      expect((await post(sampleCode, { ...headers, "Idempotency-Key": "brand-new" })).status).toBe(
+        gate === "rate" ? 429 : 402,
+      );
+      expect(calls).toHaveLength(0);
+    } finally {
+      mock.mockRestore();
+    }
+  },
+);

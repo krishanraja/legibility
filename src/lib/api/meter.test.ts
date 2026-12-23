@@ -1,18 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { stampFromResponse } from "./meter";
+import { assessResponse } from "./meter";
+import { sampleRead } from "@/test/worker-response";
+import type { WorkerInput } from "./worker-result";
+const stampFromResponse = (text: string, input: WorkerInput) => assessResponse(text, input).stamp;
 
 /** Build a worker envelope with sensible defaults. */
 function envelope(over: Record<string, unknown> = {}) {
-  return JSON.stringify({
-    request_id: "req_abc",
-    product: { name: "Wool Runner" },
-    confidence: 0.91,
-    calibration_version: "iso-63-2026-07-05",
-    cost_usd: 0.004,
-    cached: false,
-    ...over,
-  });
+  return JSON.stringify({ ...sampleRead(URL_INPUT), legibility_id: null, ...over });
 }
 
 const URL_INPUT = { url: "https://www.allbirds.com/products/mens-wool-runner-go" };
@@ -33,10 +28,10 @@ describe("stampFromResponse: the billing gate", () => {
     expect(stampFromResponse(envelope({ confidence: 0.6999 }), URL_INPUT).billable).toBe(false);
   });
 
-  it("does not bill when the product is null even at high confidence", () => {
+  it("rejects a contradictory high-confidence null unless the caller raised the threshold", () => {
     const s = stampFromResponse(envelope({ product: null, confidence: 0.99 }), URL_INPUT);
     expect(s.billable).toBe(false);
-    expect(s.product_returned).toBe(false);
+    expect(s.product_returned).toBeNull();
   });
 
   it("does not bill when confidence is absent", () => {
@@ -67,7 +62,9 @@ describe("stampFromResponse: non-JSON and upstream failures", () => {
   it("distinguishes a parsed null product from an unparseable body", () => {
     // product_returned false means "the worker answered, with nothing".
     // product_returned null means "we could not tell". These must not collapse.
-    expect(stampFromResponse(envelope({ product: null }), URL_INPUT).product_returned).toBe(false);
+    expect(
+      stampFromResponse(envelope({ product: null, confidence: 0.2 }), URL_INPUT).product_returned,
+    ).toBe(false);
     expect(stampFromResponse("not json", URL_INPUT).product_returned).toBeNull();
   });
 
@@ -124,11 +121,38 @@ describe("stampFromResponse: envelope hash", () => {
 });
 
 describe("stampFromResponse: passthrough fields", () => {
+  it("keeps validated attempt costs without recording a delivery or trusted fields", () => {
+    const name = { name: "Allbirds 500 ml" };
+    const inverted = sampleRead(URL_INPUT, { price: 32 });
+    inverted.product!.price!.low = 48;
+    for (const read of [
+      sampleRead(name, { title: "Allbirds 2 L" }),
+      sampleRead(URL_INPUT, { title: "Page unavailable", cached: true }),
+      sampleRead(URL_INPUT, { title: "404 Page Not Found", cached: true }),
+      sampleRead(URL_INPUT, { title: "503 Service Unavailable" }),
+      inverted,
+    ]) {
+      const s = stampFromResponse(JSON.stringify(read), read.input);
+      expect(s).toMatchObject({
+        billable: false,
+        product_returned: null,
+        request_id: null,
+        calibration_version: null,
+        legibility_id: null,
+        confidence: null,
+        method: null,
+        cost_usd: read.cost_usd,
+        cached: read.cached,
+      });
+    }
+    expect(stampFromResponse(envelope({ cost_usd: -1 }), URL_INPUT).cost_usd).toBe(0);
+  });
+
   it("lifts request_id, calibration_version, cost and cached", () => {
-    const s = stampFromResponse(envelope({ cached: true, cost_usd: 0.012 }), URL_INPUT);
+    const s = stampFromResponse(JSON.stringify(sampleRead(URL_INPUT, { cached: true })), URL_INPUT);
     expect(s.request_id).toBe("req_abc");
     expect(s.calibration_version).toBe("iso-63-2026-07-05");
-    expect(s.cost_usd).toBe(0.012);
+    expect(s.cost_usd).toBe(0.0002);
     expect(s.cached).toBe(true);
   });
 
@@ -147,7 +171,7 @@ describe("stampFromResponse: passthrough fields", () => {
 
 describe("stampFromResponse: extraction method (A4)", () => {
   it("keeps a plain method token from the envelope", () => {
-    const s = stampFromResponse(JSON.stringify({ product: {}, method: "jsonld" }), {});
+    const s = stampFromResponse(envelope(), URL_INPUT);
     expect(s.method).toBe("jsonld");
   });
 
@@ -156,5 +180,52 @@ describe("stampFromResponse: extraction method (A4)", () => {
     expect(stampFromResponse(JSON.stringify({ method: "x".repeat(101) }), {}).method).toBeNull();
     expect(stampFromResponse(JSON.stringify({ method: 3 }), {}).method).toBeNull();
     expect(stampFromResponse("not json", {}).method).toBeNull();
+  });
+});
+
+it("rejects malformed product values and out-of-range confidence at the billing boundary", () => {
+  for (const product of [false, true, 42, "a name", [], {}, ["name"], undefined]) {
+    const stamp = stampFromResponse(envelope({ product }), URL_INPUT);
+    expect(stamp.billable).toBe(false);
+    expect(stamp.product_returned).toBeNull();
+  }
+  for (const confidence of [-0.01, 1.01]) {
+    const stamp = stampFromResponse(envelope({ confidence }), URL_INPUT);
+    expect(stamp.confidence).toBeNull();
+    expect(stamp.billable).toBe(false);
+  }
+});
+
+it("a higher threshold can reject a candidate without charging the user", () => {
+  const res = assessResponse(envelope({ product: null, confidence: 0.91 }), {
+    ...URL_INPUT,
+    min_confidence: 0.99,
+  });
+  expect(res.result.ok).toBe(true);
+  expect(res.stamp).toMatchObject({ billable: false, product_returned: false, confidence: 0.91 });
+});
+it("a real product with a lower caller threshold remains nonbillable", () => {
+  const res = assessResponse(envelope({ confidence: 0.69999 }), {
+    ...URL_INPUT,
+    min_confidence: 0,
+  });
+  expect(res.result.ok).toBe(true);
+  expect(res.stamp).toMatchObject({ billable: false, product_returned: true, confidence: 0.69999 });
+});
+it("does not trust a named but unverified object, a failed status or a missing calibration", () => {
+  for (const text of [
+    JSON.stringify({ product: { title: "Shoe" }, confidence: 1 }),
+    envelope({ calibration_version: null }),
+  ]) {
+    expect(stampFromResponse(text, URL_INPUT)).toMatchObject({
+      request_id: null,
+      product_returned: null,
+      billable: false,
+      confidence: null,
+    });
+  }
+  expect(assessResponse(envelope(), URL_INPUT, 201).stamp).toMatchObject({
+    billable: false,
+    product_returned: null,
   });
 });

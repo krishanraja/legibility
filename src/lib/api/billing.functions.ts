@@ -5,74 +5,82 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 
-async function stripePost(path: string, params: Record<string, string>, sk: string) {
-  const body = new URLSearchParams(params);
-  const res = await fetch(`${STRIPE_API}/${path}`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${sk}`, "content-type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  return (await res.json()) as Record<string, unknown> & { error?: { message?: string } };
-}
-
 import { APP_ORIGIN } from "@/config/product";
 
 function baseUrl() {
   return process.env.APP_BASE_URL ?? APP_ORIGIN;
 }
 
-/**
- * Turn a Stripe error into something safe to put in front of a visitor.
- *
- * Stripe's messages are written for the merchant, not the buyer. The one this account
- * returns today is "No valid payment method types for this Checkout Session. Please ensure
- * that you have activated payment methods compatible with your chosen currency in your
- * dashboard (https://dashboard.stripe.com/settings/payment_methods)", which tells a customer
- * to go and configure someone else's Stripe account and reads as a broken product.
- *
- * The real message is logged, because whoever is on call needs the exact string, and the
- * caller gets a sentence that is true without being an instruction meant for somebody else.
- */
-function customerFacingStripeError(context: string, raw: string | undefined): Error {
-  console.error(`[billing] ${context}: ${raw ?? "no message"}`);
-  return new Error("Payments are not available right now. Nothing was charged.");
+async function portal(params: { customer: string; return_url: string }, sk: string) {
+  const path = "billing_portal/sessions";
+  const body = new URLSearchParams(params);
+  // A fresh click needs a new short-lived, potentially browser-bound portal session.
+  const key = crypto.randomUUID();
+  const res = await fetch(`${STRIPE_API}/${path}`, {
+    method: "POST",
+    signal: AbortSignal.timeout(8000),
+    redirect: "error",
+    headers: {
+      authorization: `Bearer ${sk}`,
+      "content-type": "application/x-www-form-urlencoded",
+      "Idempotency-Key": key,
+    },
+    body,
+  });
+  const { verifiedPortal } = await import("./checkout.server");
+  const session = await verifiedPortal(res, sk, params.customer, params.return_url);
+  if (!session) throw new Error("We could not open billing. Please try again.");
+  return session;
 }
 
-// Start a Stripe Checkout (subscription) for the signed-in user. Returns the hosted URL.
+// Only a signed-in account can start or resume checkout. Both the public
+// card and the billing screen send the price and terms the buyer saw.
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ plan: z.enum(["starter", "growth"]) }))
+  .validator(
+    z.object({
+      plan: z.enum(["starter", "growth"]),
+      amount: z.int().positive(),
+      terms: z.strictObject({
+        included: z.int().positive(),
+        overageMicros: z.int().positive(),
+        perMinute: z.int().positive(),
+      }),
+      replace: z.uuid().optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
-    const sk = process.env.STRIPE_SECRET_KEY;
-    if (!sk) throw new Error("Billing is not configured.");
-    const userId = (context as { userId: string }).userId;
-    const email = (context as { claims?: { email?: string } }).claims?.email;
-
+    const secret = process.env.STRIPE_SECRET_KEY;
+    if (!secret) throw new Error("Billing is not configured.");
+    const user = context.userId;
+    const email = context.verifiedEmail;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: plan } = await supabaseAdmin
-      .from("plans")
-      .select("stripe_price_id")
-      .eq("id", data.plan)
-      .single();
-    const priceId = plan?.stripe_price_id;
-    if (!priceId) throw new Error("That plan is not purchasable yet.");
-
-    const params: Record<string, string> = {
-      mode: "subscription",
-      "line_items[0][price]": priceId,
-      "line_items[0][quantity]": "1",
-      success_url: `${baseUrl()}/dashboard/billing?status=success`,
-      cancel_url: `${baseUrl()}/dashboard/billing?status=cancel`,
-      client_reference_id: userId,
-      "metadata[user_id]": userId,
-      "subscription_data[metadata][user_id]": userId,
-      allow_promotion_codes: "true",
-    };
-    if (email) params.customer_email = email;
-
-    const session = await stripePost("checkout/sessions", params, sk);
-    if (!session.url) throw customerFacingStripeError("checkout session", session.error?.message);
-    return { url: session.url as string };
+    const { openCheckout } = await import("./checkout.server");
+    const signal = AbortSignal.timeout(12000);
+    const result = await openCheckout({
+      ...data,
+      user,
+      email,
+      secret,
+      origin: baseUrl(),
+      signal,
+      async persist(_prior, _session) {
+        const response = await supabaseAdmin
+          .rpc("checkout_attempt", {
+            _user_id: user,
+            _plan: data.plan,
+            _amount: data.amount,
+            _terms: data.terms,
+            _prior,
+            _session,
+          })
+          .abortSignal(signal);
+        if (response.status !== 200 || response.error) throw Error("No checkout receipt");
+        return response.data;
+      },
+    });
+    if (result.state === "unavailable") console.error("[billing] checkout could not be verified");
+    return result;
   });
 
 // Open the Stripe billing portal for the signed-in user's existing customer.
@@ -84,19 +92,19 @@ export const createPortalSession = createServerFn({ method: "POST" })
     const userId = (context as { userId: string }).userId;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: sub } = await supabaseAdmin
+    const {
+      data: sub,
+      status,
+      error,
+    } = await supabaseAdmin
       .from("subscriptions")
       .select("stripe_customer_id")
       .eq("user_id", userId)
       .maybeSingle();
+    if (status !== 200 || error) throw new Error("We could not verify the billing account.");
     const customer = sub?.stripe_customer_id;
-    if (!customer) throw new Error("No billing account yet. Subscribe first.");
+    if (!customer || !/^cus_[A-Za-z0-9_]{1,250}$/.test(customer))
+      throw new Error("No billing account yet. Subscribe first.");
 
-    const session = await stripePost(
-      "billing_portal/sessions",
-      { customer, return_url: `${baseUrl()}/dashboard/billing` },
-      sk,
-    );
-    if (!session.url) throw customerFacingStripeError("portal session", session.error?.message);
-    return { url: session.url as string };
+    return portal({ customer, return_url: `${baseUrl()}/dashboard/billing` }, sk);
   });

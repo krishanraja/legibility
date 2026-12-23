@@ -2,7 +2,6 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Blocks, Inline } from "@/components/answers/Prose";
-import { ANSWERS_BY_SLUG } from "@/content/answers";
 import {
   ANSWERS_FEED_PATH,
   ANSWERS_PATH,
@@ -23,14 +22,19 @@ import { APP_ORIGIN } from "@/config/product";
  */
 
 export const Route = createFileRoute("/answers/$slug")({
-  loader: ({ params }) => {
-    const answer = ANSWERS_BY_SLUG[params.slug];
+  loader: async ({ params }) => {
+    const { ANSWERS_BY_SLUG } = await import("@/content/answers");
+    const answer = ANSWERS_BY_SLUG.get(params.slug);
     // These URLs are indexed, so an unknown slug must say it is a 404 rather than render blank.
     if (!answer) throw notFound();
-    return { slug: answer.slug };
+    const related = answer.related.flatMap((slug) => {
+      const other = ANSWERS_BY_SLUG.get(slug);
+      return other ? [{ slug, title: other.title }] : [];
+    });
+    return { answer, related };
   },
-  head: ({ params }) => {
-    const a = ANSWERS_BY_SLUG[params.slug];
+  head: ({ loaderData }) => {
+    const a = loaderData?.answer;
     if (!a) return {};
     const url = answerUrl(a.slug);
     const answerText = inlineToText(a.answer);
@@ -111,9 +115,7 @@ export const Route = createFileRoute("/answers/$slug")({
 });
 
 function AnswerPage() {
-  const { slug } = Route.useLoaderData();
-  const a = ANSWERS_BY_SLUG[slug];
-  const related = a.related.map((r) => ANSWERS_BY_SLUG[r]).filter(Boolean);
+  const { answer: a, related } = Route.useLoaderData();
 
   return (
     <div className="min-h-screen bg-background text-foreground">

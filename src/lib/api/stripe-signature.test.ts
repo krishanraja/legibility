@@ -58,8 +58,17 @@ describe("verifySignature", () => {
     expect(verifySignature(tampered, header, SECRET, NOW_MS)).toBe(false);
   });
 
-  it("rejects a v1 of the wrong length (timingSafeEqual throws, must not leak)", () => {
+  it("rejects a v1 of the wrong length without throwing", () => {
     expect(verifySignature(BODY, `t=${NOW_S},v1=deadbeef`, SECRET, NOW_MS)).toBe(false);
+  });
+
+  it("checks each current v1 value during a signing secret rotation", () => {
+    const valid = sign(BODY, NOW_S);
+    const other = "v1=" + "f".repeat(64);
+    expect(verifySignature(BODY, valid + ", " + other, SECRET, NOW_MS)).toBe(true);
+    expect(verifySignature(BODY, other + "," + valid, SECRET, NOW_MS)).toBe(true);
+    expect(verifySignature(BODY, valid + ",t=" + NOW_S, SECRET, NOW_MS)).toBe(false);
+    expect(verifySignature(BODY, valid + "=", SECRET, NOW_MS)).toBe(false);
   });
 
   it("accepts a payload signed at the exact edge of the replay window", () => {
@@ -99,7 +108,10 @@ describe("mapStatus", () => {
     expect(mapStatus("unpaid")).toBe("past_due");
   });
 
-  it.each(["incomplete_expired", "paused", "", "something_new_from_stripe"])(
+  it("can resume a paused subscription without creating another one", () => {
+    expect(mapStatus("paused")).toBe("incomplete");
+  });
+  it.each(["incomplete_expired", "", "something_new_from_stripe"])(
     "falls back to canceled for the unrecognised status %s",
     (s) => {
       expect(mapStatus(s)).toBe("canceled");

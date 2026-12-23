@@ -1,3 +1,4 @@
+import { cacheReply, sampleRead } from "@/test/worker-response";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -18,6 +19,11 @@ const h = vi.hoisted(() => ({
   inserts: [] as Record<string, unknown>[],
 }));
 
+vi.mock("@/lib/api/permitted-page", () => ({
+  assertPermitted: vi.fn(),
+  RobotsDisallowedError: class extends Error {},
+}));
+
 vi.mock("@/integrations/supabase/api-keys.server", () => ({ validateApiKey: h.validateApiKey }));
 vi.mock("@/integrations/supabase/rate-limit.server", () => ({
   rateCheck: h.rateCheck,
@@ -29,10 +35,22 @@ vi.mock("@/integrations/supabase/entitlement.server", () => ({
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: async (name: string, args: Record<string, unknown>) =>
+      ["verify_product_cache", "verify_product_source"].includes(name)
+        ? cacheReply(args)
+        : name === "reserve_product_read"
+          ? {
+              status: 200,
+              error: null,
+              data: { state: "reserved", delivery_id: args._delivery_id },
+            }
+          : Promise.reject(new Error("Unexpected RPC")),
     from: (table: string) => ({
       insert: (row: Record<string, unknown>) => {
         if (table === "usage_events") h.inserts.push(row);
-        return Promise.resolve({ error: null });
+        return {
+          select: () => ({ single: async () => ({ error: null, status: 201, data: row }) }),
+        };
       },
       update: () => ({ eq: () => Promise.resolve({ error: null }) }),
     }),
@@ -40,11 +58,9 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 
 const AUTH = { authorization: "Bearer lgk_valid" };
-const ENVELOPE = JSON.stringify({
-  product: { title: "Sony WH-1000XM5" },
-  confidence: 0.88,
-  cost_usd: 0.01,
-});
+const ENVELOPE = JSON.stringify(
+  sampleRead({ name: "Sony WH-1000XM5" }, { title: "Sony WH-1000XM5" }),
+);
 
 function stubWorker(text: string, status = 200) {
   const calls: Array<{ body: string }> = [];
@@ -52,7 +68,7 @@ function stubWorker(text: string, status = 200) {
     "fetch",
     vi.fn(async (_u: string, init: { body: string }) => {
       calls.push({ body: init.body });
-      return { status, text: async () => text } as Response;
+      return new Response(text, { status, headers: { "content-type": "application/json" } });
     }),
   );
   return calls;
@@ -75,7 +91,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   h.inserts.length = 0;
-  process.env.LEGIBILITY_EXTRACTOR_URL = "https://legibility-worker.vercel.app/extract";
+  process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
   process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token";
   h.validateApiKey.mockResolvedValue({ userId: "user-1", keyId: "key-1" });
   h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
@@ -129,7 +145,7 @@ describe("resolve_product: the free-text guard", () => {
   });
 
   it("accepts the two-character minimum", async () => {
-    stubWorker(ENVELOPE);
+    stubWorker(JSON.stringify(sampleRead({ name: "XM" }, { title: "XM headphones" })));
     expect((await post({ name: "XM" }, AUTH)).status).toBe(200);
   });
 
@@ -165,8 +181,47 @@ describe("resolve_product: response and metering", () => {
     expect(h.inserts[0]).toMatchObject({ tool: "resolve_product", domain: "name:" });
   });
 
+  it.each([
+    "XM",
+    "Allbirds kettle 500 ml",
+    "Silk dress",
+    "Allbirds kettle XG-500",
+    "Allbirds dish soap 2 L",
+    "Allbirds kettle PB-550",
+    "Allbirds dish soap XG-550",
+  ])("withholds a contradictory or unrelated %s before recording a trusted read", async (name) => {
+    const read = sampleRead({ name }, { title: "Allbirds kettle 2 L XG-550", price: 49 });
+    stubWorker(JSON.stringify(read));
+    const res = await post({ name }, AUTH);
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.error).toBe("invalid_worker_result");
+    expect(body.message).toMatch(/read_product.*product URL or barcode.*No trusted read/);
+    expect(body).not.toHaveProperty("product");
+    expect(JSON.stringify(body)).not.toContain("XG-550");
+    expect(h.inserts).toHaveLength(1);
+    expect(h.inserts[0]).toMatchObject({
+      tool: "resolve_product",
+      status: 502,
+      cost_usd: read.cost_usd,
+      cached: false,
+      billable: false,
+      product_returned: null,
+      method: null,
+      confidence: null,
+      request_id: null,
+      meta: { worker_cost_complete: true },
+    });
+  });
+
   it("meters a null resolve as non-billable", async () => {
-    stubWorker(JSON.stringify({ product: null, confidence: 0.2 }));
+    stubWorker(
+      JSON.stringify({
+        ...sampleRead({ name: "something obscure" }),
+        product: null,
+        confidence: 0.2,
+      }),
+    );
     await post({ name: "something obscure" }, AUTH);
     expect(h.inserts[0]).toMatchObject({ billable: false });
   });

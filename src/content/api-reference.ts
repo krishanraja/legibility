@@ -6,6 +6,8 @@
 // sources that actually decide the behaviour (the rate_check migration, the plans seed and the
 // error literals in the API routes). If a test here fails, the page is wrong, not the test.
 
+import { PAYMENT_ATTEMPTS_PER_MINUTE } from "../lib/api/rate-limit";
+
 /** Per-plan request budget. rate_check() allows plans.rate_per_sec * 60 calls per minute. */
 export type RateRow = { planId: string; plan: string; perMinute: number };
 
@@ -24,8 +26,11 @@ export const RATE_WINDOW_SECONDS = 60;
 /** REST errors. `error` is the stable machine-readable field. */
 export type ErrorRow = { status: number; error: string; when: string };
 
+const accessUnavailable =
+  "This attempt stopped before a new read or charge. An earlier call may have counted. Wait for Retry-After, then reuse its Idempotency-Key or check usage.";
+
 export const REST_ERRORS: ErrorRow[] = [
-  { status: 400, error: "invalid_json", when: "The request body is not valid JSON." },
+  { status: 400, error: "invalid_json", when: "Send valid UTF-8 JSON no larger than 32 KiB." },
   {
     status: 401,
     error: "unauthorized",
@@ -49,47 +54,120 @@ export const REST_ERRORS: ErrorRow[] = [
   {
     status: 405,
     error: "method_not_allowed",
-    when: "Wrong HTTP method. The v1 tools accept POST only; the Allow header says which.",
+    when: "Wrong HTTP method. Use POST for the v1 tools.",
   },
   {
     status: 422,
     error: "invalid_request",
-    when: "Wrong arguments, for example both url and gtin, neither, or not 2 to 5 URLs to compare.",
+    when: "Check the selector and threshold. Compare 2 to 5 public URLs. For a selected storefront variant, send its barcode to read_product.",
   },
   {
     status: 429,
     error: "rate_limited",
     when: "Over your plan's per-minute budget. Wait for retry-after seconds.",
   },
-  { status: 500, error: "insert_failed", when: "report_outcome could not store the outcome." },
+  {
+    status: 403,
+    error: "source_restricted",
+    when: "This product was removed or access is disallowed. Choose another permitted source.",
+  },
+  {
+    status: 409,
+    error: "read_pending",
+    when: "The first call is still in progress. Wait for Retry-After and reuse its key and input.",
+  },
+  {
+    status: 409,
+    error: "read_recorded",
+    when: "Read the receipt for the earlier call. This retry did not spend a second read.",
+  },
+  {
+    status: 409,
+    error: "idempotency_conflict",
+    when: "This key belongs to another operation. Check the original path and input.",
+  },
+  {
+    status: 409,
+    error: "outcome_conflict",
+    when: "A different outcome is already on file for this read. The first one is unchanged.",
+  },
+  {
+    status: 422,
+    error: "unmatched_read",
+    when: "Use the request_id of a trusted read from your account, or the individual item in a comparison.",
+  },
+  {
+    status: 422,
+    error: "invalid_retry_key",
+    when: "Use 1 to 128 ASCII letters, digits, dots, dashes, underscores or colons.",
+  },
+  {
+    status: 429,
+    error: "allowance_busy",
+    when: "Reads in progress or a plan change affect this allowance. Wait for Retry-After.",
+  },
+  {
+    status: 502,
+    error: "invalid_worker_result",
+    when: "Check the exact item, identifier and size with the seller. The response could not be verified. No trusted read was counted.",
+  },
+  {
+    status: 502,
+    error: "offer_unverified",
+    when: "The service held back a priced result. Confirm the offer directly with the seller. An individual held read uses no allowance.",
+  },
+  {
+    status: 502,
+    error: "source_unconfirmed",
+    when: "Source access or the stored result could not be confirmed. No trusted read was counted.",
+  },
+  {
+    status: 503,
+    error: "outcome_unconfirmed",
+    when: "Send the same report again. The first request may already have saved it.",
+  },
+  {
+    status: 503,
+    error: "usage_unconfirmed",
+    when: "Your original read may have been recorded. Reuse its Idempotency-Key or check Usage before starting a new read.",
+  },
   {
     status: 502,
     error: "upstream_unavailable",
-    when: "The extraction worker did not respond in time. Safe to retry.",
+    when: "The reader could not complete this call. For a comparison, inspect the error on each item.",
   },
   {
     status: 503,
     error: "external_worker_not_configured",
-    when: "The extraction worker is not configured. Should not happen in production.",
+    when: "The product reader is unavailable. Wait before starting a new call.",
   },
   {
     status: 503,
     error: "temporarily_unavailable",
-    when: "We could not check your key or your plan. Nothing was read or charged. Wait for retry-after seconds.",
+    when: accessUnavailable,
   },
-];
+].sort((a, b) => a.status - b.status);
 
 /** JSON-RPC errors from POST /api/mcp, with the HTTP status that carries them. */
-export type McpErrorRow = { status: number; code: number; when: string };
+export type McpErrorRow = { status: number | string; code: number; when: string };
 
 export const MCP_ERRORS: McpErrorRow[] = [
   { status: 200, code: -32700, when: "The request body is not valid JSON." },
+  {
+    status: 400,
+    code: -32600,
+    when: "Invalid JSON-RPC message or unsupported MCP-Protocol-Version header. Use a string or safe integer ID on requests. Omit it on notifications. No read was charged.",
+  },
   { status: 200, code: -32601, when: "Unknown JSON-RPC method." },
-  { status: 200, code: -32602, when: "Unknown tool name in tools/call." },
+  {
+    status: 200,
+    code: -32602,
+    when: "Unknown tool name or malformed protocol version in initialize.",
+  },
   {
     status: 402,
     code: -32098,
-    when: "Keyed call: monthly quota reached, the Free usage safety limit hit, or a 30-day trial and this month's Free reads are both used up (nothing was charged).",
+    when: "Your monthly or Free safety limit was reached, or both the trial and Free reads have been used.",
   },
   {
     status: 401,
@@ -99,12 +177,37 @@ export const MCP_ERRORS: McpErrorRow[] = [
   {
     status: 503,
     code: -32097,
-    when: "We could not check your key or your plan. Nothing was read or charged. Wait for retry-after seconds.",
+    when: accessUnavailable,
   },
   {
     status: 429,
     code: -32099,
-    when: "Over your plan's per-minute budget, or over 60 paid calls a minute from one address.",
+    when: `Over your plan's per-minute budget or more than ${PAYMENT_ATTEMPTS_PER_MINUTE} x402 attempts per minute from one IP address on this server.`,
+  },
+  {
+    status: "401, 409, 422, 429",
+    code: -32095,
+    when: "The read could not start. See error.data.error for the retry, key or allowance code above and error.data.receipt if available.",
+  },
+  {
+    status: 503,
+    code: -32094,
+    when: "The usage receipt is unconfirmed. Reuse the original Idempotency-Key or check Usage.",
+  },
+  {
+    status: 503,
+    code: -32092,
+    when: "We could not verify the payment or its record. This call stopped before settlement.",
+  },
+  {
+    status: 503,
+    code: -32091,
+    when: "Settlement is unconfirmed. Do not pay again. Check your payment history and contact support.",
+  },
+  {
+    status: 409,
+    code: -32090,
+    when: "Payment is pending or already settled. Do not send another payment. Contact support if the product did not arrive.",
   },
   { status: 405, code: -32000, when: "GET instead of POST." },
 ];

@@ -2,9 +2,9 @@ name: Production reader count
 on:
   workflow_dispatch:
   schedule:
-    # Twice a day, so a takedown request is seen at most 12 hours after it arrives. The site
-    # promises to act on one within 24.
-    - cron: "43 5,17 * * *"
+    # Check after the 06:10 daily report and 06:20 Monday sweep deadline.
+    # Keep the checks 12 hours apart. Follow up independently if either is late.
+    - cron: "43 6,18 * * *"
 
 permissions:
   contents: write
@@ -17,16 +17,19 @@ jobs:
   refresh:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
       - run: node --test scripts/production-readers.test.mjs
+        timeout-minutes: 1
       - name: Read the counts without publishing any key or account id
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LEGIBILITY_INTERNAL_ROSTER_SHA256: ${{ secrets.LEGIBILITY_INTERNAL_ROSTER_SHA256 }}
         run: node scripts/production-readers.mjs
       - name: Publish only the aggregates to the existing state lines
+        timeout-minutes: 1
         run: |
           git diff --quiet -- NOW.md && exit 0
           git config user.name "github-actions[bot]"
@@ -35,9 +38,59 @@ jobs:
           git commit -m "docs(metrics): refresh the production counts"
           git push origin HEAD:main
       # Red until someone answers. Nothing else tells a person that a request has arrived.
-      - name: Fail if a takedown request or an alert is waiting
+      - name: Check takedowns, alerts, unresolved payments and incomplete free tests
         if: ${{ !cancelled() }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/production-readers.mjs --waiting
+
+      - name: Verify the last due UTC report against usage
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/production-readers.mjs --daily
+
+      # A failed measurement, queue or daily report must not skip this check.
+      - uses: oven-sh/setup-bun@v2
+        id: runtime
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        with:
+          bun-version: latest
+      - name: Load the same validation rules as the public index
+        id: validation
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        timeout-minutes: 1
+        run: bun install --production --frozen-lockfile --ignore-scripts
+      - name: Flag a missing Monday sweep or an unverified public index
+        if: ${{ !cancelled() && steps.validation.outcome == 'success' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bun --no-env-file scripts/production-readers.mjs --sweep
+      # A stored figure or an active tier can change between builds. Check
+      # each independently. A discrepancy never regenerates or publishes a file.
+      - name: Verify the reported evaluation
+        if: ${{ !cancelled() && steps.validation.outcome == 'success' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bun --no-env-file scripts/sync-calibration.ts --check
+      - name: Verify the advertised plan terms
+        if: ${{ !cancelled() && steps.validation.outcome == 'success' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bun --no-env-file scripts/sync-plans.ts --check
+      - name: Point the on-call founder to the incident runbooks
+        if: failure()
+        run: |
+          echo "::error title=Production checks need attention::Founder on call. See docs-internal/ops.md#runbooks."
+          {
+            echo "### Production checks need attention"
+            echo "The founder is on call. Check the failed steps and address pending takedowns within 24 hours."
+            echo "Reconcile the last verified reading and any interrupted sweep before retrying."
+            echo "[Incident runbooks](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs-internal/ops.md#runbooks)"
+          } >> "$GITHUB_STEP_SUMMARY"

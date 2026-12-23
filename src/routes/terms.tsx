@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -23,8 +23,8 @@ function Terms() {
       <main id="main-content" className="mx-auto max-w-3xl px-6 py-16">
         <h1 className="font-display text-5xl">Terms of service</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          Interim terms, plain language. Final text is under counsel review before paid general
-          availability. This is not legal advice.
+          Interim terms. Final wording requires legal review before paid general availability. This
+          is not legal advice.
         </p>
         <p className="mt-6 text-muted-foreground">
           Legibility is operated by Mindmaker LLC, a United States company, and Mindmaker Ltd, a
@@ -37,25 +37,24 @@ function Terms() {
 
         <Section n="01" title="The service">
           <p>
-            Legibility measures whether a machine can read a website and records why when it cannot.
-            It offers a free check of a single domain, publishes an index over a fixed cohort of
-            sites, and makes the same reading engine available as a REST API and an MCP server.
-            Through the API, a product URL, a GTIN barcode, or a fuzzy product name returns a typed
-            product object: factual attributes, a price expressed as a band, per-field and overall
-            confidence, the source method, and the per-call cost.
+            A free homepage check looks for signs a machine can read on one page. The checker
+            identifies itself and checks robots.txt before requesting the page. If you ask us to
+            save the finding, we keep it with your email and add you to our waitlist. Our separate
+            index reports on a fixed group of websites.
           </p>
           <p>
-            Checking a domain requests one page from it with an identified user agent, obeying
-            robots.txt. Nothing is stored against a domain unless someone asks for that read to be
-            sent to them. A site owner can have a record removed at any time, as set out below.
+            The product API looks up a product by URL, GTIN barcode or name. A successful read can
+            include product facts, confidence scores, a price range, a source method and the cost of
+            the read. The available tools differ between REST and MCP. A homepage finding cannot
+            tell you whether the API will find a particular product.
           </p>
         </Section>
 
         <Section n="02" title="Accounts and API keys">
           <p>
-            You are responsible for keeping your secret key (lgk_) confidential. Every call made
-            with your key is treated as made by you and is billed to your account. Rotate or revoke
-            a key from your dashboard if it is exposed.
+            Keep your secret key (lgk_) confidential. We treat calls made with your key as yours and
+            count trusted reads towards your allowance. If you expose a key, revoke it in your
+            dashboard and create a replacement.
           </p>
         </Section>
 
@@ -83,30 +82,37 @@ function Terms() {
           </p>
         </Section>
 
-        <Section n="05" title="Accuracy: confidence and price bands">
+        <Section n="05" title="Confidence and price ranges">
           <p>
-            Confidence scores are model outputs, not guarantees. Price is returned as a band with a
-            timestamp and source count, never as a single live quote. Do not rely on a value for a
-            high-stakes decision without your own verification. Results below the 0.7 confidence
-            gate are not returned as trusted.
+            A trusted read returns a product with an overall confidence score of at least 0.7. That
+            score estimates product accuracy. It cannot guarantee the price, currency, stock or
+            exact variant. A price range can come from a single page. Several methods can count the
+            same offer. Results can come from a cache for up to seven days.
+          </p>
+          <p>
+            Check the observation time and verify the offer with the seller before relying on it.
+            Confirm the variant, currency and final amount at checkout. Verify any result you use
+            for a high-stakes decision.
           </p>
         </Section>
 
         <Section n="06" title="Billing">
           <p>
-            Paid plans are billed monthly via Stripe for the subscription. Usage is counted per
-            call, and only calls that returned a trusted result are counted. Calls above your
-            included allowance are measured and shown to you, but they are not charged
-            automatically: we will not invoice you for usage above your plan without telling you
-            first. The Free tier stops at its allowance rather than charging anything. Autonomous
-            agents may also pay per call via x402, which today settles in test USDC on Base Sepolia,
-            a test network; x402 payments are independent of any Stripe account.
+            Stripe handles monthly subscriptions. We count a call towards your allowance only when
+            it returns a trusted product. A comparison that returns one or more trusted products
+            counts once. Free stops at its allowance. We show extra usage on paid plans and will
+            tell you before invoicing for it. We do not charge for extra usage automatically.
           </p>
           <p>
-            We may give an account a free trial of up to 30 days, for example as a Founding 200
-            member. A trial covers a stated number of trusted reads, there is one per account, it
-            needs no card, and nothing is charged for it. When it ends or is used up, the account is
-            on the Free plan.
+            We may offer one free trial per account, lasting up to 30 days with a stated number of
+            trusted reads. The trial needs no card and carries no charge. A paid subscription takes
+            priority. Without a paid plan, the Free allowance applies after the trial ends or runs
+            out.
+          </p>
+          <p>
+            Where enabled, the x402 test uses test USDC on Base Sepolia for individual product reads
+            and name lookups. It is separate from Stripe subscriptions. Test payments have no real
+            value.
           </p>
         </Section>
 
@@ -121,8 +127,12 @@ function Terms() {
 
         <Section n="08" title="Takedowns">
           <p>
-            Rights holders may request removal of cached data via the takedown form. We purge
-            matching cache entries promptly and can block re-caching of a source on request.
+            Rights holders may request removal of cached data via the{" "}
+            <Link to="/takedown" className="underline">
+              takedown form
+            </Link>
+            . Confirmation records the request for review. We purge matching cache entries promptly
+            and can block re-caching of a source on request.
           </p>
         </Section>
 
@@ -144,7 +154,7 @@ function Terms() {
         </Section>
 
         <p className="mt-12 text-xs text-muted-foreground">
-          Interim terms. Last updated: 27 October 2026. Pending final counsel review before paid GA.
+          Interim terms. Revised 22 December 2026. Pending legal review.
         </p>
       </main>
       <SiteFooter />

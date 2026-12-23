@@ -1,9 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { classify, normaliseDomainInput, isAllowedByRobots } from "@/lib/api/readability";
+import { requestJson } from "@/lib/api/bounded-json";
+import { classify, normaliseDomainInput } from "@/lib/api/readability";
 import { signVerdict, type Verdict as SignedVerdict } from "@/lib/api/check-signature";
-import { NotPublicError, publicFetch } from "@/lib/api/public-fetch";
-import { createLimiter, clientIp } from "@/lib/api/rate-limit";
-import { BOT_UA } from "@/config/product";
+import { NotPublicError } from "@/lib/api/public-fetch";
+import {
+  createLimiter,
+  limitPublicRequest,
+  HOMEPAGE_CHECKS_PER_MINUTE,
+} from "@/lib/api/rate-limit";
+import {
+  IncompletePageError,
+  readPermittedPage,
+  RobotsDisallowedError,
+  RobotsUnavailableError,
+} from "@/lib/api/permitted-page";
 
 /**
  * Public domain checker. The front page's primary action points here.
@@ -18,15 +28,11 @@ import { BOT_UA } from "@/config/product";
  * site they know, and being citable is worth more than a scary result.
  */
 
-// Declared identity, from src/config/product.ts. The +url in it must resolve, and does.
-const USER_AGENT = BOT_UA;
+// One deadline covers policy lookup, redirects and the complete response body.
 const TIMEOUT_MS = 12_000;
 
-/** Bounds the work one request can cause: two fetches, both short, both size-limited. */
-const MAX_BYTES = 2_000_000;
-
 /** Ten checks a minute per address. Shared implementation, see lib/api/rate-limit.ts. */
-const limiter = createLimiter(10, 60_000);
+const limiter = createLimiter(HOMEPAGE_CHECKS_PER_MINUTE, 60_000);
 
 /**
  * Sign the verdict so /api/capture can prove this service issued it.
@@ -44,113 +50,70 @@ function sign(v: SignedVerdict): string | undefined {
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      // The browser checks the observation against this time. A busy HTTP
+      // server can reuse a cached Date from the previous second.
+      date: new Date().toUTCString(),
+    },
   });
-}
-
-async function get(url: string): Promise<{ status: number; body: string }> {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
-  try {
-    const res = await publicFetch(url, {
-      signal: ac.signal,
-      headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
-    });
-    // Read with a cap rather than res.text(): a hostile or merely enormous response should
-    // not be able to exhaust the function's memory.
-    const reader = res.body?.getReader();
-    if (!reader) return { status: res.status, body: "" };
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.length;
-      chunks.push(value);
-      if (total >= MAX_BYTES) {
-        await reader.cancel();
-        break;
-      }
-    }
-    return { status: res.status, body: new TextDecoder().decode(Buffer.concat(chunks)) };
-  } finally {
-    clearTimeout(t);
-  }
 }
 
 export const Route = createFileRoute("/api/check")({
   server: {
     handlers: {
       POST: async ({ request }: { request: Request }) => {
-        if (limiter.limited(clientIp(request))) {
-          return json(
-            { error: "rate_limited", message: "Too many checks. Try again shortly." },
-            429,
-          );
-        }
+        const limited = limitPublicRequest(limiter, request, "checks");
+        if (limited) return limited;
 
         let payload: { domain?: unknown };
         try {
-          payload = await request.json();
-        } catch {
+          payload = (await requestJson(request)) as { domain?: unknown };
+        } catch (error) {
+          if (error instanceof RangeError) return json({ error: "bad_request" }, 413);
           return json({ error: "bad_request", message: "Send JSON." }, 400);
         }
-        if (typeof payload.domain !== "string") {
+        if (typeof payload?.domain !== "string") {
           return json({ error: "bad_request", message: "Enter a domain." }, 400);
         }
 
         const target = normaliseDomainInput(payload.domain);
         if ("error" in target) return json({ error: "bad_domain", message: target.error }, 422);
 
-        // Robots first, always, and the result is reported rather than worked around.
-        let robotsAllowed = true;
         try {
-          const r = await get(`https://${target.host}/robots.txt`);
-          if (r.status === 200) robotsAllowed = isAllowedByRobots(r.body, "/", USER_AGENT);
-        } catch {
-          robotsAllowed = true; // unreachable robots.txt means permitted, per the standard
-        }
-
-        if (!robotsAllowed) {
-          const verdict: SignedVerdict = {
-            host: target.host,
-            readable: false,
-            reason: "robots_disallowed",
-            method: "none",
-            detail: "robots.txt asks machines not to read this page. We did not fetch it.",
-            checked_at: new Date().toISOString(),
-          };
-          return json({ ...verdict, signature: sign(verdict) });
-        }
-
-        try {
-          const res = await get(target.url);
+          const res = await readPermittedPage(target.url, {
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+            headers: { accept: "text/html,application/xhtml+xml" },
+          });
           // No second-opinion path is available inside a serverless function, so a single
           // 403 is reported as inconclusive rather than as a block. The cohort sweep, which
           // can cross-check, is the thing allowed to call a site blocked.
           const classified = classify(res.status, res.body, false);
+          // Preserve the requested host for history. Keep the observed host
+          // inside the signed evidence, without copying a redirect's query.
+          const observed = new URL(res.url).hostname;
           const verdict: SignedVerdict = {
             host: target.host,
             readable: classified.readable,
             reason: classified.reason,
             method: classified.method,
-            detail: classified.detail,
+            detail:
+              observed === target.host
+                ? classified.detail
+                : `${classified.detail} (redirected to ${observed})`,
             http_status: res.status,
             checked_at: new Date().toISOString(),
           };
           return json({ ...verdict, signature: sign(verdict) });
         } catch (e) {
-          const timedOut = e instanceof Error && /abort/i.test(e.name + e.message);
+          const [reason, detail] = failure(e);
           const verdict: SignedVerdict = {
             host: target.host,
             readable: false,
-            reason: timedOut ? "timeout" : "error",
+            reason,
             method: "none",
-            detail: timedOut
-              ? "The site did not answer within 12 seconds."
-              : e instanceof NotPublicError
-                ? "The site leads to an address that is not on the public internet, so we did not read it."
-                : "We could not reach the site.",
+            detail,
             checked_at: new Date().toISOString(),
           };
           return json({ ...verdict, signature: sign(verdict) });
@@ -159,3 +122,26 @@ export const Route = createFileRoute("/api/check")({
     },
   },
 });
+
+function failure(error: unknown): ["robots_disallowed" | "timeout" | "error", string] {
+  if (error instanceof RobotsDisallowedError)
+    return [
+      "robots_disallowed",
+      "robots.txt asks machines to skip this page. We stopped before requesting it.",
+    ];
+  if (error instanceof RobotsUnavailableError)
+    return [
+      "error",
+      "We could not check robots.txt, so we stopped before reading the page. Try again later.",
+    ];
+  if (error instanceof NotPublicError)
+    return [
+      "error",
+      "The site leads to an address that is not on the public internet, so we did not read it.",
+    ];
+  if (error instanceof IncompletePageError)
+    return ["error", "We could not read a complete page within the check limits."];
+  if (error instanceof Error && /abort|timeout/i.test(error.name))
+    return ["timeout", "The site did not answer within 12 seconds."];
+  return ["error", "We could not reach the site."];
+}

@@ -43,14 +43,14 @@ export function parseAccountIdentifier(input: string): AccountIdentifier | null 
 type DbError = { code?: string | null; message?: string | null } | null | undefined;
 
 /** A refusal from the database, in plain words. Never echoes ids or input back. */
-export function internalListErrorMessage(error: DbError): string {
+export function internalListErrorMessage(error: DbError, fallback = "That did not save."): string {
   const message = error?.message ?? "";
   if (message.includes("internal_key_on_external_account")) {
     return "That key's account is not on the internal list. Add the account first.";
   }
   if (error?.code === "23514") return "That is not one of the internal classes.";
   if (error?.code === "23503") return "No account or key with that id.";
-  return "That did not save.";
+  return fallback;
 }
 
 export type WeeklyKeyRow = {
@@ -71,4 +71,70 @@ export function summariseWeek(rows: WeeklyKeyRow[]): {
     keys: rows.length,
     trustedReads: rows.reduce((sum, r) => sum + Number(r.trusted_reads), 0),
   };
+}
+
+/** Match the scheduled reader. Only an explicitly bounded first page
+ * may be shorter than the exact count. An unconfirmed zero is missing. */
+export function measuredRows<T>(
+  result: {
+    status: number;
+    data: T[] | null;
+    count: number | null;
+    error: unknown;
+  },
+  limit = Infinity,
+): T[] | null {
+  const { status, error, count, data } = result;
+  if (
+    error !== null ||
+    count === null ||
+    !Number.isSafeInteger(count) ||
+    (status !== 200 && !(status === 206 && count > limit)) ||
+    !Array.isArray(data) ||
+    data.length !== Math.min(count, limit)
+  )
+    return null;
+  return data;
+}
+
+/** An exact page of the wrong week is still the wrong answer. The Thursday
+ * determines the ISO year, including weeks split by 1 January. */
+export function weekStamp(asOf: Date) {
+  const monday = new Date(asOf);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const start = monday.toISOString().slice(0, 10);
+  const thursday = new Date(start);
+  thursday.setUTCDate(thursday.getUTCDate() + 3);
+  const year = thursday.getUTCFullYear();
+  const week = 1 + Math.floor((thursday.getTime() - Date.UTC(year, 0, 1)) / 604_800_000);
+  const isoWeek = year + "-W" + String(week).padStart(2, "0");
+  return { start, isoWeek };
+}
+
+export function currentWeek(rows: unknown[], asOf: Date) {
+  const { start, isoWeek } = weekStamp(asOf);
+  const seen = new Set<string>();
+  for (const value of rows) {
+    const row = value as WeeklyKeyRow | null;
+    if (
+      !row ||
+      row.week_start !== start ||
+      row.iso_week !== isoWeek ||
+      typeof row.key_id !== "string" ||
+      !UUID.test(row.key_id)
+    )
+      return null;
+    const key = row.key_id.toLowerCase();
+    const n = row.trusted_reads;
+    if (
+      seen.has(key) ||
+      !(typeof n === "number" || (typeof n === "string" && /^[1-9]\d*$/.test(n))) ||
+      !Number.isSafeInteger(Number(n)) ||
+      Number(n) < 1
+    )
+      return null;
+    seen.add(key);
+  }
+  const result = summariseWeek(rows as WeeklyKeyRow[]);
+  return Number.isSafeInteger(result.trustedReads) ? { ...result, isoWeek } : null;
 }

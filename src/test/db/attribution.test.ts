@@ -385,3 +385,44 @@ describe("A2: access", () => {
     await db.exec("RESET ROLE");
   });
 });
+
+it("drops private dimensions at signup, on key creation and at first use", async () => {
+  for (const raw of [
+    "192.0.2.12",
+    "2001:db8::1",
+    "2001:db8:0:0:0:0:0:4",
+    "LGK_" + "z".repeat(32),
+    "https://private.example/path",
+    "sk_live_" + "z".repeat(20),
+  ]) {
+    const untrusted = {
+      invitation_id: "legibility:" + raw,
+      utm_source: raw,
+      utm_campaign: raw,
+      utm_medium: "email",
+    };
+    const account = await signUp(untrusted);
+    const key = await makeKey(db, account);
+    await db.query("select public.record_key_creation($1,$2::jsonb)", [
+      key,
+      JSON.stringify(untrusted),
+    ]);
+    const record = (client: string) =>
+      db.query<{ kept: boolean }>("select public.record_key_client($1,$2) kept", [key, client]);
+    expect((await record(raw)).rows[0].kept).toBe(false);
+    await expect(
+      db.query("update public.attribution_touches set client=$1 where key_id=$2", [raw, key]),
+    ).rejects.toThrow();
+    expect((await record("catalogue-client/1.4")).rows[0].kept).toBe(true);
+    const rows = await touchesOf(account);
+    expect(rows).toHaveLength(2);
+    for (const t of rows)
+      expect(t).toMatchObject({
+        invitation_id: null,
+        utm_source: null,
+        utm_campaign: null,
+        utm_medium: "email",
+      });
+    expect(rows[1].client).toBe("catalogue-client/1.4");
+  }
+});

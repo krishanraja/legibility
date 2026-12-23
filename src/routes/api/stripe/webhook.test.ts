@@ -1,117 +1,232 @@
 import { createHmac } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The webhook decides which plan a paying customer is on, and its status code decides whether
- * Stripe sends the event again. So a subscription it cannot read must never be stored as "free"
- * and answered with a 200: that would downgrade a customer who has just paid, for good.
- */
-
-const SECRET = "whsec_synthetic";
-
-const h = vi.hoisted(() => ({
-  plan: { data: { id: "growth" }, error: null } as {
-    data: { id: string } | null;
-    error: { message: string } | null;
-  },
-  upserts: [] as Record<string, unknown>[],
-}));
-
+// Route-level delivery tests. The actual price lookup, linking of owners,
+// transactions, and quota effects are tested against PostgreSQL separately.
+const secret = "fixture signing value";
+const call = vi.hoisted(() => vi.fn());
+const reviews = vi.hoisted(() => ({ insert: vi.fn(), read: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => h.plan }) }),
-      upsert: async (row: Record<string, unknown>) => {
-        h.upserts.push(row);
-        return { error: null };
-      },
+      upsert: (value: unknown, options: unknown) => ({
+        abortSignal: () => reviews.insert(value, options),
+      }),
+      select: () => ({ eq: () => ({ abortSignal: () => ({ single: reviews.read }) }) }),
+    }),
+    rpc: (name: string, args: unknown) => ({
+      abortSignal: (signal: AbortSignal) => call(name, args, signal),
     }),
   },
 }));
-
-async function deliver(type: string, object: Record<string, unknown>) {
-  const body = JSON.stringify({ type, data: { object } });
-  const t = Math.floor(Date.now() / 1000);
-  const v1 = createHmac("sha256", SECRET).update(`${t}.${body}`).digest("hex");
-  const mod = await import("./webhook");
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- reaching into the route object */
-  const handlers = (mod.Route as any).options.server.handlers;
-  return (await handlers.POST({
-    request: new Request("https://legibility.io/api/stripe/webhook", {
-      method: "POST",
-      headers: { "stripe-signature": `t=${t},v1=${v1}` },
-      body,
-    }),
-  })) as Response;
-}
-
-const SUB = {
-  id: "sub_1",
-  customer: "cus_1",
+const user_id = "cb097317-3c67-4d2a-871a-c61229c438c3";
+const customer = "cus_A";
+const metadata = { user_id };
+const sub = {
+  id: "sub_A",
+  object: "subscription",
+  customer,
+  livemode: false,
+  metadata,
   status: "active",
-  items: { data: [{ price: { id: "price_growth" } }] },
-  metadata: { user_id: "user-1" },
+  cancel_at_period_end: false,
+  items: {
+    data: [
+      {
+        price: { id: "price_growth" },
+        current_period_start: 1800000000,
+        current_period_end: 1802000000,
+      },
+    ],
+  },
+  latest_invoice: { id: "in_A", customer, status: "paid" },
 };
-const CHECKOUT = { client_reference_id: "user-1", subscription: "sub_1" };
-
-function stripeAnswers(body: unknown, status = 200) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Response.json(body, { status })),
-  );
+const checkout = {
+  id: "cs_A",
+  customer,
+  subscription: sub.id,
+  mode: "subscription",
+  payment_status: "paid",
+  client_reference_id: user_id,
+  metadata,
+};
+const payload = (type: string, object: unknown) =>
+  JSON.stringify({ id: "evt_A", type, livemode: false, data: { object } });
+const body = payload("checkout.session.completed", checkout);
+async function deliver(raw = body, signatureKey = secret) {
+  const t = Math.floor(Date.now() / 1000);
+  const proof = createHmac("sha256", signatureKey)
+    .update(t + "." + raw)
+    .digest("hex");
+  const { Route } = await import("./webhook");
+  const request = new Request("https://legibility.io/api/stripe/webhook", {
+    method: "POST",
+    body: raw,
+    headers: { "stripe-signature": "t=" + t + ",v1=" + proof },
+  });
+  const handlers = (
+    Route.options as unknown as {
+      server: { handlers: { POST: (args: { request: Request }) => Promise<Response> } };
+    }
+  ).server.handlers;
+  return handlers.POST({ request });
 }
+const read = vi.fn();
+const fetchCursor = { data: { state: "fetch", cursor: 5 }, error: null };
+const recorded = { data: { state: "recorded" }, error: null };
+const retry = { data: { state: "retry" }, error: null };
+const failed = { data: null, error: { message: "private diagnostic" } };
 
 beforeEach(() => {
-  vi.unstubAllGlobals();
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
+  vi.stubEnv("STRIPE_SECRET_KEY", "synthetic");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  h.upserts.length = 0;
-  h.plan = { data: { id: "growth" }, error: null };
-  process.env.STRIPE_WEBHOOK_SECRET = SECRET;
-  process.env.STRIPE_SECRET_KEY = "synthetic";
+  read.mockReset().mockImplementation(async () => Response.json(sub));
+  vi.stubGlobal("fetch", read);
+  call
+    .mockReset()
+    .mockImplementation((_name, args) => (args._cursor === null ? fetchCursor : recorded));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
-describe("a completed checkout", () => {
-  it("stores the plan the customer paid for", async () => {
-    stripeAnswers(SUB);
-    expect((await deliver("checkout.session.completed", CHECKOUT)).status).toBe(200);
-    expect(h.upserts).toEqual([
-      expect.objectContaining({ user_id: "user-1", plan_id: "growth", status: "active" }),
-    ]);
-  });
-
-  it.each([
-    ["Stripe answers with an error", { error: { message: "rate limited" } }, 429],
-    ["the subscription carries no price", { ...SUB, items: { data: [] } }, 200],
-  ])("asks for redelivery and stores nothing when %s", async (_what, body, status) => {
-    stripeAnswers(body, status);
-    expect((await deliver("checkout.session.completed", CHECKOUT)).status).toBe(500);
-    expect(h.upserts).toEqual([]);
-  });
-
-  it("asks for redelivery when no plan has the price, or the lookup fails", async () => {
-    stripeAnswers(SUB);
-    h.plan = { data: null, error: null };
-    expect((await deliver("checkout.session.completed", CHECKOUT)).status).toBe(500);
-    h.plan = { data: null, error: { message: "down" } };
-    expect((await deliver("checkout.session.completed", CHECKOUT)).status).toBe(500);
-    expect(h.upserts).toEqual([]);
-  });
-});
-
-describe("subscription changes", () => {
-  it("does not downgrade on an update whose price matches no plan", async () => {
-    h.plan = { data: null, error: null };
-    expect((await deliver("customer.subscription.updated", SUB)).status).toBe(500);
-    expect(h.upserts).toEqual([]);
-  });
-
-  it("still records a cancellation whose price is gone", async () => {
-    h.plan = { data: null, error: null };
-    const ended = { ...SUB, status: "canceled" };
-    expect((await deliver("customer.subscription.deleted", ended)).status).toBe(200);
-    expect((await deliver("customer.subscription.deleted", { ...ended, items: {} })).status).toBe(
-      200,
+describe("the signed billing endpoint", () => {
+  it("reads the current subscription and submits a plan reference for one named customer", async () => {
+    expect((await deliver()).status).toBe(200);
+    expect(read).toHaveBeenCalledWith(
+      "https://api.stripe.com/v1/subscriptions/sub_A?expand[]=latest_invoice",
+      expect.objectContaining({ redirect: "error", cache: "no-store" }),
     );
-    expect(h.upserts.map((u) => u.plan_id)).toEqual(["free", "free"]);
+    expect(call).toHaveBeenLastCalledWith(
+      "reconcile_billing",
+      {
+        _event_id: "evt_A",
+        _kind: "checkout.session.completed",
+        _resource_id: "cs_A",
+        _cursor: 5,
+        _snapshot: expect.objectContaining({
+          customer,
+          subscription: sub.id,
+          user_id,
+          price: "price_growth",
+          status: "active",
+        }),
+      },
+      expect.any(AbortSignal),
+    );
+    expect(call.mock.calls[0][2]).toBe(read.mock.calls[0][1].signal);
   });
+  it("does not act on a bad signature, unparseable text, an oversized body or an unconfigured account", async () => {
+    expect((await deliver(body, "invalid")).status).toBe(400);
+    expect((await deliver("{")).status).toBe(400);
+    expect((await deliver(" ".repeat(1024 * 1024 + 1))).status).toBe(413);
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    expect((await deliver()).status).toBe(503);
+    expect(call).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+  });
+  it("does no work for an unrelated event and does not fetch Stripe twice for one receipt", async () => {
+    expect((await deliver(payload("payment_intent.created", {}))).status).toBe(200);
+    expect(call).not.toHaveBeenCalled();
+    call.mockReturnValueOnce(recorded);
+    expect((await deliver()).status).toBe(200);
+    expect(read).not.toHaveBeenCalled();
+    expect(call).toHaveBeenCalledOnce();
+  });
+  it.each([
+    [429, { error: { message: "private diagnostic" } }],
+    [200, {}],
+    [200, { ...sub, metadata: {} }],
+    [200, { ...sub, id: "sub_other" }],
+  ])("never acknowledges an unverifiable subscription (%#)", async (status, result) => {
+    read.mockResolvedValueOnce(Response.json(result, { status }));
+    expect((await deliver()).status).toBe(500);
+    expect(call).toHaveBeenCalledOnce();
+  });
+  it.each([body, payload("customer.subscription.updated", sub)])(
+    "requires redelivery if a plan is missing or its lookup failed (%#)",
+    async (raw) => {
+      call.mockReturnValueOnce(fetchCursor).mockReturnValueOnce(failed);
+      const result = await deliver(raw);
+      expect(result.status).toBe(500);
+      expect(await result.json()).toEqual({ error: "handler_failed" });
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(
+        /cus_A|sub_A|diagnostic|price_growth/,
+      );
+      expect(call).toHaveBeenCalledTimes(2);
+    },
+  );
+  it("permits a verified cancellation with a missing or retired price, without a remote dependency", async () => {
+    for (const items of [sub.items, undefined]) {
+      const ended = { ...sub, items, status: "canceled" };
+      expect((await deliver(payload("customer.subscription.deleted", ended))).status).toBe(200);
+      expect(call.mock.calls.at(-1)![1]._snapshot.status).toBe("canceled");
+    }
+    expect(read).not.toHaveBeenCalled();
+  });
+  it("rereads the current record once on concurrent delivery, using the same deadline", async () => {
+    call
+      .mockReturnValueOnce(fetchCursor)
+      .mockReturnValueOnce(retry)
+      .mockReturnValueOnce({ data: { state: "fetch", cursor: 6 } })
+      .mockReturnValueOnce(recorded);
+    expect((await deliver()).status).toBe(200);
+    expect(call.mock.calls.at(-1)![1]._cursor).toBe(6);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls[0][1].signal).toBe(read.mock.calls[1][1].signal);
+  });
+  it("leaves a persistent race for provider retry", async () => {
+    call.mockImplementation((_name, args) => (args._cursor === null ? fetchCursor : retry));
+    expect((await deliver()).status).toBe(500);
+    expect(call).toHaveBeenCalledTimes(4);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    retry,
+    failed,
+    { data: { state: "recorded", mismatch: true } },
+    { data: { state: "fetch", cursor: -1 } },
+  ])("refuses a failed or invalid probe (%#)", async (failure) => {
+    call.mockReturnValueOnce(failure);
+    expect((await deliver()).status).toBe(500);
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
+it("requires a definite commit receipt before acknowledging the event", async () => {
+  call.mockReturnValueOnce(fetchCursor).mockReturnValueOnce(fetchCursor);
+  expect((await deliver()).status).toBe(500);
+  expect(call).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledOnce();
+});
+
+it("requires a confirmed private review for operational exceptions", async () => {
+  const kind = "charge.dispute.created";
+  const notification = payload(kind, {
+    id: "dp_1",
+    customer: "cus_1",
+    metadata: { email: "private@example.test" },
+  });
+  reviews.insert.mockResolvedValue({ error: null });
+  reviews.read.mockResolvedValueOnce({ data: { kind }, error: null });
+  expect((await deliver(notification)).status).toBe(200);
+  expect(reviews.insert).toHaveBeenCalledWith(
+    {
+      stripe_event_id: "evt_A",
+      kind,
+      detail: "Check the dispute deadline and evidence in Stripe.",
+    },
+    { onConflict: "stripe_event_id", ignoreDuplicates: true },
+  );
+  for (const result of [failed, { data: null }, { data: { kind: "charge.refunded" } }]) {
+    reviews.read.mockResolvedValueOnce(result);
+    expect((await deliver(notification)).status).toBe(500);
+  }
+  reviews.insert.mockResolvedValueOnce(failed);
+  expect((await deliver(notification)).status).toBe(500);
+  expect(call).not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
 });

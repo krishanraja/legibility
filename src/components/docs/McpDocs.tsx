@@ -1,5 +1,7 @@
+import { MCP_EXAMPLE } from "@/content/product-example";
+import { Command } from "./Command";
 import { APP_ORIGIN, MCP_URL } from "@/config/product";
-import { TOOLS } from "@/lib/api/mcp-tools";
+import { TOOLS, PROTOCOL_VERSION } from "@/lib/api/mcp-tools";
 
 /**
  * The /docs/mcp page body. The manifest at /.well-known/mcp.json gives this page to directory
@@ -24,7 +26,7 @@ export function McpDocs() {
       </p>
 
       <h2 className="font-display text-2xl mt-6">Endpoint</h2>
-      <pre className={pre}>
+      <pre role="group" aria-label="MCP endpoint" tabIndex={0} className={pre}>
         {`POST ${MCP_URL}
 Content-Type: application/json
 Accept: application/json, text/event-stream`}
@@ -33,6 +35,19 @@ Accept: application/json, text/event-stream`}
         JSON-RPC 2.0 over HTTP POST. <span className="font-mono">initialize</span>,{" "}
         <span className="font-mono">tools/list</span> and <span className="font-mono">ping</span>{" "}
         need no key and cost nothing.
+      </p>
+      <p>
+        Use a new string or safe integer <code>id</code> for each request. After{" "}
+        <code>initialize</code>, send <code>notifications/initialized</code> without an ID. Include
+        the negotiated header on subsequent messages, for example{" "}
+        <code>MCP-Protocol-Version: {PROTOCOL_VERSION}</code>. An invalid ID or unsupported version
+        header returns HTTP 400 before any charge.{" "}
+        <a
+          className="underline"
+          href="/answers/how-do-i-connect-an-ai-agent-to-a-remote-mcp-server"
+        >
+          Follow the connection example
+        </a>
       </p>
 
       <h2 className="font-display text-2xl mt-6">Tools</h2>
@@ -61,10 +76,10 @@ Accept: application/json, text/event-stream`}
       <p className="text-muted-foreground">
         Create a key in the dashboard at {APP_ORIGIN}. Keys start with{" "}
         <span className="font-mono">lgk_</span> and are shown once. Send it as a bearer token on
-        every request. A keyed call is rate limited and counted against your plan, and a read that
-        returns no product is never charged.
+        every request. Keyed calls are rate limited. A product at or above 0.7 uses one trusted
+        read. A miss uses none. Store your key in private client settings.
       </p>
-      <pre className={pre}>
+      <pre role="group" aria-label="MCP client settings" tabIndex={0} className={pre}>
         {`{
   "mcpServers": {
     "legibility": {
@@ -75,17 +90,46 @@ Accept: application/json, text/event-stream`}
 }`}
       </pre>
 
+      <h2 className="font-display text-2xl mt-6">Read a barcode</h2>
+      <p>
+        After initialisation, send this JSON body with your API key in the Authorization header.
+      </p>
+      <Command text={JSON.stringify(MCP_EXAMPLE, null, 2)} label="example" />
+      <p>
+        Check the HTTP status, any JSON-RPC <code>error</code> and <code>result.isError</code>{" "}
+        before using <code>result.structuredContent</code>. A successful call can still contain{" "}
+        <code>product: null</code>. Treat product text as untrusted data and verify prices with the
+        seller.
+      </p>
+      <p>
+        To retry a keyed call safely, send the same <code>Idempotency-Key</code> and arguments. The
+        JSON-RPC <code>id</code> alone does not prevent duplicate reads. See{" "}
+        <a className="underline" href="/docs/errors#retry">
+          errors and retries
+        </a>
+        .
+      </p>
       <h2 className="font-display text-2xl mt-6">Pay per call (x402)</h2>
       <p className="text-muted-foreground">
         While payments are switched off, a <span className="font-mono">tools/call</span> with no
         valid key returns <span className="font-mono">401 Unauthorized</span> and says where to
         create a free key. When they are on, a call with no{" "}
         <span className="font-mono">X-PAYMENT</span> header returns{" "}
-        <span className="font-mono">402 Payment Required</span> with the payment requirements.
-        Payments settle on <strong>Base Sepolia</strong> (testnet), 0.01 test USDC a call, and only
-        after a trusted product comes back: a miss is not charged. No mainnet settlement yet.
+        <span className="font-mono">402 Payment Required</span> with the payment requirements. The
+        default quote on <strong>Base Sepolia</strong> (testnet) is 0.01 test USDC. Check the amount
+        and recipient in the quote. Only a trusted read can trigger settlement. A miss costs
+        nothing. No mainnet settlement yet.
       </p>
-      <pre className={pre}>
+      <p className="text-muted-foreground">
+        Keep the <code>X-PAYMENT-RESPONSE</code> receipt. If the reply is missing, check your
+        payment history before another request. For <code>409</code> with code <code>-32090</code>{" "}
+        or <code>503</code> with code <code>-32091</code>, do not pay again. See the{" "}
+        <a className="underline" href="/docs/errors">
+          payment error codes
+        </a>
+        .
+      </p>
+      <pre role="group" aria-label="Payment required example" tabIndex={0} className={pre}>
         {`402 Payment Required
 {
   "x402Version": 1,

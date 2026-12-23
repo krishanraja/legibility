@@ -19,7 +19,32 @@ describe("priceDelta: same currency", () => {
     });
   });
 
-  it("rounds the spread to two decimals", () => {
+  it.each([
+    ["KWD", 13.778, 13.779, 0.001],
+    ["BHD", 0.991, 1.005, 0.014],
+    ["JPY", 3200, 3201, 1],
+    ["USD", 1.2344, 1.2345, 0.0001],
+    ["TND", 0.001, 1, 0.999],
+    ["USD", 1e-8, 1e-7, 9e-8],
+    ["USD", 1.1e-7, 1.17e-7, 7e-9],
+    ["USD", 4.7085168e-317, 4.708517e-317, Number.MIN_VALUE],
+    ["GBP", 0, 0, 0],
+    ["GBP", 800000000000.004, 800000000000.005, 0.001],
+  ] as const)("preserves the observed difference in %s between %s and %s", (c, lo, hi, gap) => {
+    for (const prices of [
+      [at(lo, c), at(hi, c)],
+      [at(hi, c), at(lo, c)],
+    ]) {
+      expect(priceDelta(prices).price_delta).toEqual({
+        min: lo,
+        max: hi,
+        spread: gap,
+        currency: c,
+      });
+    }
+  });
+
+  it("removes binary subtraction noise from a two-decimal amount", () => {
     expect(priceDelta([at(98.1), at(120.3)]).price_delta?.spread).toBe(22.2);
   });
 

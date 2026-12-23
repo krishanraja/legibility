@@ -1,3 +1,4 @@
+import { cacheReply, sampleRead, sampleCode } from "@/test/worker-response";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LookupUnavailable } from "@/lib/api/unavailable";
@@ -18,14 +19,54 @@ import { LookupUnavailable } from "@/lib/api/unavailable";
 const PAYEE = `0x${"a1".repeat(20)}`;
 
 const h = vi.hoisted(() => ({
+  paymentLimit: vi.fn<import("@/lib/api/rate-limit").Limiter["take"]>(),
+  reserve: vi.fn(
+    async (
+      args: Record<string, unknown>,
+    ): Promise<{ data: unknown; error: unknown; status?: number }> => ({
+      error: null,
+      data: { state: "reserved", delivery_id: args._delivery_id },
+    }),
+  ),
+  lostUsage: false,
+  usageReadback: vi.fn(),
   validateApiKey: vi.fn(),
   recordKeyClient: vi.fn(),
   rateCheck: vi.fn(),
   entitlementCheck: vi.fn(),
   verifyPayment: vi.fn(),
   settlePayment: vi.fn(),
-  rpc: vi.fn(async () => ({ data: null, error: null })),
+  rpc: vi.fn(
+    async (
+      name: string,
+      args: Record<string, unknown>,
+    ): Promise<{ data: unknown; error: unknown; status?: number }> => ({
+      data:
+        name === "begin_x402_settlement"
+          ? { state: "reserved", id: args._attempt_id }
+          : name === "record_x402_settlement"
+            ? "recorded"
+            : null,
+      error: null,
+    }),
+  ),
   inserts: [] as Record<string, unknown>[],
+}));
+
+vi.mock("@/lib/api/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/rate-limit")>();
+  return {
+    ...actual,
+    createLimiter(...args: Parameters<typeof actual.createLimiter>) {
+      const limiter = actual.createLimiter(...args);
+      return { ...limiter, take: h.paymentLimit.mockImplementation(limiter.take) };
+    },
+  };
+});
+
+vi.mock("@/lib/api/permitted-page", () => ({
+  assertPermitted: vi.fn(),
+  RobotsDisallowedError: class extends Error {},
 }));
 
 vi.mock("@/integrations/supabase/api-keys.server", () => ({
@@ -50,14 +91,23 @@ vi.mock("@/lib/api/x402.server", async (importOriginal) => {
 
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: async (name: string, args: Record<string, unknown>) =>
+      ["verify_product_cache", "verify_product_source"].includes(name)
+        ? cacheReply(args)
+        : name === "reserve_product_read"
+          ? { status: 200, ...(await h.reserve(args)) }
+          : { status: 200, ...(await h.rpc(name, args)) },
     from: (table: string) => ({
       insert: (row: Record<string, unknown>) => {
         if (table === "usage_events") h.inserts.push(row);
-        return Promise.resolve({ error: null });
+        if (h.lostUsage) throw new Error("private connection failure");
+        return {
+          select: () => ({ single: async () => ({ error: null, status: 201, data: row }) }),
+        };
       },
+      select: () => ({ eq: () => ({ maybeSingle: h.usageReadback }) }),
       update: () => ({ eq: () => Promise.resolve({ error: null }) }),
     }),
-    rpc: h.rpc,
   },
 }));
 
@@ -79,17 +129,21 @@ async function call(body: unknown, headers: Record<string, string> = {}, method 
 function stubWorker(bodyText: string, status = 200) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({ status, text: async () => bodyText }) as Response),
+    vi.fn(
+      async () =>
+        new Response(bodyText, { status, headers: { "content-type": "application/json" } }),
+    ),
   );
 }
 
-const ENVELOPE = JSON.stringify({ product: { title: "X" }, confidence: 0.9, cost_usd: 0.004 });
+const ENVELOPE = JSON.stringify(sampleRead(sampleCode));
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   h.inserts.length = 0;
-  process.env.LEGIBILITY_EXTRACTOR_URL = "https://legibility-worker.vercel.app/extract";
+  h.lostUsage = false;
+  process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
   process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token";
   h.validateApiKey.mockResolvedValue(PRINCIPAL);
   h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
@@ -113,7 +167,7 @@ describe("MCP: JSON-RPC conformance", () => {
     expect(body.result.capabilities).toHaveProperty("tools");
   });
 
-  it("echoes the client's requested protocolVersion", async () => {
+  it("honours the previously supported protocolVersion", async () => {
     const body = await (
       await call({
         id: 1,
@@ -267,11 +321,51 @@ describe("MCP: the x402 paywall", () => {
     );
   });
 
+  it.each([
+    ["Allbirds dish soap 500 ml", "Allbirds shampoo 500 ml"],
+    ["Allbirds coffee 2 x 500 g", "Allbirds coffee 2 x 750 g"],
+    ["Allbirds PB-25 blender", "Allbirds AB-25 blender"],
+  ])("rejects a paid search for %s before settlement", async (name, title) => {
+    h.validateApiKey.mockResolvedValue(null);
+    stubWorker(JSON.stringify(sampleRead({ name }, { title, price: 48 })));
+    const res = await call(
+      {
+        id: 9,
+        method: "tools/call",
+        params: { name: "resolve_product", arguments: { name } },
+      },
+      { "x-payment": "eyJzaWciOiIweCJ9" },
+    );
+    expect(res.status).toBe(200);
+    const result = (await res.json()).result;
+    expect(result.isError).toBe(true);
+    expect(result).not.toHaveProperty("structuredContent");
+    expect(result.content[0].text).not.toContain(title);
+    expect(JSON.parse(result.content[0].text)).toMatchObject({
+      error: "invalid_worker_result",
+      message: expect.stringMatching(/read_product.*URL or barcode/),
+    });
+    expect(res.headers.get("x-payment-response")).toBeNull();
+    expect(h.settlePayment).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalledWith("begin_x402_settlement", expect.anything());
+  });
+
   it("takes no payment for an empty, untrusted or failed read, or with no worker", async () => {
     h.validateApiKey.mockResolvedValue(null);
     const paid = () => call(READ, { "x-payment": "eyJzaWciOiIweCJ9" });
     for (const [body, status] of [
-      [JSON.stringify({ product: null, confidence: 0.2 }), 200],
+      [
+        JSON.stringify({
+          ...sampleRead(sampleCode),
+          legibility_id: null,
+          product: null,
+          confidence: 0.2,
+        }),
+        200,
+      ],
+      [ENVELOPE, 201],
+      [ENVELOPE, 503],
+      [JSON.stringify({ ...sampleRead(sampleCode), calibration_version: null }), 200],
       [JSON.stringify({ product: { title: "X" }, confidence: 0.4 }), 200],
       [JSON.stringify({ error: "upstream_unavailable" }), 502],
       ["not json", 200],
@@ -356,7 +450,7 @@ describe("MCP: a failed lookup is a temporary fault", () => {
     const READ = {
       id: 12,
       method: "tools/call",
-      params: { name: "read_product", arguments: { gtin: "1" } },
+      params: { name: "read_product", arguments: sampleCode },
     };
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
@@ -369,12 +463,24 @@ describe("MCP: a failed lookup is a temporary fault", () => {
       expect(res.headers.get("retry-after")).toBe("5");
       const body = await res.json();
       expect(body).toMatchObject({ jsonrpc: "2.0", id: 12, error: { code: -32097 } });
+      expect(body.error.message).toMatch(/earlier.*may have counted/i);
+      expect(body.error.message).toContain("Idempotency-Key");
     }
     expect(fetchSpy).not.toHaveBeenCalled();
     h.validateApiKey.mockRejectedValueOnce(new Error("bug"));
     await expect(call(READ, AUTH)).rejects.toThrow("bug");
     h.entitlementCheck.mockRejectedValueOnce(new Error("bug"));
     await expect(call(READ, AUTH)).rejects.toThrow("bug");
+    h.rateCheck.mockRejectedValueOnce(new Error("bug"));
+    await expect(call(READ, AUTH)).rejects.toThrow("bug");
+    const receipts = await import("@/lib/api/read-receipt");
+    const reserve = vi.spyOn(receipts, "reserveRead").mockRejectedValueOnce(new Error("bug"));
+    try {
+      await expect(call(READ, AUTH)).rejects.toThrow("bug");
+    } finally {
+      reserve.mockRestore();
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 
@@ -464,13 +570,13 @@ describe("A7: titles, output schemas, annotations and structured results", () =>
     stubWorker(ENVELOPE);
     const body = await (
       await call(
-        { id: 3, method: "tools/call", params: { name: "read_product", arguments: { gtin: "1" } } },
+        { id: 3, method: "tools/call", params: { name: "read_product", arguments: sampleCode } },
         AUTH,
       )
     ).json();
     expect(body.result.isError).toBe(false);
     expect(body.result.structuredContent).toEqual(JSON.parse(ENVELOPE));
-    expect(body.result.content[0].text).toBe(ENVELOPE);
+    expect(JSON.parse(body.result.content[0].text)).toEqual(body.result.structuredContent);
   });
 
   it("an upstream failure is an error result with no structuredContent", async () => {
@@ -482,7 +588,7 @@ describe("A7: titles, output schemas, annotations and structured results", () =>
     stubWorker(JSON.stringify({ error: "upstream_unavailable" }), 502);
     const body = await (
       await call(
-        { id: 4, method: "tools/call", params: { name: "read_product", arguments: { gtin: "1" } } },
+        { id: 4, method: "tools/call", params: { name: "read_product", arguments: sampleCode } },
         AUTH,
       )
     ).json();
@@ -500,8 +606,139 @@ describe("A5: every x402 attempt is one ledger row", () => {
   const CALL = {
     id: 9,
     method: "tools/call",
-    params: { name: "read_product", arguments: { gtin: "1" } },
+    params: { name: "read_product", arguments: sampleCode },
   };
+
+  const pay = () => call(CALL, { "x-payment": PAYMENT, "x-real-ip": "192.0.2.60" });
+
+  function paymentAttempt() {
+    h.validateApiKey.mockResolvedValue(null);
+    stubWorker(ENVELOPE);
+  }
+
+  async function refused(res: Response, status: number, code: number, reason: RegExp) {
+    expect(res.status).toBe(status);
+    expect(res.headers.get("x-payment-response")).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      jsonrpc: "2.0",
+      id: 9,
+      error: { code, message: expect.stringMatching(reason) },
+    });
+  }
+
+  it.each([
+    [null, 503, -32092, /could not verify/i],
+    ["settled", 409, -32090, /already settled/i],
+    ["pending", 409, -32090, /pending confirmation/i],
+  ] as const)(
+    "does not quote again after declined verification with ledger response %s",
+    async (state, status, code, message) => {
+      paymentAttempt();
+      h.verifyPayment.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+      h.rpc.mockResolvedValueOnce({ data: state, error: null });
+      await refused(await pay(), status, code, message);
+      expect(h.rpc).toHaveBeenCalledWith(
+        "record_x402_settlement",
+        expect.objectContaining({ _status: "failed" }),
+      );
+      expect(fetch).not.toHaveBeenCalled();
+      expect(h.settlePayment).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [{ ok: false, malformed: true, reason: "bad_payment" }, 402],
+    [{ ok: false, unavailable: true }, 503],
+  ] as const)(
+    "keeps malformed payments and provider downtime out of the ledger (%#)",
+    async (result, status) => {
+      paymentAttempt();
+      h.verifyPayment.mockResolvedValue(result);
+      const response = await pay();
+      if (status === 503) await refused(response, status, -32092, /verification is unavailable/i);
+      else expect(response.status).toBe(402);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(h.rpc).not.toHaveBeenCalled();
+      expect(h.settlePayment).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [
+      { state: "reserved", id: "00000000-0000-4000-8000-000000000001" },
+      503,
+      -32092,
+      /could not verify/i,
+    ],
+    [{ state: "settled" }, 409, -32090, /already settled/i],
+    [{ state: "pending" }, 409, -32090, /pending confirmation/i],
+    [null, 503, -32092, /could not verify/i],
+  ] as const)(
+    "requires a reservation for this attempt before settlement (%#)",
+    async (data, status, code, message) => {
+      paymentAttempt();
+      h.rpc.mockResolvedValueOnce({ data, error: null });
+      await refused(await pay(), status, code, message);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(h.rpc).toHaveBeenCalledOnce();
+      expect(h.settlePayment).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reports a full verification queue without starting another payment", async () => {
+    paymentAttempt();
+    h.paymentLimit.mockReturnValueOnce({ reason: "busy", seconds: 12 });
+    const res = await pay();
+    expect(res.headers.get("retry-after")).toBe("12");
+    await refused(res, 503, -32092, /verification is unavailable/i);
+    expect(h.verifyPayment).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(h.settlePayment).not.toHaveBeenCalled();
+  });
+
+  it("leaves a lost settlement pending and withholds the product", async () => {
+    paymentAttempt();
+    h.settlePayment.mockResolvedValue({ ok: false, uncertain: true });
+    await refused(await pay(), 503, -32091, /do not pay again/i);
+    expect(h.settlePayment).toHaveBeenCalledOnce();
+    expect(h.rpc).toHaveBeenCalledOnce();
+    expect(h.rpc).toHaveBeenCalledWith("begin_x402_settlement", expect.anything());
+  });
+
+  it.each(["settled", "pending", null])(
+    "does not invite a second payment after a failed settlement with ledger reply %s",
+    async (state) => {
+      paymentAttempt();
+      h.settlePayment.mockResolvedValue({ ok: false, reason: "insufficient_balance" });
+      h.rpc
+        .mockImplementationOnce(async (_, args) => ({
+          data: { state: "reserved", id: args._attempt_id },
+          error: null,
+        }))
+        .mockResolvedValueOnce({ data: state, error: null });
+      await refused(await pay(), 409, -32090, /do not pay again/i);
+      expect(h.settlePayment).toHaveBeenCalledOnce();
+      expect(h.rpc).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("still delivers a provider proof when the local confirmation is lost", async () => {
+    paymentAttempt();
+    h.rpc
+      .mockImplementationOnce(async (_, args) => ({
+        data: { state: "reserved", id: args._attempt_id },
+        error: null,
+      }))
+      .mockRejectedValueOnce(new Error("private transport failure"));
+    const response = await pay();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-payment-response")).toBe("c2V0dGxlZA==");
+    expect((await response.json()).result.structuredContent).toBeDefined();
+    expect(h.settlePayment).toHaveBeenCalledOnce();
+    expect(h.rpc).toHaveBeenCalledTimes(2);
+  });
 
   it("records a settled payment, then serves the call", async () => {
     h.validateApiKey.mockResolvedValue(null);
@@ -536,7 +773,7 @@ describe("A8: x402 stays outside the trial", () => {
     const CALL = {
       id: 10,
       method: "tools/call",
-      params: { name: "read_product", arguments: { gtin: "1" } },
+      params: { name: "read_product", arguments: sampleCode },
     };
     h.validateApiKey.mockResolvedValue(null);
     const quote = await (await call(CALL)).text();
@@ -562,12 +799,288 @@ describe("A8: x402 stays outside the trial", () => {
         {
           id: 11,
           method: "tools/call",
-          params: { name: "read_product", arguments: { gtin: "1" } },
+          params: { name: "read_product", arguments: sampleCode },
         },
         AUTH,
       )
     ).json();
     expect(body.error.message).toContain("trial is used up");
     expect(body.error.message).toContain("Nothing was charged");
+  });
+});
+
+it.each(["rate", "allowance"])(
+  "MCP can confirm an earlier receipt with exhausted %s",
+  async (gate) => {
+    if (gate === "rate")
+      h.rateCheck.mockResolvedValue({ allowed: false, limit: 60, used: 60, reset: 25 });
+    else h.entitlementCheck.mockResolvedValue({ allowed: false, reason: "quota_exceeded" });
+    stubWorker(ENVELOPE);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const reply = (data: unknown) =>
+      ({ error: null, data, status: 200, statusText: "OK", count: null }) as never;
+    const mock = vi
+      .spyOn(supabaseAdmin, "rpc")
+      .mockResolvedValueOnce(
+        reply({ state: "recorded", request_id: "req_earlier", status: 200, billable: true }),
+      )
+      .mockResolvedValueOnce(reply({ state: "busy" }));
+    const message = {
+      jsonrpc: "2.0",
+      id: 8,
+      method: "tools/call",
+      params: { name: "read_product", arguments: sampleCode },
+    };
+    try {
+      const res = await call(message, { ...AUTH, "Idempotency-Key": "old" });
+      expect(res.status).toBe(409);
+      expect((await res.json()).error.data.receipt.request_id).toBe("req_earlier");
+      expect(mock).toHaveBeenCalledWith(
+        "reserve_product_read",
+        expect.objectContaining({ _delivery_id: null }),
+      );
+      const denied = await call({ ...message, id: 0 }, { ...AUTH, "Idempotency-Key": "new" });
+      expect(denied.status).toBe(gate === "rate" ? 429 : 402);
+      expect(denied.headers.get("cache-control")).toBe("no-store");
+      expect(await denied.json()).toMatchObject({
+        id: 0,
+        error: { code: gate === "rate" ? -32099 : -32098 },
+      });
+      if (gate === "rate") {
+        expect(denied.headers.get("retry-after")).toBe("25");
+        expect(denied.headers.get("x-ratelimit-limit")).toBe("60");
+        expect(denied.headers.get("x-ratelimit-remaining")).toBe("0");
+        expect(denied.headers.get("x-ratelimit-reset")).toBe("25");
+      }
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      mock.mockRestore();
+    }
+  },
+);
+
+describe("MCP: correlate a request before any charge", () => {
+  const read = {
+    jsonrpc: "2.0",
+    method: "tools/call",
+    params: { name: "read_product", arguments: sampleCode },
+  };
+
+  it("proposes the server version for an unknown client version", async () => {
+    const res = await call({
+      jsonrpc: "2.0",
+      id: 0,
+      method: "initialize",
+      params: { protocolVersion: "2099-01-01" },
+    });
+    expect(await res.json()).toMatchObject({ id: 0, result: { protocolVersion: "2025-06-18" } });
+  });
+
+  it("rejects malformed negotiation before recording the client", async () => {
+    const res = await call(
+      {
+        jsonrpc: "2.0",
+        id: "hello",
+        method: "initialize",
+        params: { protocolVersion: [], clientInfo: { name: "Sample" } },
+      },
+      AUTH,
+    );
+    expect(await res.json()).toMatchObject({ id: "hello", error: { code: -32602 } });
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it("accepts a notification without a response body or user lookup", async () => {
+    const res = await call(
+      { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } },
+      AUTH,
+    );
+    expect(res.status).toBe(202);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.text()).toBe("");
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it.each(
+    [
+      read,
+      ...[null, [], { private: "personal-input" }, true, Number.MAX_SAFE_INTEGER + 1, 0.5].map(
+        (id) => ({ ...read, id }),
+      ),
+      { ...read, jsonrpc: "1.0", id: 1 },
+      { ...read, id: 1, result: {} },
+      { ...read, id: 1, error: null },
+      { ...read, id: 2, params: [] },
+      { ...read, id: 3, params: null },
+      { ...read, id: 4, method: null },
+      { ...read, id: 5, method: "notifications/initialized" },
+      { ...read, id: 6, method: "" },
+      null,
+      [],
+      false,
+    ].map((message) => ({ message })),
+  )("rejects malformed message %# before any key or payment lookup", async ({ message }) => {
+    for (const headers of [AUTH, { "x-payment": "e30=" }]) {
+      const res = await call(message, headers);
+      expect(res.status).toBe(400);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      const data = await res.json();
+      expect(data.error.code).toBe(-32600);
+      expect(JSON.stringify(data)).not.toContain("personal-input");
+    }
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+    expect(h.verifyPayment).not.toHaveBeenCalled();
+    expect(h.settlePayment).not.toHaveBeenCalled();
+    expect(h.inserts).toHaveLength(0);
+  });
+
+  it("refuses an unsupported transport version before reserving usage", async () => {
+    const res = await call(
+      { ...read, id: "client-1" },
+      { ...AUTH, "MCP-Protocol-Version": "2099-01-01" },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ id: "client-1", error: { code: -32600 } });
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["2025-03-26", 0],
+    ["2025-06-18", "request-1"],
+    ["2025-06-18", -7],
+  ])("retains a valid ID with %s", async (version, id) => {
+    stubWorker(ENVELOPE);
+    const res = await call({ ...read, id }, { ...AUTH, "MCP-Protocol-Version": version });
+    expect(await res.json()).toMatchObject({ id, result: { isError: false } });
+    expect(h.inserts).toHaveLength(1);
+  });
+
+  it("declines a non-string tool name without repeating the value", async () => {
+    const res = await call({ ...read, id: 44, params: { name: ["personal-input"] } }, AUTH);
+    const data = await res.json();
+    expect(data.error.code).toBe(-32602);
+    expect(JSON.stringify(data)).not.toContain("personal-input");
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+  });
+});
+
+describe("MCP: a rejected output cannot count as delivery", () => {
+  it.each(["api-key", "test-payment"])(
+    "withholds both representations on a schema mismatch via %s",
+    async (kind) => {
+      // Inject drift *after* the worker guard issued a billable stamp. The MCP
+      // serializer applies its own schema before delivering the result.
+      const reads = await import("@/lib/api/product-read.server");
+      const real = reads.readProduct;
+      stubWorker(ENVELOPE);
+      const changed = vi
+        .spyOn(reads, "readProduct")
+        .mockImplementationOnce(async (config, input) => {
+          const original = await real(config, input);
+          if (!original.envelope || !original.stamp.billable)
+            throw new Error("Missing control product");
+          return { ...original, envelope: { ...original.envelope, confidence: 2 } };
+        });
+      const paid = kind === "test-payment";
+      if (paid) h.validateApiKey.mockResolvedValue(null);
+      try {
+        const res = await call(
+          {
+            jsonrpc: "2.0",
+            id: "test",
+            method: "tools/call",
+            params: { name: "read_product", arguments: sampleCode },
+          },
+          paid ? { "x-payment": "eyJzaWciOiIweCJ9" } : AUTH,
+        );
+        const body = await res.json();
+        expect(changed).toHaveBeenCalledOnce();
+        expect(body.result.isError).toBe(true);
+        expect(body.result.structuredContent).toBeUndefined();
+        expect(h.settlePayment).not.toHaveBeenCalled();
+        if (paid) expect(h.inserts).toHaveLength(0);
+        else
+          expect(h.inserts).toMatchObject([
+            {
+              status: 502,
+              billable: false,
+              request_id: null,
+              product_returned: null,
+              confidence: null,
+              cost_usd: JSON.parse(ENVELOPE).cost_usd,
+            },
+          ]);
+        const text = JSON.parse(body.result.content[0].text);
+        expect(text).toMatchObject({ error: "invalid_worker_result" });
+        expect(text.product).toBeUndefined();
+      } finally {
+        changed.mockRestore();
+      }
+    },
+  );
+});
+
+describe("MCP: keyed requests when state changes mid-call", () => {
+  const read = {
+    id: 12,
+    method: "tools/call",
+    params: { name: "read_product", arguments: sampleCode },
+  };
+  const retry = { ...AUTH, "idempotency-key": "same-read" };
+  beforeEach(() => stubWorker(ENVELOPE));
+  it.each([
+    ["rate", 503, -32097, "5"],
+    ["reservation", 503, -32097, "5"],
+    ["pending", 409, -32095, "5"],
+    ["revoked", 401, -32095, null],
+    ["busy", 429, -32095, "5"],
+    ["fuse", 402, -32098, null],
+  ] as const)("keeps a %s refusal separate from delivery", async (step, status, code, wait) => {
+    if (step === "rate") h.rateCheck.mockRejectedValueOnce(new LookupUnavailable("rate", "DOWN"));
+    else if (step === "fuse")
+      h.entitlementCheck.mockResolvedValueOnce({ allowed: false, reason: "cost_fuse" });
+    else h.reserve.mockResolvedValueOnce({ data: { state: step }, error: null });
+    const res = await call(read, step === "fuse" ? AUTH : retry);
+    expect(res.status).toBe(status);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("retry-after")).toBe(wait);
+    const body = await res.json();
+    expect(body).toMatchObject({ id: 12, error: { code } });
+    if (step === "fuse") expect(body.error.message).toMatch(/safety limit/i);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(h.inserts).toEqual([]);
+    expect(h.settlePayment).not.toHaveBeenCalled();
+  });
+
+  it("resolves a lost usage reply by receipt even after the last included read", async () => {
+    h.lostUsage = true;
+    h.usageReadback.mockRejectedValue(new Error("private readback failure"));
+    const first = await call(read, retry);
+    expect(first.status).toBe(503);
+    expect(await first.json()).toEqual({
+      jsonrpc: "2.0",
+      id: 12,
+      error: { code: -32094, message: expect.stringMatching(/idempotency-key/i) },
+    });
+    expect(h.inserts).toHaveLength(2);
+    expect(h.inserts[0].delivery_id).toBeTruthy();
+    expect(h.inserts[1].delivery_id).toEqual(h.inserts[0].delivery_id);
+    expect(h.usageReadback).toHaveBeenCalledTimes(2);
+    h.entitlementCheck.mockResolvedValueOnce({
+      allowed: false,
+      reason: "quota_exceeded",
+      included_calls: 1,
+    });
+    const receipt = { status: 200, billable: true, request_id: "req_first" };
+    h.reserve.mockResolvedValueOnce({ data: { state: "recorded", ...receipt }, error: null });
+    const second = await call(read, retry);
+    expect(second.status).toBe(409);
+    expect(await second.json()).toMatchObject({
+      id: 12,
+      error: { data: { error: "read_recorded", receipt } },
+    });
+    expect(h.reserve).toHaveBeenLastCalledWith(expect.objectContaining({ _delivery_id: null }));
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(h.inserts).toHaveLength(2);
   });
 });

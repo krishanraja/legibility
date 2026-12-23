@@ -1,21 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { ReadFailure } from "@/components/ReadFailure";
+import { SecretKey } from "@/components/SecretKey";
+import { useDashboardRead } from "@/hooks/use-dashboard-read";
+import { measuredRows } from "@/lib/api/internal-accounts";
+import { useKeyUpdates } from "@/hooks/use-key-updates";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import {
+  Availability,
   EmailStep,
   Intro,
   ReportCard,
   RunForm,
   Sent,
   Welcome,
+  type ReferenceIssue,
   type RunFormValues,
 } from "@/components/founding/FoundingViews";
-import { supabase } from "@/integrations/supabase/client";
+import { browserClient } from "@/integrations/supabase/client";
 import { trackGrowth } from "@/lib/analytics";
 import { channelLabel } from "@/lib/api/attribution";
-import { parseFoundingInput, verificationOptions, type FoundingReport } from "@/lib/api/founding";
+import { hasStorefrontSelection, validGtin, VARIANT_MESSAGE } from "@/lib/api/public-reference";
+import {
+  REFUSALS,
+  parseFoundingInput,
+  verificationOptions,
+  type FoundingReport,
+} from "@/lib/api/founding";
 import {
   claimFoundingEntry,
   getFoundingSetup,
@@ -25,6 +38,7 @@ import {
   type FoundingWelcome,
 } from "@/lib/api/founding.functions";
 import { currentTouch } from "@/lib/attribution-client";
+import { revealFeedback } from "@/lib/reveal-feedback";
 import { useAuth } from "@/lib/auth";
 import { pageMeta } from "@/lib/seo";
 
@@ -35,55 +49,183 @@ import { pageMeta } from "@/lib/seo";
 
 type TurnstileApi = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;
-  reset: (id?: string) => void;
+  remove: (id: string) => void;
 };
 
 /** Cloudflare Turnstile, the bot challenge. No site key means the test is paused. */
-function Challenge({
-  siteKey,
-  onToken,
-  resetKey,
-}: {
-  siteKey: string;
-  onToken: (t: string) => void;
-  resetKey: number;
-}) {
+function Challenge({ siteKey, onToken }: { siteKey: string; onToken: (value: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const widget = useRef<string | null>(null);
+  const [state, setState] = useState<"waiting" | "complete" | "expired" | "failed">("waiting");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const w = window as unknown as { turnstile?: TurnstileApi };
-    const mount = () => {
-      if (!box.current || !w.turnstile || widget.current) return;
-      widget.current = w.turnstile.render(box.current, {
-        sitekey: siteKey,
-        callback: onToken,
-        "expired-callback": () => onToken(""),
-      });
-    };
+    let alive = true;
+    let widget: string | undefined;
+    const script = document.createElement("script");
+    function finishFailure(reason: "expired" | "failed") {
+      if (!alive) return;
+      // An old widget can still send a delayed success after expiry.
+      alive = false;
+      onToken("");
+      setState(reason);
+    }
+    const fail = () => finishFailure("failed");
+    const expired = () => finishFailure("expired");
+    const timer = setTimeout(fail, 12_000);
+    function mount() {
+      if (!alive || !box.current || !w.turnstile) return;
+      clearTimeout(timer);
+      try {
+        widget = w.turnstile.render(box.current, {
+          sitekey: siteKey,
+          size: box.current.clientWidth < 300 ? "compact" : "normal",
+          callback: (value: string) => {
+            if (alive && value) {
+              setState("complete");
+              onToken(value);
+            }
+          },
+          "error-callback": fail,
+          "expired-callback": expired,
+          "timeout-callback": expired,
+        });
+      } catch {
+        fail();
+      }
+    }
     if (w.turnstile) mount();
     else {
-      const s = document.createElement("script");
-      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      s.async = true;
-      s.onload = mount;
-      document.head.appendChild(s);
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.onload = mount;
+      script.onerror = fail;
+      document.head.appendChild(script);
     }
-  }, [siteKey, onToken]);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      script.remove();
+      if (widget) w.turnstile?.remove(widget);
+    };
+  }, [siteKey, onToken, attempt]);
+  return (
+    <div data-feedback>
+      <div ref={box} />
+      {attempt > 0 && state === "waiting" && (
+        <p role="status" className="text-sm">
+          Waiting for verification…
+        </p>
+      )}
+      {attempt > 0 && state === "complete" && (
+        <p tabIndex={-1} ref={revealFeedback} className="text-sm">
+          Verification complete. You can run the test.
+        </p>
+      )}
+      {(state === "failed" || state === "expired") && (
+        <div>
+          <p role="alert" className="text-sm text-signal">
+            {state === "expired"
+              ? "Verification expired."
+              : "We could not load the verification check."}{" "}
+            Your details are still here.
+          </p>
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={() => {
+              setState("waiting");
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try verification again
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A signed-in report can arrive after a revocation. Confirm the exact row
+// through the account's read policy before mounting the one-time disclosure.
+// Keep the report usable on failure. Retry only this read, never the claim.
+function IssuedKey({
+  keyId,
+  value,
+  onHide,
+}: {
+  keyId: string;
+  value: string;
+  onHide: (changed?: boolean) => void;
+}) {
+  const read = useCallback(
+    async ({ signal }: { signal: AbortSignal }) => {
+      const supabase = await browserClient();
+      const rows = measuredRows(
+        await supabase
+          .from("api_keys")
+          .select("id, revoked_at", { count: "exact" })
+          .eq("id", keyId)
+          .retry(false)
+          .abortSignal(signal),
+      );
+      if (!rows || rows.length > 1 || rows.some((row) => row.id !== keyId))
+        throw new Error("Key status unavailable.");
+      return { active: rows.length === 1 && rows[0].revoked_at === null };
+    },
+    [keyId],
+  );
+  const { data, loading, reload } = useDashboardRead(read);
   useEffect(() => {
-    const w = window as unknown as { turnstile?: TurnstileApi };
-    if (resetKey > 0 && widget.current) {
-      w.turnstile?.reset(widget.current);
-      onToken("");
-    }
-  }, [resetKey, onToken]);
-  return <div ref={box} />;
+    if (data && !data.active) onHide(true);
+  }, [data, onHide]);
+  if (loading) return <p role="status">Checking your key…</p>;
+  if (!data)
+    return (
+      <ReadFailure retry={reload}>We could not confirm that your new key is active.</ReadFailure>
+    );
+  if (!data.active) return null;
+  return <SecretKey value={value} copyLabel="Copy key" onHide={() => onHide()} />;
 }
 
 function FoundingPage() {
   const { entry } = Route.useSearch();
   const { user, loading } = useAuth();
-  const [siteKey, setSiteKey] = useState<string | null | undefined>(undefined);
-  const [autoTrial, setAutoTrial] = useState(false);
+  // Unmount the disclosure (and its pending work) as soon as the account
+  // or report changes. A stale promise must never restore another account's key.
+  return (
+    <FoundingSession
+      key={`${entry ?? "start"}/${user?.id ?? "visitor"}`}
+      entry={entry}
+      signedIn={!!user}
+      loading={loading}
+    />
+  );
+}
+function FoundingSession({
+  entry,
+  signedIn,
+  loading,
+}: {
+  entry?: string;
+  signedIn: boolean;
+  loading: boolean;
+}) {
+  const readSetup = useCallback(
+    async ({ signal }: { signal: AbortSignal }) => {
+      if (entry) return null;
+      const setup = await getFoundingSetup({ signal });
+      if (
+        typeof setup.autoTrial !== "boolean" ||
+        (setup.siteKey !== null && (typeof setup.siteKey !== "string" || !setup.siteKey.trim()))
+      ) {
+        throw new Error("Test availability unknown.");
+      }
+      return setup;
+    },
+    [entry],
+  );
+  const { data: setup, loading: checking, reload: checkAgain } = useDashboardRead(readSetup);
+  const siteKey = setup?.siteKey;
   const [values, setValues] = useState<RunFormValues>({
     input: "",
     use_case: "",
@@ -93,6 +235,7 @@ function FoundingPage() {
   const [token, setToken] = useState("");
   const [resetKey, setResetKey] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [inputError, setInputError] = useState<ReferenceIssue | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [run, setRun] = useState<{
     entryId: string;
@@ -100,33 +243,85 @@ function FoundingPage() {
     report: FoundingReport;
   } | null>(null);
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   const [welcome, setWelcome] = useState<FoundingWelcome | null>(null);
 
   useEffect(() => {
-    getFoundingSetup()
-      .then((s) => {
-        setSiteKey(s.siteKey);
-        setAutoTrial(s.autoTrial);
-      })
-      .catch(() => setSiteKey(null));
+    if (entry) return;
     recordFoundingView().catch(() => undefined);
-  }, []);
+  }, [entry]);
 
-  // After the sign-in link: link the entry, take the key and the report, once.
+  const beginUpdate = useKeyUpdates(() => hideKey(true), !!entry && signedIn);
+  const claim = useRef<Promise<FoundingWelcome> | null>(null);
   useEffect(() => {
-    if (!entry || loading || !user || welcome) return;
-    claimFoundingEntry({ data: { entryId: entry } })
-      .then(setWelcome)
-      .catch(() => setWelcome({ ok: false, message: "That did not work. Reload to try again." }));
-  }, [entry, loading, user, welcome]);
+    if (!entry || loading || !signedIn || welcome) return;
+    let current = true;
+    const update = beginUpdate();
+    claim.current ??= claimFoundingEntry({ data: { entryId: entry } });
+    claim.current
+      .then((result) => {
+        if (!current) return;
+        if (result.ok && update.superseded()) {
+          setWelcome({ ...result, key: null, keyId: null, keyHint: null });
+          return;
+        }
+        if (result.ok && result.key) update.notify();
+        setWelcome(result);
+      })
+      .catch(() => {
+        if (current)
+          setWelcome({ ok: false, message: "We could not open the report. Reload to try again." });
+      })
+      .finally(() => {
+        claim.current = null;
+      });
+    return () => {
+      current = false;
+    };
+  }, [beginUpdate, entry, loading, signedIn, welcome]);
 
-  async function submitRun(e: FormEvent) {
+  function hideKey(changed = false) {
+    setWelcome((previous) =>
+      previous?.ok
+        ? { ...previous, key: null, keyId: null, keyHint: changed ? null : previous.keyHint }
+        : previous,
+    );
+  }
+  async function submitRun(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
+    if (busy || !token) return;
     setMessage(null);
+    const product = parseFoundingInput(values.input);
+    const variant = product?.kind === "url" && hasStorefrontSelection(new URL(product.value));
+    if (!product || variant || (product.kind === "gtin" && !validGtin(product.value))) {
+      const form = e.currentTarget;
+      const stayed = form.elements.namedItem("product") === document.activeElement;
+      // A changed description or a focus move announces the first error.
+      // Another Enter in the same invalid field would otherwise be silent.
+      setInputError((previous) => ({
+        message: variant
+          ? VARIANT_MESSAGE
+          : product
+            ? "Check the last digit of the barcode. Keep any leading zeroes."
+            : REFUSALS.invalid_input,
+        repeat: stayed && previous ? previous.repeat + 1 : 0,
+      }));
+      requestAnimationFrame(() => {
+        const field = form.elements.namedItem("product");
+        if (
+          field instanceof HTMLInputElement &&
+          form.isConnected &&
+          (document.activeElement === document.body || form.contains(document.activeElement))
+        ) {
+          field.focus({ preventScroll: true });
+          field.scrollIntoView({ block: "center" });
+        }
+      });
+      return;
+    }
+    setBusy(true);
     try {
-      const r = await runFoundingTest({ data: { ...values, token } });
+      const r = await runFoundingTest({ data: { ...values, input: product.value, token } });
       if (!r.ok) {
         setMessage(r.message);
         return;
@@ -138,27 +333,36 @@ function FoundingPage() {
       setMessage("That did not work. Try again.");
     } finally {
       setBusy(false);
+      setToken("");
       setResetKey((k) => k + 1);
     }
   }
 
   async function submitEmail(e: FormEvent) {
     e.preventDefault();
-    if (!run) return;
+    if (!run || busy) return;
+    const address = email.trim().toLowerCase();
     setBusy(true);
+    setMessage(null);
     try {
       const touch = currentTouch();
+      const supabase = await browserClient();
       const { error } = await supabase.auth.signInWithOtp({
-        email,
+        email: address,
         options: verificationOptions(window.location.origin, run.entryId, touch),
       });
       if (error) {
         setMessage("The link could not be sent. Check the address and try again.");
         return;
       }
-      await submitFoundingEntry({ data: { entryId: run.entryId } }).catch(() => undefined);
-      trackGrowth("generate_lead", touch?.invitation_id, channelLabel(touch));
-      setSent(true);
+      setSent(address);
+      void submitFoundingEntry({ data: { entryId: run.entryId } })
+        .then((result) => {
+          if (result.ok) trackGrowth("generate_lead", touch?.invitation_id, channelLabel(touch));
+        })
+        .catch(() => undefined);
+    } catch {
+      setMessage("We could not confirm the email. Check your inbox before trying again.");
     } finally {
       setBusy(false);
     }
@@ -169,11 +373,31 @@ function FoundingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main id="main-content" className="mx-auto max-w-3xl space-y-10 px-6 py-16">
-        <Intro autoTrial={autoTrial} />
+      <main data-feedback id="main-content" className="mx-auto max-w-3xl space-y-10 px-6 py-16">
+        {entry ? (
+          <h1 className="font-display text-4xl">Your saved product test</h1>
+        ) : setup?.siteKey ? (
+          <Intro autoTrial={setup.autoTrial} />
+        ) : (
+          <Availability
+            state={checking ? "checking" : setup ? "paused" : "unavailable"}
+            retry={checkAgain}
+          />
+        )}
         {entry && welcome?.ok && input ? (
           <Welcome
-            apiKey={welcome.key}
+            disclosure={
+              welcome.key && welcome.keyId ? (
+                <IssuedKey
+                  key={welcome.keyId}
+                  keyId={welcome.keyId}
+                  value={welcome.key}
+                  onHide={hideKey}
+                />
+              ) : null
+            }
+            access={welcome.access}
+            trialUnconfirmed={welcome.trialUnconfirmed}
             keyHint={welcome.keyHint}
             input={input}
             report={welcome.report}
@@ -181,40 +405,69 @@ function FoundingPage() {
             contact={welcome.contact}
           />
         ) : entry && welcome && !welcome.ok ? (
-          <p className="font-mono text-sm text-signal">{welcome.message}</p>
-        ) : entry && !user && !loading ? (
-          <p className="text-sm text-muted-foreground">
-            Open the sign-in link from your email to see your key and report.
-          </p>
+          <div>
+            <p role="alert" tabIndex={-1} ref={revealFeedback} className="text-sm text-signal">
+              {welcome.message}
+            </p>
+            <a className="inline-flex min-h-11 items-center underline" href="/founding-200">
+              Start another test
+            </a>
+            <a className="ml-5 inline-flex min-h-11 items-center underline" href="/dashboard/keys">
+              Manage your keys
+            </a>
+          </div>
+        ) : entry && !signedIn && !loading ? (
+          <div>
+            <p role="status" className="text-sm text-muted-foreground">
+              This report is private. Open the latest sign-in link from your email.
+            </p>
+            <a href="/founding-200" className="inline-flex min-h-11 items-center underline">
+              Start another test
+            </a>
+            <a className="ml-5 inline-flex min-h-11 items-center underline" href="/dashboard/keys">
+              Manage your keys
+            </a>
+          </div>
+        ) : entry ? (
+          <p role="status">Opening your saved report…</p>
         ) : run ? (
           <div className="space-y-6">
-            <ReportCard report={run.report} trusted={run.trusted} />
+            <ReportCard focus report={run.report} trusted={run.trusted} />
             {sent ? (
-              <Sent />
+              <Sent address={sent} />
             ) : (
-              <EmailStep email={email} onEmail={setEmail} onSubmit={submitEmail} busy={busy} />
+              <EmailStep
+                email={email}
+                onEmail={(value) => {
+                  setEmail(value);
+                  setMessage(null);
+                }}
+                onSubmit={submitEmail}
+                busy={busy}
+              />
             )}
-            {message && <p className="font-mono text-sm text-signal">{message}</p>}
+            {message && (
+              <p role="alert" ref={revealFeedback} tabIndex={-1} className="text-sm text-signal">
+                {message}
+              </p>
+            )}
           </div>
-        ) : (
+        ) : siteKey ? (
           <RunForm
             values={values}
-            onChange={setValues}
+            inputError={inputError}
+            onChange={(next) => {
+              if (next.input !== values.input) setInputError(null);
+              setValues(next);
+              setMessage(null);
+            }}
             onSubmit={submitRun}
             busy={busy}
-            disabled={!siteKey}
-            message={
-              siteKey === null
-                ? "The test is paused right now. Nothing has been charged to anyone."
-                : message
-            }
-            challenge={
-              siteKey ? (
-                <Challenge siteKey={siteKey} onToken={setToken} resetKey={resetKey} />
-              ) : null
-            }
+            disabled={!token}
+            message={message}
+            challenge={<Challenge key={resetKey} siteKey={siteKey} onToken={setToken} />}
           />
-        )}
+        ) : null}
       </main>
       <SiteFooter />
     </div>
@@ -230,7 +483,7 @@ export const Route = createFileRoute("/founding-200")({
     meta: pageMeta({
       title: "The Founding 200 · Legibility",
       description:
-        "Try Legibility on one of your own products in about two minutes, with no account. Founding 200 members get a 30-day free trial in exchange for feedback.",
+        "Try a product URL or barcode without an account. See the result before you request an API key.",
       path: "/founding-200",
     }),
   }),

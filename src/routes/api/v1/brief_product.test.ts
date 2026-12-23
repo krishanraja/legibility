@@ -1,3 +1,4 @@
+import { cacheReply, sampleRead, sampleCode } from "@/test/worker-response";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -14,6 +15,11 @@ const h = vi.hoisted(() => ({
   inserts: [] as Record<string, unknown>[],
 }));
 
+vi.mock("@/lib/api/permitted-page", () => ({
+  assertPermitted: vi.fn(),
+  RobotsDisallowedError: class extends Error {},
+}));
+
 vi.mock("@/integrations/supabase/api-keys.server", () => ({ validateApiKey: h.validateApiKey }));
 vi.mock("@/integrations/supabase/rate-limit.server", () => ({
   rateCheck: h.rateCheck,
@@ -25,10 +31,22 @@ vi.mock("@/integrations/supabase/entitlement.server", () => ({
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: async (name: string, args: Record<string, unknown>) =>
+      ["verify_product_cache", "verify_product_source"].includes(name)
+        ? cacheReply(args)
+        : name === "reserve_product_read"
+          ? {
+              status: 200,
+              error: null,
+              data: { state: "reserved", delivery_id: args._delivery_id },
+            }
+          : Promise.reject(new Error("Unexpected RPC")),
     from: (table: string) => ({
       insert: (row: Record<string, unknown>) => {
         if (table === "usage_events") h.inserts.push(row);
-        return Promise.resolve({ error: null });
+        return {
+          select: () => ({ single: async () => ({ error: null, status: 201, data: row }) }),
+        };
       },
       update: () => ({ eq: () => Promise.resolve({ error: null }) }),
     }),
@@ -37,26 +55,12 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 
 const AUTH = { authorization: "Bearer lgk_valid" };
 
-const TRUSTED = JSON.stringify({
-  product: {
-    title: "Wool Runner",
-    brand: "Allbirds",
-    price: { low: 98, high: 98, currency: "USD", n_sources: 1 },
-  },
-  confidence: 0.92,
-  method: "shopify",
-  cost_usd: 0.004,
-});
-
-// Note: this route reads the worker response with res.json(), unlike read_product and
-// resolve_product which use res.text(). The stub provides both so it stays valid if that
-// changes.
+const TRUSTED = JSON.stringify(sampleRead(sampleCode));
 function stubWorker(text: string, status = 200) {
   vi.stubGlobal(
     "fetch",
     vi.fn(
-      async () =>
-        ({ status, text: async () => text, json: async () => JSON.parse(text) }) as Response,
+      async () => new Response(text, { status, headers: { "content-type": "application/json" } }),
     ),
   );
 }
@@ -78,7 +82,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   h.inserts.length = 0;
-  process.env.LEGIBILITY_EXTRACTOR_URL = "https://legibility-worker.vercel.app/extract";
+  process.env.LEGIBILITY_EXTRACTOR_URL = "https://worker.example.test/extract";
   process.env.LEGIBILITY_EXTRACTOR_TOKEN = "worker-token";
   h.validateApiKey.mockResolvedValue({ userId: "user-1", keyId: "key-1" });
   h.rateCheck.mockResolvedValue({ allowed: true, limit: 60, used: 1, reset: 60 });
@@ -88,24 +92,24 @@ beforeEach(() => {
 describe("brief_product: guards", () => {
   it("returns 503 when the worker is unconfigured", async () => {
     delete process.env.LEGIBILITY_EXTRACTOR_URL;
-    expect((await post({ gtin: "1" }, AUTH)).status).toBe(503);
+    expect((await post(sampleCode, AUTH)).status).toBe(503);
   });
 
   it("returns 401 without a valid key", async () => {
     h.validateApiKey.mockResolvedValue(null);
-    expect((await post({ gtin: "1" })).status).toBe(401);
+    expect((await post(sampleCode)).status).toBe(401);
   });
 
   it("returns 429 when rate limited", async () => {
     h.rateCheck.mockResolvedValue({ allowed: false, limit: 60, used: 61, reset: 5 });
-    expect((await post({ gtin: "1" }, AUTH)).status).toBe(429);
+    expect((await post(sampleCode, AUTH)).status).toBe(429);
   });
 
   it("returns 402 when quota is exhausted, without calling the worker", async () => {
     h.entitlementCheck.mockResolvedValue({ allowed: false, reason: "quota_exceeded" });
     const spy = vi.fn();
     vi.stubGlobal("fetch", spy);
-    expect((await post({ gtin: "1" }, AUTH)).status).toBe(402);
+    expect((await post(sampleCode, AUTH)).status).toBe(402);
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -116,8 +120,14 @@ describe("brief_product: guards", () => {
 
 describe("brief_product: exactly one input", () => {
   it.each(["url", "gtin", "name"])("accepts %s on its own", async (key) => {
-    stubWorker(TRUSTED);
-    const res = await post({ [key]: key === "url" ? "https://a.com/p" : "value" }, AUTH);
+    const input =
+      key === "url"
+        ? { url: "https://a.com/p" }
+        : key === "name"
+          ? { name: "Wool Runner" }
+          : sampleCode;
+    stubWorker(JSON.stringify(sampleRead(input)));
+    const res = await post(input, AUTH);
     expect(res.status).toBe(200);
   });
 
@@ -147,7 +157,7 @@ describe("brief_product: exactly one input", () => {
 describe("brief_product: the brief itself", () => {
   it("returns a brief alongside the typed product", async () => {
     stubWorker(TRUSTED);
-    const body = await (await post({ gtin: "1" }, AUTH)).json();
+    const body = await (await post(sampleCode, AUTH)).json();
     expect(body.brief).toContain("Wool Runner by Allbirds.");
     expect(body.brief).toContain("Overall confidence 0.92");
     expect(body.product.title).toBe("Wool Runner");
@@ -155,24 +165,32 @@ describe("brief_product: the brief itself", () => {
 
   it("still returns a brief when nothing was found, rather than omitting the field", async () => {
     // An agent parsing the response must not have to handle a missing key on the sad path.
-    stubWorker(JSON.stringify({ product: null, confidence: 0.1 }));
-    const body = await (await post({ gtin: "1" }, AUTH)).json();
+    stubWorker(
+      JSON.stringify({
+        ...sampleRead(sampleCode),
+        legibility_id: null,
+        product: null,
+        confidence: 0.1,
+      }),
+    );
+    const body = await (await post(sampleCode, AUTH)).json();
     expect(body.product).toBeNull();
     expect(body.brief).toBe("No confident product data was found for this query.");
   });
 
-  it("defaults confidence to 0 and method to null on a bare envelope", async () => {
+  it("rejects a bare envelope instead of inventing a result", async () => {
     stubWorker(JSON.stringify({ product: null }));
-    const body = await (await post({ gtin: "1" }, AUTH)).json();
-    expect(body.confidence).toBe(0);
-    expect(body.method).toBeNull();
+    const res = await post(sampleCode, AUTH);
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe("invalid_worker_result");
+    expect(h.inserts[0]).toMatchObject({ billable: false, status: 502, confidence: null });
   });
 });
 
 describe("brief_product: metering", () => {
   it("meters the call under its own tool name", async () => {
     stubWorker(TRUSTED);
-    await post({ gtin: "1" }, AUTH);
+    await post(sampleCode, AUTH);
     expect(h.inserts).toHaveLength(1);
     expect(h.inserts[0]).toMatchObject({
       tool: "brief_product",
@@ -181,9 +199,24 @@ describe("brief_product: metering", () => {
   });
 
   it("still meters a null read", async () => {
-    stubWorker(JSON.stringify({ product: null, confidence: 0.1 }));
-    await post({ gtin: "1" }, AUTH);
+    stubWorker(
+      JSON.stringify({
+        ...sampleRead(sampleCode),
+        legibility_id: null,
+        product: null,
+        confidence: 0.1,
+      }),
+    );
+    await post(sampleCode, AUTH);
     expect(h.inserts).toHaveLength(1);
     expect(h.inserts[0]).toMatchObject({ billable: false });
   });
+});
+
+it("withholds the brief on a failed response even with a product-shaped diagnostic", async () => {
+  stubWorker(TRUSTED, 503);
+  const response = await post({ gtin: "8076800195057" }, AUTH);
+  expect(response.status).toBe(502);
+  expect(await response.text()).not.toContain("Wool Runner");
+  expect(h.inserts[0]).toMatchObject({ status: 502, billable: false });
 });

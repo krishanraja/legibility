@@ -1,7 +1,5 @@
 name: Cohort sweep
 
-# The index is a time series with one point in it.
-#
 # A single reading says what the web looked like on one afternoon. The claim the product
 # actually wants to make is about drift: whether sites are becoming more readable or less,
 # and which of them changed their mind about refusing machines. That needs the sweep to run
@@ -22,11 +20,13 @@ name: Cohort sweep
 
 on:
   schedule:
-    # Mondays, 06:00 UTC. Weekly is enough to see drift on a twenty-site cohort and is one
-    # request per site per week, which is a defensible thing to do to someone else's server.
+    # Mondays, 06:00 UTC. One scheduled sweep per week for the fixed cohort.
     # Ten past six is already taken by the plinth-ops-daily cron in the database.
     - cron: "0 6 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 # Two sweeps writing at once would interleave their observations across two run rows for no
 # benefit. A queued one waits; it does not cancel the one in flight, because a half-finished
@@ -37,19 +37,38 @@ concurrency:
 
 jobs:
   sweep:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Twenty sites at a 15 second timeout each, plus a second opinion on any refusal, is a
     # few minutes. The cap exists so a hanging site cannot hold a runner all day.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Verify offline failure and recovery before reading live sources
+        run: bun test scripts/sweep-offline.test.ts
+
+      - name: Check the project before exposing the writer secret
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const project = readFileSync("supabase/config.toml", "utf8")
+            .match(/^project_id\s*=\s*"([a-z0-9]+)"/m)?.[1];
+          if (!project || process.env.SUPABASE_URL?.replace(/\/$/, "") !== "https://" + project + ".supabase.co") {
+            throw Error("Cohort sweep project mismatch. No source or database requests made.");
+          }
+          JS
 
       # Without the database this records nothing and exits non-zero, which is the right
       # failure: a sweep that ran and could not store what it found has not done its job.
@@ -58,3 +77,13 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: bun run sweep
+
+      - name: Flag an incomplete sweep for the on-call operator
+        if: failure()
+        run: |
+          echo "::error title=Cohort sweep incomplete::The founder is on call. Follow the cohort incident runbook in docs-internal/ops.md."
+          {
+            echo "### Cohort sweep incomplete"
+            echo "The founder is on call. Check the failed step, latest sweep and published index."
+            echo "Reconcile any partial writes before one supervised retry. See \`docs-internal/ops.md\`."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -17,34 +17,38 @@ const SECRET = "test-signing-secret";
 
 const h = vi.hoisted(() => ({
   checkRows: [] as Record<string, unknown>[],
-  waitlistRows: [] as Record<string, unknown>[],
-  captureRows: [] as Record<string, unknown>[],
-  checkError: null as { message: string } | null,
-  waitlistError: null as { message: string } | null,
-  captureError: null as { message: string } | null,
+  receipts: [] as string[],
+  saved: { capture_id: "2166da62-6cff-4993-8b10-b3f08a44ad72", emailed: false, created: true },
+  storageError: false,
+  saveStatus: 200,
+  loseSave: false,
+  loseReceipt: false,
+  receiptError: false,
   sent: { sent: true } as { sent: boolean; error?: string },
   sendCalls: [] as unknown[][],
 }));
 
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: async (fn: string, args: { _email: string; _check: Record<string, unknown> }) => {
+      expect(fn).toBe("save_domain_check");
+      h.checkRows.push(args);
+      if (h.loseSave) throw new Error("private details");
+      return h.storageError
+        ? { error: { code: "denied" }, data: null }
+        : { data: [h.saved], error: null, status: h.saveStatus };
+    },
     from: (table: string) => ({
-      upsert: (row: Record<string, unknown>) => {
-        if (table === "domain_checks") {
-          h.checkRows.push(row);
-          const result = { data: h.checkError ? null : { id: "check-1" }, error: h.checkError };
-          return { select: () => ({ single: () => Promise.resolve(result) }) };
-        }
-        if (table === "waitlist") {
-          h.waitlistRows.push(row);
-          return Promise.resolve({ error: h.waitlistError });
-        }
-        if (table === "check_captures") {
-          h.captureRows.push(row);
-          return Promise.resolve({ error: h.captureError });
-        }
-        throw new Error(`unexpected table in capture route: ${table}`);
-      },
+      update: (row: Record<string, unknown>) => ({
+        eq: async (column: string, id: string) => {
+          expect(table).toBe("check_captures");
+          expect(column).toBe("id");
+          expect(row.email_accepted_at).toBeTruthy();
+          h.receipts.push(id);
+          if (h.loseReceipt) throw new Error("private details");
+          return { status: 204, error: h.receiptError ? { code: "denied" } : null };
+        },
+      }),
     }),
   },
 }));
@@ -106,12 +110,11 @@ async function postSigned(over: Partial<Verdict> = {}, email = "buyer@example.co
 beforeEach(() => {
   vi.clearAllMocks();
   h.checkRows.length = 0;
-  h.waitlistRows.length = 0;
-  h.captureRows.length = 0;
+  h.receipts.length = 0;
+  h.saved = { capture_id: "2166da62-6cff-4993-8b10-b3f08a44ad72", emailed: false, created: true };
+  h.storageError = h.receiptError = h.loseSave = h.loseReceipt = false;
+  h.saveStatus = 200;
   h.sendCalls.length = 0;
-  h.checkError = null;
-  h.waitlistError = null;
-  h.captureError = null;
   h.sent = { sent: true };
   process.env.CHECK_SIGNING_SECRET = SECRET;
   process.env.RESEND_API_KEY = "re_test";
@@ -132,38 +135,31 @@ describe("POST /api/capture", () => {
 
     expect(h.checkRows).toHaveLength(1);
     expect(h.checkRows[0]).toMatchObject({
-      host: "example.com",
-      readable: false,
-      failure_reason: "js_shell",
-      method: "none",
-      http_status: 200,
+      _email: "buyer@example.com",
+      _check: {
+        host: "example.com",
+        readable: false,
+        failure_reason: "js_shell",
+        method: "none",
+        http_status: 200,
+        checker_version: 2,
+        envelope_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+      },
     });
-    // The hash is over the same bytes the signature covered, so the stored row identifies
-    // exactly what was signed.
-    expect(h.checkRows[0].envelope_hash).toMatch(/^[0-9a-f]{64}$/);
-
-    expect(h.waitlistRows).toHaveLength(1);
-    expect(h.waitlistRows[0]).toMatchObject({
-      email: "buyer@example.com",
-      company: "example.com",
-      source: "checker",
-      check_id: "check-1",
-    });
-    // The admin's decision on an existing row must survive a re-capture, so status is never
-    // part of the upsert payload.
-    expect(h.waitlistRows[0]).not.toHaveProperty("status");
-
-    // The person-to-check link, which is what the dashboard reads. waitlist cannot hold it:
-    // its email column is UNIQUE, so a second domain would overwrite the first.
-    expect(h.captureRows).toEqual([{ email: "buyer@example.com", check_id: "check-1" }]);
+    expect(h.sendCalls[0][2]).toMatchObject({ idempotencyKey: "check/" + h.saved.capture_id });
+    expect(h.receipts).toEqual(["2166da62-6cff-4993-8b10-b3f08a44ad72"]);
   });
 
-  it("reports a failed capture-link write rather than claiming success", async () => {
-    h.captureError = { message: "denied" };
-    const res = await postSigned();
-    expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toMatchObject({ error: "storage_failed" });
+  it("skips a send after an accepted receipt and retries an unconfirmed send with the original id", async () => {
+    h.saved.created = false;
+    h.saved.emailed = true;
+    expect(await (await postSigned()).json()).toEqual({ ok: true, emailed: true, replay: true });
     expect(h.sendCalls).toHaveLength(0);
+    h.saved.emailed = false;
+    h.receiptError = true;
+    expect(await (await postSigned()).json()).toEqual({ ok: true, emailed: true, replay: true });
+    expect(h.sendCalls[0][2]).toMatchObject({ idempotencyKey: "check/" + h.saved.capture_id });
+    expect(h.receipts).toEqual(["2166da62-6cff-4993-8b10-b3f08a44ad72"]);
   });
 
   it("does not store a verdict it did not issue", async () => {
@@ -176,7 +172,7 @@ describe("POST /api/capture", () => {
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toMatchObject({ error: "unverified_verdict" });
     expect(h.checkRows).toHaveLength(0);
-    expect(h.waitlistRows).toHaveLength(0);
+    expect(h.receipts).toHaveLength(0);
   });
 
   it("does not store a verdict whose fields were altered after signing", async () => {
@@ -207,7 +203,7 @@ describe("POST /api/capture", () => {
 
   it("normalises the email before storing it", async () => {
     await postSigned({}, "  Buyer@Example.COM ");
-    expect(h.waitlistRows[0].email).toBe("buyer@example.com");
+    expect(h.checkRows[0]._email).toBe("buyer@example.com");
   });
 
   it.each([
@@ -244,6 +240,14 @@ describe("POST /api/capture", () => {
     ["missing host", { host: "" }],
     ["non-boolean readable", { readable: "yes" }],
     ["a reason outside the closed set", { reason: "vibes" }],
+    [
+      "a product confidence result",
+      { reason: "low_confidence", detail: "Legacy report", http_status: null },
+    ],
+    [
+      "a product identification failure",
+      { reason: "not_a_product", detail: "Legacy report", http_status: null },
+    ],
     ["a non-string reason", { reason: 7 }],
     ["a non-integer http_status", { http_status: 1.5 }],
     ["a non-numeric http_status", { http_status: "200" }],
@@ -282,16 +286,35 @@ describe("POST /api/capture", () => {
     }
   });
 
+  it.each([
+    { readable: true, reason: null, method: "jsonld" },
+    { readable: true, reason: null, method: "jsonld", detail: "1 JSON-LD block", http_status: 503 },
+    { reason: "no_structured_data", http_status: 503, detail: "HTTP 503 from upstream." },
+    { reason: "blocked", http_status: 403, detail: "HTTP 403" },
+    { reason: "error", http_status: 503, detail: "HTTP 5031" },
+  ] as const)("refuses contradictory evidence before saving or sending %#", async (fields) => {
+    const res = await postSigned(fields);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("bad_verdict");
+    expect(h.checkRows).toHaveLength(0);
+    expect(h.sendCalls).toHaveLength(0);
+  });
+
   it("accepts a readable verdict with a null reason", async () => {
-    const res = await postSigned({ readable: true, reason: null, method: "jsonld" });
+    const res = await postSigned({
+      readable: true,
+      reason: null,
+      method: "jsonld",
+      detail: "1 JSON-LD block",
+    });
     expect(res.status).toBe(200);
-    expect(h.checkRows[0]).toMatchObject({ readable: true, failure_reason: null });
+    expect(h.checkRows[0]._check).toMatchObject({ readable: true, failure_reason: null });
   });
 
   it("accepts a verdict with no http_status", async () => {
     const res = await postSigned({ http_status: null });
     expect(res.status).toBe(200);
-    expect(h.checkRows[0].http_status).toBeNull();
+    expect((h.checkRows[0]._check as Verdict).http_status).toBeNull();
   });
 
   it("reports a failed send without losing the capture", async () => {
@@ -301,7 +324,7 @@ describe("POST /api/capture", () => {
     await expect(res.json()).resolves.toEqual({ ok: true, emailed: false });
     // The row is what matters and it was written before the send was attempted.
     expect(h.checkRows).toHaveLength(1);
-    expect(h.waitlistRows).toHaveLength(1);
+    expect(h.receipts).toHaveLength(0);
   });
 
   it("routes replies to the configured address, which is not the sender", async () => {
@@ -325,25 +348,22 @@ describe("POST /api/capture", () => {
     const res = await postSigned();
     await expect(res.json()).resolves.toEqual({ ok: true, emailed: false });
     expect(h.sendCalls).toHaveLength(0);
-    expect(h.waitlistRows).toHaveLength(1);
+    expect(h.receipts).toHaveLength(0);
   });
 
   it("reports a failed check write rather than claiming success", async () => {
-    h.checkError = { message: "unique violation" };
+    h.storageError = true;
     const res = await postSigned();
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toMatchObject({ error: "storage_failed" });
     // Nothing downstream ran, so no email claims a record that does not exist.
-    expect(h.waitlistRows).toHaveLength(0);
+    expect(h.receipts).toHaveLength(0);
     expect(h.sendCalls).toHaveLength(0);
   });
 
-  it("reports a failed waitlist write rather than claiming success", async () => {
-    h.waitlistError = { message: "denied" };
-    const res = await postSigned();
-    expect(res.status).toBe(500);
-    expect(h.captureRows).toHaveLength(0);
-    expect(h.sendCalls).toHaveLength(0);
+  it("treats a null request as invalid", async () => {
+    expect((await post(null)).status).toBe(422);
+    expect(h.checkRows).toHaveLength(0);
   });
 
   it("refuses once the per-address budget is spent", async () => {
@@ -364,6 +384,45 @@ describe("POST /api/capture", () => {
     for (let i = 0; i < 5; i += 1) expect((await call()).status).toBe(200);
     const refused = await call();
     expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe("60");
+    expect(refused.headers.get("cache-control")).toBe("no-store");
     await expect(refused.json()).resolves.toMatchObject({ error: "rate_limited" });
   });
+});
+
+it("stops oversized UTF-8 requests before writing a verdict", async () => {
+  const response = await post({ email: "owner@example.com", pad: "🍎".repeat(2400) });
+  expect(response.status).toBe(413);
+  expect(h.checkRows).toEqual([]);
+});
+it("does not send an email on a partial storage acknowledgement", async () => {
+  Object.assign(h.saved, { created: null });
+  expect((await postSigned()).status).toBe(500);
+  expect(h.sendCalls).toEqual([]);
+});
+
+it.each(["outage", "provisional", "bad id", "conflicting flags"])(
+  "never sends a check after an unconfirmed save (%s)",
+  async (kind) => {
+    if (kind === "outage") h.loseSave = true;
+    if (kind === "provisional") h.saveStatus = 202;
+    if (kind === "bad id") h.saved.capture_id = "private details";
+    if (kind === "conflicting flags") h.saved.emailed = true;
+    const reply = await postSigned();
+    expect(reply.status).toBe(500);
+    expect(await reply.json()).toEqual({
+      error: "storage_failed",
+      message: "We could not confirm the save. Try again with the same address.",
+    });
+    expect(h.sendCalls).toEqual([]);
+    expect(h.receipts).toEqual([]);
+  },
+);
+it("preserves an accepted email even if persisting its acknowledgement throws", async () => {
+  h.loseReceipt = true;
+  const res = await postSigned();
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ ok: true, emailed: true });
+  expect(h.sendCalls).toHaveLength(1);
+  expect(h.receipts).toEqual([h.saved.capture_id]);
 });

@@ -5,6 +5,10 @@ reads every week ([`NORTH_STAR.md`](NORTH_STAR.md) has the target and deadline, 
 trusted-read billing, quota and monitoring work. What stops an outside agent finding Legibility and
 paying it is below, most valuable first, with whose move it is. Last updated 2026-12-21.
 
+**Release hold, 23 December.** Local QA and offer controls passed on the candidates.
+[Production preflight and a coordinated migration](../docs-internal/legibility-operations.md#release-decision)
+remain open. Verify the deployed worker and cache before reopening priced traffic.
+
 **Clear these three first. Each one is a door an agent cannot get through today:**
 
 1. **Discovery.** Publish `server.json` to the MCP Registry (Krish; missed its 5 November date).

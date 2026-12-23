@@ -4,10 +4,13 @@
 
 - Email auth via Supabase Auth (the project named in `supabase/config.toml`).
 - Sessions managed by Supabase; never persisted server-side.
-- Customer API keys: `lgk_` prefix + 32 random bytes. sha256-hashed at
-  rest. Shown ONCE at creation. One key per account in v1.
-- Every `/api/v1/*` tool validates the `lgk_` key as a Bearer token and
-  returns 401 before any work when it is missing or invalid.
+- A customer key starts with `lgk_` followed by 24 random bytes encoded as
+  32 base64url characters. Show the secret once. Only identifying fragments
+  and a SHA-256 hash are retained. One key may be active per account.
+  Revoking it interrupts current clients. See [replacement](./support.md#i-lost-my-api-key).
+- All `/api/v1/*` tools require a bearer key. Invalid keys receive a 401
+  when the lookup completes. A lookup outage gets a 503. Check the deployment
+  first if a caller reports a reader configuration error.
 
 ## Worker auth (fail closed)
 
@@ -29,29 +32,24 @@ store role on `profiles`.
 
 ## RLS posture
 
-- Every public-schema table has RLS enabled and explicit GRANTs.
-- Owner-scoped tables (`using (auth.uid() = user_id)`): `usage_events`,
-  `api_keys`, `subscriptions`, and `outcome_reports` (own-row insert and
-  select policies only).
-- Admin-only reads: `using (public.has_role(auth.uid(), 'admin'))`.
-- Service-role only, RLS on with NO `authenticated`/`anon` policies:
-  `product_cache`, `golden_eval_runs`, `ops_daily`, `ops_alerts`. Raw
-  extraction data and the monitoring rollups are never client-readable.
-- Also service-role only (RLS on, no policies, grants to `anon` and
-  `authenticated` revoked), added on 2026-10-27 for A1 to A8:
-  `internal_accounts`, `internal_keys`, `attribution_touches`, `growth_events`,
-  `founding_runs`, `founding_entries`, `founding_page_views`,
-  `x402_settlements`, `capture_sources`, `trial_grants`.
-- The North Star / monitoring RPCs (`northstar_weekly`, `northstar_weekly_keys`,
-  `trust_rate_by_method`, `entitlement_check`, `compute_ops_daily`,
-  `check_kill_floor`, `kill_dashboard`) and the A1 to A8 RPCs
-  (`record_key_creation`, `record_key_client`, `record_email_verified`,
-  `account_acquisition_source`, `growth_export_counts`, `growth_export_rows`,
-  `growth_export_settlements`, `claim_founding_run`, `complete_founding_run`,
-  `record_founding_view`, `claim_founding_entry`, `record_x402_settlement`,
-  `grant_trial`, `end_trial`, `trial_cost_per_call`) are security-definer with
-  `EXECUTE` revoked from `PUBLIC`, `anon`, and `authenticated`; only the
-  service role runs them.
+Use the [table inventory](./data-model.md#tables) together with effective
+grants and RLS policies in the target database. A grant alone does not prove
+access. Check the actual caller and the defaults on a fresh database and
+after an upgrade.
+
+- Customers can read their own usage, key metadata and subscriptions.
+  The outcome policy allows an owner to submit a report. A trigger also
+  requires a corresponding trusted read on the account. A service role
+  submitting on an owner's behalf must meet the same evidence check.
+- Membership in `user_roles` controls administration. Keep raw product
+  cache rows, reservations, account classifications, unconfirmed payments
+  and the details of saved checks off public client queries.
+- Service-only helpers and their grants are listed with the corresponding
+  migrations. Verify each overload, including after a rollout. The app's
+  meter capability header indicates protocol support. It grants no access.
+- The private cache schema keeps identity and source bindings behind
+  narrow functions and triggers. Do not expose raw URLs, cache contents or
+  customer evidence in a health check.
 
 ## The growth export and the Founding 200 page
 
@@ -101,18 +99,17 @@ then the app, so the fail-closed sequence never opens a gap.
 
 ## Abuse handling
 
-- Per-key rate limit: `rateCheck` (60s window, per plan) on every `/api/v1` call;
-  over-limit returns 429 with rate headers and `retry-after`.
-- Monthly quota + cost fuse: `entitlement_check` runs BEFORE the worker call. Free
-  accounts hard-stop at the included allowance (402 `quota_exceeded`) and trip a
-  cost fuse on real spend (402 `cost_fuse`), so a non-paying account cannot run
-  unbounded real-cost extractions.
-- Billing unit is the trusted read: a null or low-confidence result is not billed
-  and does not consume quota (`usage_events.billable = product returned AND
-confidence >= 0.7`), so abuse that only produces misses cannot cost the customer
-  and is bounded by the free cost fuse.
-- A takedown flag on a cache row stops that page being read again (see
-  `legal-trust.md`); there is no site-wide blocklist.
+- Keyed product reads use a per-account request budget over 60 seconds,
+  plan allowance and an atomic reservation. At the rate limit a 429 supplies
+  `Retry-After`. The outcome-reporting endpoint verifies ownership separately.
+  Payment verification uses a separate per-instance request limit.
+- An unpaid account can reach a hard stop on trusted reads or estimated
+  processing cost. A null or sub-threshold product uses no trusted allowance.
+  Failed calls can still cost the service money. A missing estimate needs
+  [reconciliation](./legibility-operations.md#reconcile-the-numbers).
+- A removal can cover the selected page or its confirmed destination.
+  Preserve the flagged identity across purge. Test the current URL, earlier
+  alias and any saved observation. Follow the [removal guide](./legal-trust.md).
 - `/api/check` checks every redirect and where the name resolves before it
   connects (`src/lib/api/public-fetch.ts`).
 - No bulk endpoints, no result pagination in v1.

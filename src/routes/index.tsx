@@ -1,19 +1,30 @@
+import { CheckChange } from "@/components/CheckChange";
+import { fromHistory } from "@/components/check-change";
+import { ArrowRight, Plus } from "lucide-react";
+import { CheckEvidence } from "@/components/CheckEvidence";
+import { verdictHeadline } from "@/lib/api/cohort";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { capture, identify, trackGrowth } from "@/lib/analytics";
+import { SubmitAction } from "@/components/SubmitAction";
+import { capture, trackGrowth } from "@/lib/analytics";
+import { planRate } from "@/lib/api/billing-display";
 import { channelLabel } from "@/lib/api/attribution";
 import { currentTouch } from "@/lib/attribution-client";
-import { API_BASE, DEMO_GTIN } from "@/config/product";
-import { REASON_COPY, type FailureReason } from "@/lib/api/readability";
+import { demoCurl } from "@/config/product";
+import { normaliseDomainInput } from "@/lib/api/readability";
+import { checkResult, savedCheck, type CheckResult } from "@/lib/api/check-result";
+import { HOMEPAGE_CHECKS_PER_MINUTE, retryNotice } from "@/lib/api/rate-limit";
+import { focusFeedback, revealFeedback } from "@/lib/reveal-feedback";
 import calibration from "@/data/calibration.json";
 import plansData from "@/data/plans.json";
+import type { Destination } from "@/components/auth/destination";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useAuth } from "@/lib/auth";
-import { createCheckoutSession } from "@/lib/api/billing.functions";
+import { useCheckout } from "@/hooks/use-checkout";
 import { pageMeta } from "@/lib/seo";
 
 /**
@@ -26,9 +37,8 @@ import { pageMeta } from "@/lib/seo";
  * the reaction, and because the tool is the product demonstrating itself, the page cannot
  * overclaim without being caught within seconds.
  *
- * Every number here is either traceable to a stored row or labelled with its sample size.
- * The calibration figures come from src/data/calibration.json, generated from the
- * golden_eval_runs table, so the page cannot drift from what was actually measured.
+ * The evaluation copy distinguishes a historical record from current accuracy.
+ * The public file and the metrics page both reject non-test or incomplete records.
  */
 
 export const Route = createFileRoute("/")({
@@ -36,7 +46,7 @@ export const Route = createFileRoute("/")({
     meta: pageMeta({
       title: "Legibility · Can a machine read your website?",
       description:
-        "Enter a domain and see what an AI crawler sees. Legibility measures whether a machine can read a website, and records why when it cannot. Method and sample sizes published with every figure.",
+        "Check your homepage for structured data before scripts run. See which markup LegibilityBot found and what to check next. Method and sample sizes published with every figure.",
       path: "/",
     }),
     // FAQPage structured data. Mirrors the on-page FAQ below question for question: answer
@@ -69,107 +79,195 @@ export const Route = createFileRoute("/")({
  */
 const FAQ: [string, string][] = [
   [
-    "What exactly do you measure?",
-    "We request your homepage once, with an identified user agent, exactly as an answer engine's crawler would. We do not run a headless browser and we do not use a proxy to get around a refusal. Then we classify what came back: structured data present, content assembled by JavaScript, no structured data at all, or a refusal.",
+    "What does the check cover?",
+    "LegibilityBot requests your homepage and looks for markup in the HTML before scripts run. We look for typed JSON-LD or at least two different Open Graph fields with values. We do not run the page’s JavaScript.",
   ],
   [
-    "Why does that matter commercially?",
-    "AI assistants increasingly answer product questions directly. When they cannot read your site, they answer from somewhere else: a marketplace listing, a review aggregator, a competitor. You do not get a bounce or a lost session to look at, because the visit never happened.",
+    "Will an AI assistant recommend my products?",
+    "This check cannot predict that. A homepage can contain useful information about your business while individual product pages lack prices or stock details. Check those pages separately.",
   ],
   [
-    "Is a low score always the site's fault?",
-    "No, and we say so in the result. Rendering in JavaScript is usually an accident of how the site was built rather than a decision. Refusing crawlers is a deliberate choice and often a reasonable one. Those are different findings and we report them differently.",
+    "Does an inconclusive result mean I should change my site?",
+    "No. An interrupted request or an unavailable robots.txt file can prevent a check. Try again before changing your site.",
   ],
   [
-    "How confident are you in the confidence score?",
-    `Measured on a held-out test split of ${calibration.n} items: precision at the 0.7 trust gate is ${ratio(calibration.precision_at_gate)}, with a Wilson lower bound of ${ratio(calibration.precision_wilson_low)}. The honest limit is that expected calibration error across the full range is ${ratio(calibration.ece)}, so the score is dependable at the gate and looser in the middle. One evaluation is a claim rather than a credential, which is why the run and its sample size are published rather than the headline alone.`,
+    "What does the product API’s confidence score mean?",
+    "A score of 0.7 is the minimum for a trusted read. The score describes the product match. It cannot confirm that the seller still offers a particular price or has stock. Check the item, variant and offer with the seller before buying.",
   ],
   [
-    "Do you respect robots.txt?",
-    "Yes, and a site that disallows us is recorded as a data point rather than worked around. Being unreadable because you asked to be is a finding, not an obstacle. The credibility of a referee can only be destroyed once.",
+    "Does the homepage check respect robots.txt?",
+    "Yes. We stop if the rules prohibit access or if we cannot verify them. We check the destination again after a redirect.",
   ],
   [
-    "Can a site ask to be removed?",
-    "Yes. File a takedown at https://legibility.io/takedown and we honour it within 24 hours.",
+    "Can I ask for a page to be removed?",
+    "Yes. File a takedown at https://legibility.io/takedown. Our response target is 24 hours.",
   ],
   [
     "Is there an API?",
-    "Yes. The same engine is available as a REST API and as an MCP server, priced per call. It is the instrument behind the index rather than the headline, and it is documented at https://legibility.io/docs.",
+    "Yes. Developers can look up individual products over REST or MCP. Each trusted read counts towards the plan allowance. See https://legibility.io/docs.",
   ],
 ];
 
-/**
- * Exactly what /api/check returns. `signature` travels with the verdict and is handed back
- * unread on capture, which is how the server proves it issued the verdict rather than
- * trusting whatever the browser sends. It is absent when the signing secret is unset, in
- * which case the checker still works and capture refuses.
- */
-/**
- * Render a measured ratio.
- *
- * The calibration figures are bare NUMERIC in Postgres, and PostgREST serialises those as
- * JSON numbers, so a precision of exactly 1 arrives as `1` and would print as "precision at
- * that gate is 1". That reads as a count rather than a proportion. An earlier copy of
- * calibration.json held these as strings because an older PostgREST returned them that way,
- * which is a platform detail and not something the published file should depend on.
- *
- * So the file stays a faithful dump of what is stored, and the trailing zero is added here,
- * where it is presentation. Nothing about the value changes: 1 becomes "1.0", and 0.832 and
- * 0.19 are printed as they are.
- */
-function ratio(v: number | string): string {
-  const n = Number(v);
-  return Number.isInteger(n) ? n.toFixed(1) : String(v);
+const percent = new Intl.NumberFormat("en-GB", {
+  style: "percent",
+  maximumFractionDigits: 6,
+}).format;
+
+// A new evaluation can supersede the restored record without publishing
+// per-product counts. Never carry the previous denominator into a later run.
+function MatchContext({ sample }: { sample: { products: number; accepted: number } | null }) {
+  return (
+    <>
+      <p className="mt-3">
+        {calibration.restored ? "We restored a test record" : "The test record"} dated{" "}
+        {calibration.recorded_at} {calibration.restored ? "covering" : "covers"} {calibration.n}{" "}
+        items.{" "}
+        {sample && (
+          <>
+            Of {sample.products} products, {sample.accepted} cleared the threshold. The other{" "}
+            {sample.products - sample.accepted} did not.{" "}
+          </>
+        )}
+        Precision among accepted matches was {percent(calibration.precision_at_gate)}. This test
+        cannot establish accuracy for your catalogue today.
+      </p>
+      <details className="group mt-3">
+        <summary className="min-h-11 cursor-pointer py-2 text-signal underline underline-offset-4">
+          See which results counted
+        </summary>
+        {sample && (
+          <p className="mt-2">
+            The test also included {calibration.n - sample.products} examples to reject. A missing
+            price could still pass. The rules did not require a matching brand, currency or upper
+            price.
+          </p>
+        )}
+        <p className="mt-2">
+          The Wilson lower bound for precision was {percent(calibration.precision_wilson_low)}.
+          Expected calibration error across all scores was {percent(calibration.ece)}. The version
+          tested was <code className="break-words">{calibration.calibration_version}</code>.
+        </p>
+      </details>
+    </>
+  );
 }
 
-type CheckResult = {
-  host: string;
-  readable: boolean;
-  reason: FailureReason | null;
-  method: string;
-  detail: string;
-  http_status?: number;
-  checked_at: string;
-  signature?: string;
-};
+// Announce the new outcome once in its live region, then let the visitor
+// tab from the short heading to the available actions.
+function revealReceipt(heading: HTMLHeadingElement | null) {
+  revealFeedback(heading);
+  if (heading && heading === document.activeElement) {
+    heading.parentElement?.scrollIntoView({ block: "nearest" });
+  }
+}
 
-function DomainChecker({ onSignIn }: { onSignIn: () => void }) {
-  const [domain, setDomain] = useState("");
+// Keep the address and time with the verdict. A long domain may wrap
+// over many lines. When space runs out, prioritise the focused heading.
+function revealVerdict(heading: HTMLHeadingElement | null) {
+  if (!heading?.parentElement || !focusFeedback(heading)) return;
+  const bar = document.querySelector(".public-header");
+  const inset =
+    bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().height : 0;
+  const card = heading.parentElement.getBoundingClientRect();
+  const title = heading.getBoundingClientRect();
+  const gap = 12;
+  const earliest = title.bottom - (window.innerHeight - inset - 2 * gap);
+  const address = heading.previousElementSibling?.getBoundingClientRect().top ?? card.top;
+  const start = earliest <= address ? Math.max(card.top, earliest) : title.top;
+  window.scrollBy({ top: start - inset - gap, behavior: "instant" });
+}
+
+function showDomainError(message: HTMLParagraphElement | null) {
+  message?.scrollIntoView({ block: "nearest" });
+}
+
+function DomainChecker({
+  initialDomain,
+  earlier,
+  onSignIn,
+}: {
+  initialDomain?: string;
+  earlier?: ReturnType<typeof fromHistory>;
+  onSignIn: (address?: string) => void;
+}) {
+  const { user } = useAuth();
+  const [invalidDomain, setInvalidDomain] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!initialDomain) return;
+    // Let route focus and scroll restoration settle before bringing both
+    // controls into view. The visitor reviews and submits the check.
+    const frame = requestAnimationFrame(() => {
+      const field = input.current;
+      if (field && (document.activeElement === document.body || field === document.activeElement)) {
+        field.focus({ preventScroll: true });
+        // A long dashboard can leave a scroll offset below the checker.
+        // Start with the heading, then move only if the submit action needs it.
+        window.scrollTo({ top: 0, behavior: "instant" });
+        field.form?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialDomain]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || !input.current) return;
+    // Use the actual field, including text entered before hydration.
+    const domain = input.current.value;
+    setInvalidDomain(false);
     setBusy(true);
     setError(null);
     setResult(null);
     capture("check_submitted");
     try {
+      const target = normaliseDomainInput(domain);
+      if ("error" in target) {
+        setInvalidDomain(true);
+        input.current.focus();
+        setError(target.error);
+        capture("check_failed", { error: "bad_domain" });
+        return;
+      }
       const res = await fetch("/api/check", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ domain }),
+        body: JSON.stringify({ domain: target.host }),
+        signal: AbortSignal.timeout(16000),
       });
-      const body = await res.json();
-      if (!res.ok) {
-        setError(body.message ?? "That did not work.");
-        capture("check_failed", { error: body.error ?? "unknown", status: res.status });
+      if (res.status !== 200) {
+        setError(retryNotice(res, "checks") ?? "We could not check that homepage. Try again.");
+        capture("check_failed", {
+          error: res.status === 429 ? "rate_limited" : "unavailable",
+          status: res.status,
+        });
+        return;
+      }
+      const stamp = Date.parse(res.headers.get("date") ?? "");
+      const verdict = checkResult(
+        await res.json(),
+        domain,
+        Number.isFinite(stamp) ? stamp : Date.now(),
+      );
+      if (!verdict) {
+        setError("We could not verify the response. Please check again.");
+        capture("check_failed", { error: "invalid_response" });
       } else {
-        const verdict = body as CheckResult;
         setResult(verdict);
         // The verdict and its reason are the properties that make this measurable: the
         // conversion thesis is that an unreadable result converts better than a readable
         // one, and without these two the funnel cannot be split to find out.
         capture("check_returned", {
-          host: verdict.host,
           readable: verdict.readable,
           reason: verdict.reason ?? "none",
           method: verdict.method,
         });
       }
     } catch {
-      setError("That did not work. Try again.");
+      setError("We could not complete the check. Try again.");
       capture("check_failed", { error: "network" });
     } finally {
       setBusy(false);
@@ -177,29 +275,61 @@ function DomainChecker({ onSignIn }: { onSignIn: () => void }) {
   }
 
   return (
-    <div>
-      <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+    <div data-feedback className="mt-6 lg:mt-9">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+        <label htmlFor="homepage-domain" className="font-medium">
+          Your domain
+        </label>
+        <span id="check-terms" className="text-muted-foreground">
+          Free. No sign-in needed.
+        </span>
+      </div>
+      <form onSubmit={submit} className="check-fields" aria-busy={busy}>
         <Input
+          id="homepage-domain"
+          ref={input}
+          autoComplete={initialDomain ? "off" : undefined}
           required
-          value={domain}
-          onChange={(e) => setDomain(e.target.value)}
+          readOnly={busy}
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={initialDomain}
+          onChange={() => {
+            setInvalidDomain(false);
+            setError(null);
+            setResult(null);
+          }}
           placeholder="yourbrand.com"
-          aria-label="Your domain"
-          className="bg-surface font-mono"
+          inputMode="url"
+          maxLength={253}
+          aria-invalid={invalidDomain || undefined}
+          aria-errormessage={invalidDomain ? "domain-error" : undefined}
+          aria-describedby={error && !invalidDomain ? "domain-error check-terms" : "check-terms"}
+          className="min-h-11 bg-surface font-mono"
         />
-        <Button
-          type="submit"
-          disabled={busy}
-          className="shrink-0 bg-signal text-background hover:opacity-90"
+        <SubmitAction
+          busy={busy}
+          working="Reading…"
+          noScript="Enable JavaScript to check this homepage. No address has been sent."
         >
-          {busy ? "Reading…" : "See what a machine sees"}
-        </Button>
+          Check homepage
+        </SubmitAction>
       </form>
 
-      {error && <p className="mt-4 font-mono text-sm text-signal">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          id="domain-error"
+          tabIndex={invalidDomain ? undefined : -1}
+          ref={invalidDomain ? showDomainError : revealFeedback}
+          className="mt-4 text-sm text-signal"
+        >
+          {error}
+        </p>
+      )}
 
       {result && (
-        <div className="mt-6 rounded-md border border-hairline bg-surface p-6">
+        <div className="mt-6 rounded-md border border-hairline bg-surface p-[min(1rem,5vw)] sm:p-[min(1.5rem,5vw)] wrap-anywhere">
           <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
             <span>{result.host}</span>
             <span>
@@ -207,46 +337,38 @@ function DomainChecker({ onSignIn }: { onSignIn: () => void }) {
             </span>
           </div>
 
-          <p className="font-display mt-3 text-3xl text-foreground">
-            {result.readable ? "A machine can read this site." : "A machine cannot read this site."}
-          </p>
+          <h2
+            aria-describedby="check-guidance"
+            tabIndex={-1}
+            ref={revealVerdict}
+            className="font-display mt-3 text-3xl text-foreground"
+          >
+            {verdictHeadline(result.readable, result.reason, "this homepage", result.detail)}
+          </h2>
 
-          <p className="mt-3 text-muted-foreground">
-            {result.readable
-              ? `Structured data was found and parsed. Method: ${result.method}. This is the good outcome, and we would rather say so than invent a problem.`
-              : (result.reason && REASON_COPY[result.reason]) || "The result was inconclusive."}
-          </p>
+          <CheckEvidence
+            readable={result.readable}
+            reason={result.reason}
+            method={result.method}
+            detail={result.detail}
+            guidanceId="check-guidance"
+          />
+          <CheckChange before={earlier} after={result} />
 
-          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-hairline pt-4 font-mono text-xs sm:grid-cols-3">
-            <div>
-              <dt className="text-muted-foreground">verdict</dt>
-              <dd className="mt-1 text-foreground">
-                {result.readable ? "readable" : (result.reason ?? "unknown")}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">method</dt>
-              <dd className="mt-1 text-foreground">{result.method}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">evidence</dt>
-              <dd className="mt-1 text-foreground">{result.detail}</dd>
-            </div>
-          </dl>
-
-          {/*
-            What this offers is what exists. The previous version promised a field-by-field
-            breakdown, history over time and a category comparison behind an account, none of
-            which were built and none of which could be, because the check was never stored.
-            A page arguing that the web should be measured honestly cannot itself write a
-            cheque nothing cashes.
-          */}
-          <p className="mt-5 border-t border-hairline pt-4 text-sm text-muted-foreground">
-            This is one page, read once, today. We can send you this read, with what it would take
-            to change it, and tell you when the category index is published.
-          </p>
-          <div className="mt-4">
-            <CaptureEmail result={result} onSignIn={onSignIn} />
+          <div className="mt-5 border-t border-hairline pt-4">
+            {result.signature ? (
+              <>
+                <p id="save-purpose" className="mb-4 text-sm text-muted-foreground">
+                  Save this check to your history and get a copy by email. We’ll link this result to
+                  the address you enter.
+                </p>
+                <CaptureEmail key={user?.id ?? "visitor"} result={result} onSignIn={onSignIn} />
+              </>
+            ) : (
+              <p role="status" className="text-sm">
+                Saving and email are unavailable. You can still copy the result above.
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -254,88 +376,221 @@ function DomainChecker({ onSignIn }: { onSignIn: () => void }) {
   );
 }
 
-/**
- * Email capture placed after the result, not before it. The exchange is for something the
- * person now wants rather than a toll gate on the verdict they came for.
- *
- * What it now offers is what the product can actually deliver today: the read itself, by
- * email. The previous version wrote a row into a table nothing read and said "We will be in
- * touch", with no email wired and nothing to send. Promising depth that does not exist is
- * the one thing a page arguing for honest measurement cannot do.
- */
-function CaptureEmail({ result, onSignIn }: { result: CheckResult; onSignIn: () => void }) {
-  const [email, setEmail] = useState("");
-  const [done, setDone] = useState(false);
+// A fresh suggestion is optional. No account service is needed for a
+// recipient the visitor enters. Never overwrite a draft with a late reply.
+async function confirmedAddress(owner: string, signal: AbortSignal) {
+  try {
+    const { getSaveRecipient } = await import("@/lib/api/checks.functions");
+    if (signal.aborted) return null;
+    const who = await getSaveRecipient({
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    });
+    return who.id === owner ? who.address : null;
+  } catch {
+    return null;
+  }
+}
+
+function CaptureEmail({
+  result,
+  onSignIn,
+}: {
+  result: CheckResult;
+  onSignIn: (address?: string) => void;
+}) {
+  const { user } = useAuth();
+  const owner = user?.id;
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  // An empty string means the visitor deliberately cleared a suggestion.
+  const [draft, setDraft] = useState<string | null>(null);
+  const email = draft ?? suggestion ?? "";
+  const sending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    if (owner)
+      void confirmedAddress(owner, controller.signal).then((value) => {
+        if (!controller.signal.aborted) setSuggestion(value);
+      });
+    return () => {
+      controller.abort();
+      sending.current?.abort();
+    };
+  }, [owner]);
+  const [saved, setSaved] = useState<{ address: string; emailed: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function save(address: string) {
+    if (sending.current) return;
+    const controller = new AbortController();
+    sending.current = controller;
+    const { signal } = controller;
     setBusy(true);
     setError(null);
-    capture("capture_submitted", { host: result.host, readable: result.readable });
+    capture("capture_submitted", { readable: result.readable });
     try {
+      if (owner && draft === null) {
+        const current = await confirmedAddress(owner, signal);
+        if (signal.aborted) return;
+        if (current !== address) {
+          setSuggestion(current);
+          setSaved(null);
+          setError(
+            current
+              ? "Your sign-in email changed. Check the new address before saving."
+              : "We could not confirm your sign-in email. Enter the address you want to use.",
+          );
+          return;
+        }
+      }
       const { signature, ...verdict } = result;
       const res = await fetch("/api/capture", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, verdict, signature }),
+        body: JSON.stringify({ email: address, verdict, signature }),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
       });
-      const body = await res.json();
-      if (!res.ok) {
-        setError(body.message ?? "That did not work.");
+      if (signal.aborted) return;
+      const cooldown = retryNotice(res);
+      if (cooldown) {
+        setError(cooldown);
         return;
       }
-      identify(email, { last_checked_host: result.host });
-      capture("capture_succeeded", { host: result.host, emailed: Boolean(body.emailed) });
-      // A2: a submitted lead form. Invitation id and channel label only.
-      const touch = currentTouch();
-      trackGrowth("generate_lead", touch?.invitation_id, channelLabel(touch));
-      setDone(true);
+      const reply = await res.json();
+      if (signal.aborted) return;
+      const parsed = savedCheck.safeParse(reply);
+      if (res.status !== 200 || !parsed.success) {
+        if (res.status === 422) setError("Enter an email address, such as you@company.com.");
+        else if (res.status === 400 && reply?.error === "unverified_verdict") {
+          setError("We could not verify this result. Run the homepage check again.");
+        } else {
+          setError(
+            saved
+              ? "We could not confirm the email. Your saved check is still available."
+              : "We could not confirm the save. Try again with the same address.",
+          );
+        }
+        return;
+      }
+      const body = parsed.data;
+      if (saved && !body.emailed) {
+        setError("The email is still unconfirmed. You can sign in to see your saved check.");
+        return;
+      }
+      setSaved({ address, emailed: body.emailed });
+      if (!body.replay) {
+        capture("capture_succeeded", { emailed: body.emailed });
+        const touch = currentTouch();
+        trackGrowth("generate_lead", touch?.invitation_id, channelLabel(touch));
+      }
     } catch {
-      setError("That did not work. Try again.");
+      if (signal.aborted) return;
+      setError(
+        saved
+          ? "We could not confirm the email. Your saved check is still available."
+          : "We could not confirm the save. Try again with the same address.",
+      );
     } finally {
-      setBusy(false);
+      sending.current = null;
+      if (!signal.aborted) setBusy(false);
     }
   }
 
-  if (done)
+  const errorText = error && (
+    <p
+      role="alert"
+      id="save-error"
+      tabIndex={-1}
+      ref={revealFeedback}
+      className="mt-2 text-sm text-signal"
+    >
+      {error}
+    </p>
+  );
+  if (saved)
     return (
       <div className="space-y-3">
-        <p className="font-mono text-sm text-foreground">
-          Sent. The read for {result.host} is on its way to {email}.
-        </p>
-        {/*
-          The account offer goes here rather than in place of the verdict. They have the thing
-          they came for, so this is an invitation rather than a toll gate, and it is the first
-          moment an account is worth anything: checks are matched to an account by email, so
-          signing in with this address brings this read and any other with it.
-        */}
-        <p className="text-sm text-muted-foreground">
-          Checks are kept against your email. Create an account with the same address to see this
-          read and any others, and to watch this site over time.
-        </p>
-        <Button onClick={onSignIn} variant="outline" className="shrink-0">
-          Create an account
-        </Button>
+        <div>
+          <h3
+            key={String(saved.emailed)}
+            tabIndex={-1}
+            ref={revealReceipt}
+            className="font-mono text-xs uppercase tracking-widest text-muted-foreground"
+          >
+            Check receipt
+          </h3>
+          <p role="status" aria-atomic="true" className="mt-1 text-sm text-foreground">
+            Check saved for {saved.address}.{" "}
+            {saved.emailed
+              ? "Our email provider accepted the message. Check your inbox."
+              : "We could not confirm the email. Your check is in your history."}
+          </p>
+        </div>
+        {errorText}
+        <div className="flex flex-wrap items-center gap-3">
+          {suggestion === saved.address ? (
+            <Link
+              to="/dashboard"
+              className="inline-flex min-h-11 items-center text-signal underline"
+            >
+              View saved checks
+            </Link>
+          ) : (
+            <Button
+              onClick={() => onSignIn(saved.address)}
+              variant="outline"
+              className="min-h-11 h-auto whitespace-normal"
+            >
+              Sign in to see your checks
+            </Button>
+          )}
+          {!saved.emailed && (
+            <button
+              className="min-h-11 text-sm underline"
+              disabled={busy}
+              onClick={() => save(saved.address)}
+            >
+              {busy ? "Sending…" : "Try email again"}
+            </button>
+          )}
+        </div>
       </div>
     );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
-      <Input
-        required
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@company.com"
-        aria-label="Your email"
-        className="bg-background"
-      />
-      <Button type="submit" disabled={busy} variant="outline" className="shrink-0">
-        {busy ? "\u2026" : "Email me this read"}
-      </Button>
-      {error && <p className="font-mono text-sm text-signal sm:sr-only">{error}</p>}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save(email.trim().toLowerCase());
+      }}
+    >
+      <div className="check-fields" aria-busy={busy}>
+        <Input
+          required
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          value={email}
+          readOnly={busy}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setError(null);
+          }}
+          placeholder="you@company.com"
+          aria-label="Your email"
+          aria-describedby={error ? "save-error save-purpose" : "save-purpose"}
+          className="min-h-11 bg-background"
+        />
+        <Button
+          type="submit"
+          disabled={busy}
+          variant="outline"
+          className="min-h-11 h-auto whitespace-normal"
+        >
+          {busy ? "Saving…" : "Save and email this check"}
+        </Button>
+      </div>
+      {errorText}
     </form>
   );
 }
@@ -343,10 +598,31 @@ function CaptureEmail({ result, onSignIn }: { result: CheckResult; onSignIn: () 
 function Index() {
   // One modal for the whole page. The verdict card and every pricing card open the same one,
   // so there is a single place an anonymous visitor turns into an account.
-  const [authOpen, setAuthOpen] = useState(false);
-  const onSignIn = () => {
+  const { user, nextCheck } = useAuth();
+  const owner = user?.id;
+  const [savedSite, setSavedSite] = useState<{
+    owner: string;
+    reading: ReturnType<typeof fromHistory>;
+  } | null>(null);
+  const initialDomain = savedSite?.owner === owner ? savedSite?.reading.host : undefined;
+  const [intent, setIntent] = useState<{
+    owner: string | undefined;
+    address: string;
+    destination: Destination;
+  } | null>(null);
+  useEffect(() => {
+    setIntent(null);
+    if (owner && nextCheck?.current && window.location.hash === "#check") {
+      setSavedSite({ owner, reading: fromHistory(nextCheck.current) });
+      nextCheck.current = null;
+    } else {
+      if (nextCheck) nextCheck.current = null;
+      setSavedSite((prior) => (prior?.owner === owner ? prior : null));
+    }
+  }, [owner, nextCheck]);
+  const onSignIn = (address = "", next: Destination = "dashboard") => {
     capture("signin_opened");
-    setAuthOpen(true);
+    setIntent({ owner, address, destination: next });
   };
 
   return (
@@ -361,40 +637,36 @@ function Index() {
           anchor added here carries a target rather than a hope.
         */}
         <section id="check" className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-20 lg:py-28">
+          <div className="check-intro mx-auto max-w-[820px] px-[min(1.5rem,6.5vw)] py-[clamp(1.5rem,6svh,5rem)] lg:py-[clamp(4rem,10svh,7rem)]">
             <Link
               to="/readability"
               className="font-mono text-xs uppercase tracking-[0.2em] text-signal hover:underline"
             >
               Machine readability index &#8594;
             </Link>
-            <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance text-foreground sm:text-6xl">
-              Most of the web was built for people.
-              <span className="mt-3 block italic text-stone">
-                Increasingly, the reader is not one.
-              </span>
+            <h1 className="font-display mt-4 text-[clamp(2.375rem,10.9vw,3.75rem)] leading-[1.05] text-balance text-foreground lg:mt-6">
+              See what a crawler can read{" "}
+              <span className="mt-1 block italic text-stone lg:mt-3">on your homepage.</span>
             </h1>
-            <p className="mt-8 text-lg leading-relaxed text-muted-foreground">
-              When an assistant answers a question about a product, it reads the page first. If it
-              cannot read yours, it answers from a marketplace listing, a review site, or a
-              competitor. Nothing shows up in your analytics, because the visit never happened.
-            </p>
-            <p className="mt-4 text-lg leading-relaxed text-foreground">
-              You can check this yourself, right now, without talking to anyone.
+            <p className="mt-5 max-w-[38em] leading-normal text-muted-foreground sm:text-lg lg:mt-8">
+              A shop can look complete in a browser while a crawler misses the details. Check for
+              structured data before scripts run.
             </p>
 
-            <div className="mt-10">
-              <DomainChecker onSignIn={onSignIn} />
-            </div>
+            <DomainChecker
+              key={initialDomain ? "saved" : "visitor"}
+              initialDomain={initialDomain}
+              earlier={initialDomain ? savedSite?.reading : undefined}
+              onSignIn={onSignIn}
+            />
 
             <p className="mt-4 font-mono text-xs text-muted-foreground">
-              One request to your homepage, identified as LegibilityBot, exactly as a crawler would.
-              We obey robots.txt. Nothing is stored against your domain unless you ask us to.
+              LegibilityBot respects robots.txt. We save your result only when you ask.
             </p>
             <p className="mt-6 text-muted-foreground">
-              We read twenty well-known retail and news sites the same way.{" "}
+              The weekly index covers twenty retail and news homepages.{" "}
               <Link to="/readability" className="text-signal underline underline-offset-4">
-                See how they scored
+                View the latest check
               </Link>
               .
             </p>
@@ -414,75 +686,78 @@ function Index() {
             </div>
             <div className="space-y-6 text-muted-foreground">
               <p>
-                A page is readable when a machine can extract typed facts from it without guessing.
-                In practice that means structured data: JSON-LD, or failing that OpenGraph.
-                Everything else is prose that a model has to interpret, and interpretation is where
-                it invents things.
+                We look for a JSON-LD block with a type, such as <code>Organization</code> or{" "}
+                <code>Product</code>. If we find none, we check for at least two different Open
+                Graph fields with values. A title and an image, for example, tell a crawler how to
+                describe a page.
               </p>
               <p>
-                When a page is not readable, the reason matters more than the verdict. A site that
-                refuses crawlers made a decision. A site that renders only in JavaScript did not. A
-                site with clean HTML and no markup is one afternoon away from being fixed. We record
-                those separately because they are different problems with different costs.{" "}
+                An access rule, a short page and a failed connection call for different responses.
+                Each result includes the evidence we have.{" "}
                 <Link to="/why" className="text-signal underline underline-offset-4">
-                  All eight findings, and what each one costs
+                  See what each finding means
                 </Link>
                 .
               </p>
 
               <div className="rounded-md border border-hairline bg-background p-6">
                 <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                  the confidence score, and its limit
+                  what a match tells you
                 </div>
                 <p className="mt-3 text-foreground">
-                  Every extraction carries a calibrated confidence, and a 0.7 gate decides whether
-                  it is safe to rely on. On a held-out test split of {calibration.n} items,
-                  precision at that gate is {ratio(calibration.precision_at_gate)}, with a Wilson
-                  lower bound of {ratio(calibration.precision_wilson_low)}.
+                  The product API needs a score of at least 0.7 for a trusted read. A match can
+                  still carry the wrong price. Check the offer with the seller before buying.
                 </p>
-                <p className="mt-3">
-                  The limit, stated on the same screen as the claim: expected calibration error
-                  across the full range is {ratio(calibration.ece)}. The score is dependable at the
-                  gate and looser in the middle. One evaluation run is a claim, not a credential, so
-                  the run is identified ({calibration.calibration_version}) and its sample size
-                  travels with the number.
-                </p>
+                <MatchContext sample={calibration.archived_sample} />
               </div>
 
               <p>
-                We do not run a headless browser, and the proxy fallback that would let us read
-                sites which refuse machines exists and stays switched off. A site being unreadable
-                without those is the finding. Working around it would make the number flattering and
-                useless.
+                The free check covers one homepage. It cannot establish catalogue coverage or
+                predict what an AI assistant will cite.
               </p>
             </div>
           </div>
         </section>
 
         {/* WHAT TO DO ABOUT IT */}
-        <section id="pricing" className="border-b border-hairline">
+        <section id="pricing" className="plan-section border-b border-hairline">
           <div className="mx-auto max-w-[1280px] px-6 py-24">
             <div className="mx-auto mb-14 max-w-2xl text-center">
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §02 · what to do about it
+                §02 · pricing
               </p>
               <h2 className="font-display mt-3 text-5xl text-balance text-foreground">
-                Check it once, or watch it.
+                Product API plans.
               </h2>
               <p className="mt-4 text-muted-foreground">
-                The check above is free and always will be. Paid plans exist for people who need the
-                reading repeated, at volume, through an API.
+                Developers can look up individual products by URL, barcode or name. Each plan
+                includes confidence scores by field.
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="plan-options grid grid-cols-1 gap-6">
               {plansData.plans.map((p) => (
-                <PlanCard key={p.id} plan={p} onSignIn={onSignIn} />
+                <PlanCard
+                  key={p.id}
+                  plan={p}
+                  onSignIn={() =>
+                    onSignIn("", p.id === "starter" || p.id === "growth" ? p.id : "dashboard")
+                  }
+                />
               ))}
             </div>
-            <p className="mt-8 text-center font-mono text-xs text-muted-foreground">
-              These three are the complete list. There is no enterprise tier, no support channel and
-              no SLA, and we would rather say that here than let you find out later.
-            </p>
+            <div className="mx-auto mt-8 max-w-2xl space-y-3 text-center text-sm text-muted-foreground">
+              <p>
+                A trusted read counts once, including a cached result. A missed read uses no
+                allowance. Paid overages are measured. We contact you before invoicing them.{" "}
+                <a href="/docs/rate-limits" className="text-signal underline underline-offset-4">
+                  How rate limits work
+                </a>
+              </p>
+              <p>
+                Homepage checks are free, with no monthly cap. You can run up to{" "}
+                {HOMEPAGE_CHECKS_PER_MINUTE} per minute per IP address.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -500,7 +775,10 @@ function Index() {
                 <details key={q} className="group py-5">
                   <summary className="flex cursor-pointer items-center justify-between gap-4">
                     <span className="font-display text-xl text-foreground">{q}</span>
-                    <span className="font-mono text-signal transition group-open:rotate-45">+</span>
+                    <Plus
+                      aria-hidden
+                      className="size-4 shrink-0 text-signal transition-transform group-open:rotate-45"
+                    />
                   </summary>
                   <p className="mt-3 text-muted-foreground">{a}</p>
                 </details>
@@ -513,37 +791,49 @@ function Index() {
         <section className="border-b border-hairline">
           <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 py-14 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-muted-foreground">
-              The same engine is a REST API and an MCP server, priced per call. It is the instrument
-              behind the index, not the headline.
+              Read product data over REST or MCP. The response includes the method, observation time
+              and extraction cost.
             </p>
-            <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+            <div className="flex min-w-0 flex-col gap-2 sm:items-end">
               <a
                 href="/docs"
-                className="font-mono text-sm text-signal underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-mono text-sm text-signal underline underline-offset-4"
               >
                 Read the docs →
               </a>
               {/* A3: builders try it on their own product before anything else is asked. */}
               <Link
                 to="/founding-200"
-                className="font-mono text-sm text-signal underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-mono text-sm text-signal underline underline-offset-4"
               >
                 Building an agent? Test it on your own product →
               </Link>
             </div>
           </div>
           <div className="mx-auto max-w-[1280px] px-6 pb-14">
-            <pre className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground">
-              {`curl -X POST ${API_BASE}/read_product \\
-  -H "authorization: Bearer lgk_…" \\
-  -d '{ "gtin": "${DEMO_GTIN}" }'`}
+            <pre
+              role="group"
+              aria-label="REST product read command"
+              tabIndex={0}
+              className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground"
+            >
+              {demoCurl()}
             </pre>
           </div>
         </section>
       </main>
 
       <SiteFooter />
-      <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
+      {intent && intent.owner === owner && (
+        <AuthModal
+          destination={intent.destination}
+          initialEmail={intent.address}
+          open
+          onOpenChange={(open) => {
+            if (!open) setIntent(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -557,7 +847,7 @@ function Index() {
  * to pay had nowhere to click.
  *
  * Free routes to sign-in, because the free plan is an account rather than a purchase. Paid
- * plans route through sign-in when signed out, then to Stripe. Whether a plan is actually
+ * plans return to the selected offer for review after sign-in. Whether a plan is actually
  * purchasable is not guessed here: stripe_price_id is set by hand in the live project and
  * has no seed in any migration, so the button is shown and createCheckoutSession reports
  * the truth at click time.
@@ -566,12 +856,11 @@ function PlanCard({
   plan,
   onSignIn,
 }: {
-  plan: { id: string; name: string; price: string; tagline: string; features: string[] };
+  plan: (typeof plansData.plans)[number];
   onSignIn: () => void;
 }) {
   const { user } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const checkout = useCheckout();
   const featured = plan.id === "starter";
   const paid = plan.id !== "free";
 
@@ -582,64 +871,60 @@ function PlanCard({
       window.location.href = "/dashboard";
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
-      const url = await createCheckoutSession({ data: { plan: plan.id as "starter" | "growth" } });
-      if (typeof url === "string") window.location.href = url;
-      else setError("Checkout is not available right now.");
-    } catch (e) {
-      // The honest message, including "That plan is not purchasable yet", rather than a
-      // generic failure that hides which of the two things went wrong.
-      setError(e instanceof Error ? e.message : "Checkout is not available right now.");
-    } finally {
-      setBusy(false);
-    }
+    const amount = Math.round(Number(plan.price.slice(1)) * 100);
+    await checkout.start(plan.id as "starter" | "growth", amount, plan.terms);
   }
 
   return (
     <div
-      className={`flex flex-col rounded-md border p-7 ${featured ? "border-signal" : "border-hairline"} bg-background`}
+      data-feedback
+      className={`flex flex-col rounded-md border p-[min(1.75rem,6vw)] ${featured ? "border-signal" : "border-hairline"} bg-background`}
     >
-      <div className="flex items-baseline justify-between">
-        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          {plan.name}
-        </div>
-        {featured && (
-          <div className="font-mono text-[10px] uppercase tracking-widest text-signal">
-            recommended
-          </div>
-        )}
-      </div>
+      <h3
+        className={`font-mono text-sm uppercase tracking-widest ${featured ? "text-signal" : "text-muted-foreground"}`}
+      >
+        {plan.name}
+      </h3>
       <div className="font-display mt-3 text-5xl text-foreground">
         {plan.price}
         <span className="text-base text-muted-foreground">/mo</span>
       </div>
-      <div className="mt-2 text-sm text-muted-foreground">{plan.tagline}</div>
+      {/* The generated first two lines are checked against the numeric allowance and
+          overage. The remaining marketing lines describe shared features or repeat the rate. */}
       <ul className="mt-6 space-y-2 text-sm text-foreground">
-        {plan.features.map((f) => (
-          <li key={f} className="flex gap-2">
-            <span className="text-signal">&#8594;</span>
-            {f}
+        {[...plan.features.slice(0, 2), planRate(plan.terms)].map((feature) => (
+          <li key={feature} className="flex gap-2">
+            <ArrowRight aria-hidden className="mt-0.5 size-4 shrink-0 text-signal" />
+            {feature}
           </li>
         ))}
       </ul>
       <div className="mt-6 flex-1" />
       <Button
         onClick={act}
-        disabled={busy}
+        disabled={!!checkout.busy}
         variant={featured ? "default" : "outline"}
-        className={featured ? "w-full bg-signal text-background hover:opacity-90" : "w-full"}
+        className={`h-auto min-h-11 w-full whitespace-normal py-2 ${featured ? "bg-signal text-background hover:opacity-90" : ""}`}
       >
-        {busy
-          ? "\u2026"
+        {checkout.busy
+          ? "Opening checkout…"
           : !user
-            ? "Create an account"
+            ? paid
+              ? "Review " + plan.name
+              : "Create a free account"
             : paid
               ? `Choose ${plan.name}`
               : "Go to dashboard"}
       </Button>
-      {error && <p className="mt-2 font-mono text-xs text-signal">{error}</p>}
+      {checkout.message}
+      {checkout.message && (
+        <Link
+          className="mt-2 inline-flex min-h-11 items-center text-sm underline"
+          to="/dashboard/billing"
+        >
+          View billing
+        </Link>
+      )}
     </div>
   );
 }

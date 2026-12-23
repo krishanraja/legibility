@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Inline } from "@/components/answers/Prose";
-import { ANSWERS } from "@/content/answers";
 import { ANSWERS_FEED_PATH, ANSWERS_MIRROR_PATH, ANSWERS_PATH, answerUrl } from "@/lib/answers";
 import { ANSWERS_OG_IMAGE, absoluteUrl, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { APP_ORIGIN } from "@/config/product";
@@ -20,7 +19,17 @@ const TITLE = "Answers · Legibility";
 const DESCRIPTION = ANSWERS_HUB.description;
 
 export const Route = createFileRoute("/answers/")({
-  head: () => ({
+  loader: async () => {
+    const { ANSWERS } = await import("@/content/answers");
+    return ANSWERS.map(({ slug, title, answer, updated, tags }) => ({
+      slug,
+      title,
+      answer,
+      updated,
+      tags,
+    }));
+  },
+  head: ({ loaderData }) => ({
     meta: pageMeta({
       title: TITLE,
       description: DESCRIPTION,
@@ -52,7 +61,7 @@ export const Route = createFileRoute("/answers/")({
               publisher: { "@id": `${APP_ORIGIN}/#org` },
               mainEntity: {
                 "@type": "ItemList",
-                itemListElement: ANSWERS.map((a, i) => ({
+                itemListElement: (loaderData ?? []).map((a, i) => ({
                   "@type": "ListItem",
                   position: i + 1,
                   url: answerUrl(a.slug),
@@ -73,6 +82,7 @@ export const Route = createFileRoute("/answers/")({
 });
 
 function AnswersIndex() {
+  const articles = Route.useLoaderData();
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
@@ -101,7 +111,7 @@ function AnswersIndex() {
 
         <section>
           <ol className="mx-auto max-w-[820px] divide-y divide-hairline px-6 py-6">
-            {ANSWERS.map((a) => (
+            {articles.map((a) => (
               <li key={a.slug} className="py-8">
                 <h2 className="font-display text-3xl leading-tight">
                   <Link to="/answers/$slug" params={{ slug: a.slug }} className="hover:text-signal">

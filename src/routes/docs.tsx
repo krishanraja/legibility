@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { pageMeta } from "@/lib/seo";
@@ -14,108 +15,113 @@ export const Route = createFileRoute("/docs")({
   component: DocsLayout,
 });
 
+const sections = [
+  [
+    "Get started",
+    [
+      ["Overview", "/docs"],
+      ["Quickstart", "/docs/quickstart"],
+    ],
+  ],
+  [
+    "API",
+    [
+      ["read_product", "/docs/api/read-product"],
+      ["resolve_product", "/docs/api/resolve-product"],
+      ["Webhooks (planned)", "/docs/webhooks"],
+      ["Rate limits", "/docs/rate-limits"],
+      ["Errors", "/docs/errors"],
+    ],
+  ],
+  ["Agents", [["MCP + x402", "/docs/mcp"]]],
+] as const;
+
+function Contents() {
+  return (
+    <nav aria-label="Documentation" className="space-y-6">
+      {sections.map(([title, pages]) => (
+        <div key={title}>
+          <div className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">
+            {title}
+          </div>
+          <ul className="space-y-1.5">
+            {pages.map(([label, href]) => (
+              <li key={href}>
+                <Link
+                  to={href}
+                  activeOptions={{ exact: true, includeSearch: false }}
+                  activeProps={{ className: "text-signal underline underline-offset-4" }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
 function DocsLayout() {
+  // A requested location can still display the previous article while the
+  // next route loads. Focus only after the router commits the new heading.
+  const path = useRouterState({ select: (state) => state.resolvedLocation?.pathname });
+  const menu = useRef<HTMLDetailsElement>(null);
+  const article = useRef<HTMLElement>(null);
+
+  function closeMenu() {
+    if (!menu.current?.open) return;
+    const requestedHere = menu.current.contains(document.activeElement);
+    menu.current.open = false;
+    if (!article.current || !requestedHere) return;
+    const heading = article.current.querySelector("h1");
+    const target = heading ?? article.current;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  useEffect(closeMenu, [path]);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-12 px-6 py-12">
-        <aside className="font-mono text-sm space-y-6">
-          <div>
-            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
-              Get started
+      <div className="docs-shell mx-auto max-w-[1280px]">
+        <div className="docs-layout">
+          <aside className="min-w-0 font-mono text-sm">
+            <details
+              ref={menu}
+              onClick={(event) => {
+                if (
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.metaKey ||
+                  event.altKey ||
+                  event.button !== 0
+                )
+                  return;
+                const link = event.target instanceof Element ? event.target.closest("a") : null;
+                if (link?.getAttribute("aria-current") === "page") closeMenu();
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || !event.currentTarget.open) return;
+                event.preventDefault();
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }}
+              className="docs-compact border-b border-hairline open:pb-4"
+            >
+              <summary className="min-h-11 py-3">Docs menu</summary>
+              <Contents />
+            </details>
+            <div className="docs-desktop">
+              <Contents />
             </div>
-            <ul className="space-y-1.5">
-              <li>
-                <Link
-                  to="/docs"
-                  activeOptions={{ exact: true }}
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Overview
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/docs/quickstart"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Quickstart
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">API</div>
-            <ul className="space-y-1.5">
-              <li>
-                <Link
-                  to="/docs/api/read-product"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  read_product
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/docs/api/resolve-product"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  resolve_product
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/docs/webhooks"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Webhooks
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/docs/rate-limits"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Rate limits
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/docs/errors"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Errors
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
-              Agents
-            </div>
-            <ul className="space-y-1.5">
-              <li>
-                <Link
-                  to="/docs/mcp"
-                  activeProps={{ className: "text-signal" }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  MCP + x402
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </aside>
-        <main id="main-content" className="prose-editorial min-w-0 max-w-3xl">
-          <Outlet />
-        </main>
+          </aside>
+          <main ref={article} id="main-content" className="prose-editorial min-w-0 max-w-3xl">
+            <Outlet />
+          </main>
+        </div>
       </div>
       <SiteFooter />
     </div>

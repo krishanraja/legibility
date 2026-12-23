@@ -17,8 +17,8 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { REASON_PAGES, REASON_PAGE_ORDER } from "../src/content/reasons";
-import { REASON_COPY, REASON_FIX } from "../src/lib/api/readability";
+import { REASON_PAGE_ORDER, reasonMarkdown, reasonUrl } from "../src/content/reasons";
+import { WHY_HUB } from "../src/content/hubs";
 import { loadAnswersFromDisk } from "../src/lib/answers-fs";
 import { answerToText, sortAnswers } from "../src/lib/answers";
 
@@ -28,27 +28,10 @@ const ORIGIN = "https://legibility.io";
 
 const summary = readFileSync(resolve(ROOT, "public/llms.txt"), "utf8").trimEnd();
 
+// Reuse the canonical copy and link to the right action for each topic.
 const sections = REASON_PAGE_ORDER.map((reason) => {
-  const p = REASON_PAGES[reason];
-  return [
-    `### ${reason}: ${p.title}`,
-    "",
-    `URL: ${ORIGIN}/why/${reason}`,
-    "",
-    p.summary,
-    "",
-    `Shown to the site owner as: ${REASON_COPY[reason]}`,
-    "",
-    "What is happening:",
-    ...p.what.map((w) => `- ${w}`),
-    "",
-    "What it costs:",
-    ...p.cost.map((c) => `- ${c}`),
-    "",
-    `The fix: ${REASON_FIX[reason]}`,
-    "",
-    `Who does it: ${p.effort}`,
-  ].join("\n");
+  const page = reasonMarkdown(reason).trimEnd().replace(/^#/gm, "###");
+  return [page.replace("### ", `### ${reason} · `), reasonUrl(reason)].join("\n\n");
 }).join("\n\n");
 
 // Every answer-hub post in full, newest first, from the same files the /answers pages render.
@@ -57,9 +40,11 @@ const answers = sortAnswers(loadAnswersFromDisk(ROOT)).map(answerToText).join("\
 const body = [
   summary,
   "",
-  "## Why a page cannot be read: the closed set",
+  `## ${WHY_HUB.heading}`,
   "",
-  `A machine failing to read a page is not one condition, it is ${REASON_PAGE_ORDER.length}. The reason matters more than the verdict, because a site that refuses crawlers made a decision, a site that renders only in JavaScript did not, and a site with clean HTML and no markup is one afternoon away from being fixed. Those carry different costs and different owners, so they are recorded separately. This is the whole set. There is no further reason and no free-text judgement of any site anywhere in this product.`,
+  WHY_HUB.intro,
+  "",
+  WHY_HUB.scope,
   "",
   `Index of these pages: ${ORIGIN}/why`,
   "",
@@ -73,7 +58,7 @@ const body = [
   "",
   "## About the crawler",
   "",
-  `LegibilityBot identifies itself on every request and the identifying URL resolves: ${ORIGIN}/about/bot. It makes one plain GET of the page, does not execute JavaScript, does not use a proxy or residential address to route around a refusal, submits nothing, and obeys robots.txt. A site that disallows it is recorded as having chosen to, never circumvented. Blocking instructions and a takedown route are on that page.`,
+  `LegibilityBot checks robots.txt on the way to a homepage. The checker and the weekly index inspect HTML before scripts run. The index can use a second client to confirm an HTTP refusal. A redirect can require another permission check. A request for robots.txt alone does not show that the page was read. See ${ORIGIN}/about/bot for crawler details and the removal process.`,
   "",
 ].join("\n");
 

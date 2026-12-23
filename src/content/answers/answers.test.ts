@@ -33,7 +33,8 @@ describe("answer hub content", () => {
     const disk = loadAnswersFromDisk(ROOT);
     expect(ANSWERS.map((a) => a.slug).sort()).toEqual(disk.map((a) => a.slug).sort());
     expect(answerFiles(ROOT)).toHaveLength(ANSWERS.length);
-    expect(Object.keys(ANSWERS_BY_SLUG)).toHaveLength(ANSWERS.length);
+    expect(ANSWERS_BY_SLUG.size).toBe(ANSWERS.length);
+    for (const post of ANSWERS) expect(ANSWERS_BY_SLUG.get(post.slug)).toBe(post);
   });
 
   it("every post is in the sitemap with its updated date", () => {

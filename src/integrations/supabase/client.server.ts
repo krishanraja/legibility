@@ -2,6 +2,7 @@
 // Use this for admin operations in server functions and server routes only.
 // For user-authenticated queries (with RLS), use the auth middleware instead.
 import { createClient } from "@supabase/supabase-js";
+import { databaseFetch } from "./fetch.server";
 import type { Database } from "./types";
 
 function createSupabaseAdminClient() {
@@ -19,6 +20,9 @@ function createSupabaseAdminClient() {
   }
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    // Older deployments dispatched without a reservation. This marker
+    // lets the database refuse them before work starts during a rollback.
+    global: { fetch: databaseFetch, headers: { "x-legibility-meter": "receipts-v1" } },
     auth: {
       storage: undefined,
       persistSession: false,

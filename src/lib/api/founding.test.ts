@@ -8,7 +8,6 @@ import {
   REFUSALS,
   TURNSTILE_VERIFY_URL,
   curlFor,
-  ipHash,
   isRealInput,
   isTrusted,
   mcpConfigFor,
@@ -21,6 +20,7 @@ import {
   verificationOptions,
   verifyTurnstile,
 } from "./founding";
+import { ipHash } from "./founding-ip.server";
 import { TRIAL_DEFAULTS } from "./trial";
 
 // Synthetic only.
@@ -28,6 +28,15 @@ const KEY = "k".repeat(40);
 const ENTRY = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 describe("parseFoundingInput", () => {
+  it("recognises historical entries but directs new storefront variant checks to a barcode", () => {
+    const input = "https://example.test/products/shoe?variant=42";
+    expect(parseFoundingInput(input)?.value).toBe(input);
+    expect(parseFoundingForm({ input })).toEqual({
+      ok: false,
+      message: expect.stringMatching(/variant.*barcode/i),
+    });
+  });
+
   it("reads a product URL with its host as the domain", () => {
     expect(parseFoundingInput(" https://Shop.Example/products/a?b=1 ")).toEqual({
       kind: "url",
@@ -54,6 +63,11 @@ describe("parseFoundingInput", () => {
       "not a url",
       "ftp://shop.example/x",
       "https://localhost/x",
+      "https://shopper@shop.example/item",
+      "https://:sample@shop.example/item",
+      "https://shop.example/item?token=sample",
+      "https://shop.example/item?redirect=%2Faccount%3Fsession%3Dsample",
+      "https://shop.example/owner%40workshop.example/item",
       "https://10.0.0.1/x",
       `https://shop.example/${"a".repeat(2050)}`,
       42,
@@ -103,6 +117,7 @@ describe("parseFoundingForm", () => {
 describe("refusals", () => {
   it("2 and 4. every refusal is plain and charges nobody; the ceiling says so", () => {
     expect(refusalFor("ip_limit")).toContain(String(FOUNDING_LIMITS.perIpPerDay));
+    expect(refusalFor("busy")).toMatch(/try again/i);
     expect(refusalFor("cost_ceiling")).toContain("Nothing has been charged");
     expect(refusalFor("daily_runs")).toContain("Nothing has been charged");
     expect(refusalFor("domain_limit")).toContain("another site");
@@ -121,8 +136,7 @@ describe("ipHash", () => {
 });
 
 describe("verifyTurnstile", () => {
-  const ok = (success: unknown) =>
-    vi.fn(async () => ({ json: async () => ({ success }) }) as unknown as Response);
+  const ok = (success: unknown) => vi.fn(async () => Response.json({ success }));
 
   it("3. passes only when Cloudflare says the token is good", async () => {
     const f = ok(true);
@@ -132,6 +146,10 @@ describe("verifyTurnstile", () => {
     expect(String(init.body)).toContain("response=tok");
     expect(await verifyTurnstile("tok", "secret", "ip", ok(false))).toBe(false);
     expect(await verifyTurnstile("tok", "secret", "ip", ok("yes"))).toBe(false);
+    const interrupted = vi.fn(async () => Response.json({ success: true }, { status: 503 }));
+    expect(await verifyTurnstile("tok", "secret", "ip", interrupted)).toBe(false);
+    const unavailable = vi.fn(async () => Response.json(null));
+    expect(await verifyTurnstile("tok", "secret", "ip", unavailable)).toBe(false);
   });
 
   it("3. a run without the challenge, or without a secret, is refused", async () => {
@@ -296,4 +314,42 @@ describe("the words", () => {
       ).toBe(true);
     }
   });
+});
+
+it("retains only a valid observation instant for a sample report", () => {
+  const t = "2026-11-02T12:00:00Z";
+  expect(reportFrom({ as_of: t }).as_of).toBe(t);
+  expect(reportFrom({ as_of: "unknown" }).as_of).toBeUndefined();
+});
+
+it("names the exact page or barcode tested and identifies a cached answer", () => {
+  const item = parseFoundingInput("https://shop.example/p?variant=blue&utm_source=sample")!;
+  const view = reportFrom({ cached: true }, item);
+  expect(view.fromCache).toBe(true);
+  expect(view.tested).toEqual({
+    kind: "url",
+    value: "https://shop.example/p?variant=blue",
+    domain: "shop.example",
+  });
+});
+
+it("separates a verified redirect from the requested page without adding a duplicate link", () => {
+  const input = parseFoundingInput("https://shop.example/p?sku=two%20litres")!;
+  const source = "https://www.shop.example/final?sku=two+litres";
+  const page = { product: { title: "Kettle" } };
+  expect(reportFrom(page, input, source + "&utm_id=one#frag").sourcePage).toBe(source);
+  for (const value of [
+    "https://shop.example/p?sku=two+litres",
+    "https://localhost/p",
+    "javascript:alert(1)",
+    "https://shop.example/?token=private",
+    "",
+    null,
+  ]) {
+    expect(reportFrom(page, input, value)).not.toHaveProperty("sourcePage");
+  }
+  expect(reportFrom(page, parseFoundingInput("8076800195057")!, source)).not.toHaveProperty(
+    "sourcePage",
+  );
+  expect(reportFrom({}, input, source)).not.toHaveProperty("sourcePage");
 });

@@ -5,15 +5,15 @@ first, then jump to the role document that matches your task.
 
 ## What Legibility is
 
-A typed product-data primitive for software agents. One call turns a URL,
-a GTIN, or a fuzzy name into a typed product object with per-field
-confidence, the per-call cost stamped in the response, and an MCP +
-x402 surface so an autonomous agent can discover and pay for it without
-human signup.
+Legibility has two entry points. A commercial owner can check whether a machine
+can read a homepage and save the finding. The public `/readability` index and
+`/why` pages put that finding in context. A homepage check does not establish
+coverage of a catalogue or inclusion in an assistant's recommendations.
 
-The public site also measures whether a machine can read a
-website (the free check, the `/readability` index and the `/why` pages); the
-API above is the same reading engine sold to developers.
+Developers and agents use a separate worker through REST or MCP to look up
+products. A URL, GTIN or fuzzy name can yield a typed product, field confidence
+and cost. A lookup can also return no product. Independent agent payment is
+a goal. The local x402 tests simulate test payments only.
 
 **What every task here serves:** outside production agents making trusted
 reads every week. The target and deadline are in
@@ -33,32 +33,41 @@ repo-root [README.md](../README.md).
 
 ## The five wedges (memorise these)
 
-1. **MCP-native + x402 micropayments.** Diffbot, Zyte, Bright Data, Firecrawl all require an account and an API key. We expose the same tools over MCP and accept USDC per call over x402 (Base Sepolia testnet today).
-2. **Cost stamped in the response.** Every call returns `cost_usd`. Competitors charge opaque credit bundles.
-3. **Per-field confidence with a cache gate.** Confidence is computed per field and overall. Only results with overall confidence ≥ 0.7 are cached.
-4. **Price as a band, not a number.** `{ low, high, currency, as_of, n_sources }`. We refuse to pretend a single scraped number is the truth.
-5. **One typed schema across URL, GTIN, and fuzzy name.** Most stacks compose 2 to 3 vendors to cover these three lookup modes.
+1. **MCP and per-call payment.** Read and resolve are available over MCP. Test the separate x402 path only in an approved sandbox.
+2. **Cost per result.** `cost_usd` records service cost on a reading. Customers pay under their plan.
+3. **Confidence by field.** Cacheable products must meet the overall 0.7 threshold. Do not promise individual field accuracy.
+4. **Price as a band.** Inspect `low`, `high`, `currency`, `as_of` and `n_sources`. Several methods can repeat one offer. See the [pricing and provenance limits](./legal-trust.md#product-claims).
+5. **One product schema.** URL, GTIN and name lookups share a shape. Source availability differs by method.
 
 If you change any of these, update this file AND `docs-internal/product.md`.
 
+## Before an operator promises a result
+
+The [support guide](./support.md) covers an uncertain receipt, immediate
+key revocation and a withheld result. Check the [claim limits](./marketing.md)
+and [seller terms](./sales.md) before showing a price. Keep a failed
+measurement distinct from a verified zero. A dated deployment note cannot
+establish that a local change is live.
+
 ## Routing table
 
-| You are working on...                   | Read                                       |
-| --------------------------------------- | ------------------------------------------ |
-| Product strategy, roadmap, positioning  | [product.md](./product.md)                 |
-| Code, schema, server functions, routes  | [engineering.md](./engineering.md)         |
-| Tables, RLS, retention                  | [data-model.md](./data-model.md)           |
-| REST, MCP, x402, webhooks, rate limits  | [api.md](./api.md)                         |
-| Visual system, voice, logo usage        | [design.md](./design.md)                   |
-| Selling, ICP, objections                | [sales.md](./sales.md)                     |
-| Launch, channels, messaging             | [marketing.md](./marketing.md)             |
-| Runbooks, incidents, rotations, admin   | [ops.md](./ops.md)                         |
-| Customer support, common tickets        | [support.md](./support.md)                 |
-| TOS, privacy, takedown, PII, custody    | [legal-trust.md](./legal-trust.md)         |
-| Plans, overage, Stripe, x402 settlement | [finance-billing.md](./finance-billing.md) |
-| Auth, RLS posture, secrets, abuse       | [security.md](./security.md)               |
-| Branching, commit style, ship checklist | [contributing.md](./contributing.md)       |
-| Definitions of any unfamiliar term      | [glossary.md](./glossary.md)               |
+| You are working on...                    | Read                                                   |
+| ---------------------------------------- | ------------------------------------------------------ |
+| Product strategy, roadmap, positioning   | [product.md](./product.md)                             |
+| Code, schema, server functions, routes   | [engineering.md](./engineering.md)                     |
+| Tables, RLS, retention                   | [data-model.md](./data-model.md)                       |
+| REST, MCP, x402, webhooks, rate limits   | [api.md](./api.md)                                     |
+| Visual system, voice, logo usage         | [design.md](./design.md)                               |
+| Selling, ICP, objections                 | [sales.md](./sales.md)                                 |
+| Launch, channels, messaging              | [marketing.md](./marketing.md)                         |
+| Scheduled readings and incident recovery | [legibility-operations.md](./legibility-operations.md) |
+| Runbooks, incidents, rotations, admin    | [ops.md](./ops.md)                                     |
+| Customer support, common tickets         | [support.md](./support.md)                             |
+| TOS, privacy, takedown, PII, custody     | [legal-trust.md](./legal-trust.md)                     |
+| Plans, overage, Stripe, x402 settlement  | [finance-billing.md](./finance-billing.md)             |
+| Auth, RLS posture, secrets, abuse        | [security.md](./security.md)                           |
+| Branching, commit style, ship checklist  | [contributing.md](./contributing.md)                   |
+| Definitions of any unfamiliar term       | [glossary.md](./glossary.md)                           |
 
 ## Public docs
 
@@ -75,4 +84,4 @@ rule here (or in any role doc), update this README in the same pass.
 
 ---
 
-Last reviewed: 2026-10-27. If this is wrong, fix it and update the affected role doc.
+Operating guidance reviewed locally on 23 December 2026. Check deployment status separately.

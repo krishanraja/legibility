@@ -2,32 +2,19 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { REASON_COPY } from "@/lib/api/readability";
-import { REASON_PAGES, REASON_PAGE_ORDER } from "@/content/reasons";
+import { REASON_PAGES, REASON_PAGE_ORDER, REASON_GROUPS } from "@/content/reasons";
 import { APP_ORIGIN } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
 import { WHY_HUB } from "@/content/hubs";
 import { WHY_MIRROR_PATH } from "@/content/reasons";
 
-/**
- * The hub for the eight findings.
- *
- * It exists as a page rather than only as a nav element because the set itself is the claim:
- * that "a machine cannot read this" is not one problem but eight, with different causes,
- * different costs and different people who fix them. That distinction is the product, and
- * until now it was stated only inside a result card.
- *
- * Ordered by what the finding costs rather than alphabetically, and the two that cost nothing
- * are still here and still labelled, because a taxonomy that only contains problems is a sales
- * sheet.
- */
-
 const SUMMARY =
-  "A machine failing to read a page is not one problem. It is eight, with different causes and different costs: content assembled by JavaScript, no structured data, a refusal, an extraction below the trust gate, a robots.txt rule, a page that is not a product, a timeout, or an inconclusive read.";
+  "Learn when to check access, repair page markup or retry a homepage check. For individual products, review identity and confidence separately.";
 
 export const Route = createFileRoute("/why/")({
   head: () => ({
     meta: pageMeta({
-      title: "Why a machine cannot read a page · Legibility",
+      title: "Homepage findings and product lookups · Legibility",
       description: SUMMARY,
       path: "/why",
     }),
@@ -41,7 +28,7 @@ export const Route = createFileRoute("/why/")({
             {
               "@type": "CollectionPage",
               "@id": `${APP_ORIGIN}/why#page`,
-              name: "Why a machine cannot read a page",
+              name: "Homepage findings and product lookups",
               description: SUMMARY,
               url: `${APP_ORIGIN}/why`,
               isPartOf: { "@id": `${APP_ORIGIN}/#website` },
@@ -60,7 +47,7 @@ export const Route = createFileRoute("/why/")({
                 {
                   "@type": "ListItem",
                   position: 2,
-                  name: "Why a page cannot be read",
+                  name: "Homepage findings and product lookups",
                   item: `${APP_ORIGIN}/why`,
                 },
               ],
@@ -88,42 +75,46 @@ function WhyIndex() {
               {WHY_HUB.heading}
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{WHY_HUB.intro}</p>
-            <p className="mt-4 text-lg leading-relaxed text-foreground">{WHY_HUB.closedSet}</p>
+            <p className="mt-4 text-lg leading-relaxed text-foreground">{WHY_HUB.scope}</p>
           </div>
         </section>
 
         <section className="border-b border-hairline bg-surface/40">
           <div className="mx-auto max-w-[1280px] px-6 py-20">
-            <div className="divide-y divide-hairline border-y border-hairline">
-              {REASON_PAGE_ORDER.map((r) => (
-                <Link
-                  key={r}
-                  to="/why/$reason"
-                  params={{ reason: r }}
-                  className="group grid grid-cols-1 gap-3 py-6 sm:grid-cols-[200px_1fr]"
-                >
-                  <div className="font-mono text-xs uppercase tracking-widest text-signal">{r}</div>
-                  <div>
-                    <div className="font-display text-2xl text-foreground group-hover:underline">
-                      {REASON_PAGES[r].title}
-                    </div>
-                    <p className="mt-1 text-muted-foreground">{REASON_COPY[r]}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-16">
-            <p className="text-muted-foreground">{WHY_HUB.outro}</p>
-            <a
-              href="/#check"
-              className="mt-5 inline-block rounded-sm bg-signal px-4 py-2 font-mono text-xs text-background hover:opacity-90"
-            >
-              See what a machine sees
-            </a>
+            {REASON_GROUPS.map(({ title, topics, detail, label, href }) => (
+              <div className="mt-14 first:mt-0" key={title}>
+                <h2 className="font-display text-4xl text-balance">{title}</h2>
+                <div className="mt-6 divide-y divide-hairline border-y border-hairline">
+                  {topics.map((r) => (
+                    <Link
+                      key={r}
+                      to="/why/$reason"
+                      params={{ reason: r }}
+                      className="group grid grid-cols-1 gap-3 py-6 sm:grid-cols-[200px_1fr]"
+                    >
+                      <div className="font-mono text-xs uppercase tracking-widest text-signal">
+                        {r}
+                      </div>
+                      <div>
+                        <div className="font-display text-2xl text-foreground group-hover:underline">
+                          {REASON_PAGES[r].title}
+                        </div>
+                        <p className="mt-1 text-muted-foreground">{REASON_COPY[r]}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <p className="max-w-prose text-sm text-muted-foreground">{detail}</p>
+                  <a
+                    href={href}
+                    className="inline-flex min-h-11 items-center rounded-sm bg-signal px-4 py-2 font-mono text-xs text-background hover:opacity-90"
+                  >
+                    {label}
+                  </a>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       </main>

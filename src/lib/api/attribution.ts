@@ -49,6 +49,13 @@ export const CHANNEL_LABEL = /^[a-z0-9][a-z0-9._:-]{0,79}$/;
 const HOST = /^[a-z0-9.-]{1,253}$/;
 // An IPv4 address anywhere in a value. Never stored or sent, even as a referrer's host.
 const IPV4 = /(^|[^0-9])[0-9]{1,3}(\.[0-9]{1,3}){3}($|[^0-9])/;
+// Also reject compressed or full IPv6, address-bearing links and common
+// credential prefixes inside campaign IDs, client names and historical labels.
+const PRIVATE_VALUE =
+  /(?:::|(?:[a-f0-9]{1,4}:){7}[a-f0-9]{1,4}|(?:lgk|plk|sk_live|sk_test|rk_live|rk_test)_|eyJ[\w-]{8,}\.[\w-]+\.|https?:\/\/|@)/i;
+export function privateAttribution(value: string) {
+  return IPV4.test(value) || PRIVATE_VALUE.test(value);
+}
 const CHANNEL_SHAPE =
   /^(direct|internal|introduction|invitation|unattributed|directory:[a-z_]+|utm:.+|referrer:.+)$/;
 const PRODUCT_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -67,22 +74,30 @@ export type Touch = {
 /** An invitation id as the engine writes it, or null. */
 export function invitationId(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  return value.length <= INVITATION_ID_MAX && INVITATION_ID.test(value) ? value : null;
+  return value.length <= INVITATION_ID_MAX &&
+    INVITATION_ID.test(value) &&
+    !privateAttribution(value)
+    ? value
+    : null;
 }
 
 /** A utm value, lowercased, or null when it is too long or carries anything else. */
 export function utmValue(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const v = value.trim().toLowerCase();
-  return UTM_VALUE.test(v) && !IPV4.test(v) ? v : null;
+  return UTM_VALUE.test(v) && !privateAttribution(v) ? v : null;
 }
 
-function isDirectory(value: unknown): value is Directory {
+export function isDirectory(value: unknown): value is Directory {
   return typeof value === "string" && (DIRECTORIES as readonly string[]).includes(value);
 }
 
 function matchesHost(host: string, domain: string): boolean {
   return host === domain || host.endsWith(`.${domain}`);
+}
+
+export function attributionHost(value: unknown): string | null {
+  return typeof value === "string" && HOST.test(value) && !privateAttribution(value) ? value : null;
 }
 
 /** The referrer's host only, lowercased. Never its path or query. */
@@ -94,7 +109,11 @@ export function referrerHost(referrer: unknown): string | null {
   } catch {
     return null;
   }
-  if (!HOST.test(host) || IPV4.test(host) || OWN_HOSTS.some((own) => matchesHost(host, own))) {
+  if (
+    !HOST.test(host) ||
+    privateAttribution(host) ||
+    OWN_HOSTS.some((own) => matchesHost(host, own))
+  ) {
     return null;
   }
   return host;
@@ -199,7 +218,7 @@ export function touchFromCookie(cookieHeader: string | null | undefined, now: Da
     utm_source: utmValue(parsed.utm_source),
     utm_medium: utmValue(parsed.utm_medium),
     utm_campaign: utmValue(parsed.utm_campaign),
-    referrer_host: host && HOST.test(host) && !IPV4.test(host) ? host : null,
+    referrer_host: attributionHost(host),
     directory: isDirectory(parsed.directory) ? parsed.directory : null,
     touched_at: new Date(at).toISOString(),
   };
@@ -221,14 +240,14 @@ export function touchCookie(touch: Touch, secure: boolean): string {
 export function firstProductToken(userAgent: string | null | undefined): string | null {
   if (!userAgent) return null;
   const token = userAgent.trim().split(/[\s/]/)[0];
-  return PRODUCT_TOKEN.test(token) ? token : null;
+  return PRODUCT_TOKEN.test(token) && !privateAttribution(token) ? token : null;
 }
 
 /** An MCP initialize request's clientInfo.name, or null when it is not a plain name. */
 export function mcpClientName(name: unknown): string | null {
   if (typeof name !== "string") return null;
   const v = name.trim();
-  return MCP_CLIENT.test(v) ? v : null;
+  return MCP_CLIENT.test(v) && !privateAttribution(v) ? v : null;
 }
 
 /** The three growth events, sent to GA4 and PostHog under the same names. */
@@ -247,7 +266,7 @@ export function growthEventParams(
     typeof channel === "string" &&
     CHANNEL_LABEL.test(channel) &&
     CHANNEL_SHAPE.test(channel) &&
-    !IPV4.test(channel)
+    !privateAttribution(channel)
       ? channel
       : "direct";
   return inv ? { invitation_id: inv, channel: label } : { channel: label };

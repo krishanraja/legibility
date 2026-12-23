@@ -214,3 +214,88 @@ describe("A5: settlements in the export", () => {
     expect(() => validateSnapshot(snapshot, covered.captured_at)).not.toThrow();
   });
 });
+
+describe("A settlement can be dispatched once", () => {
+  const nonce = "c".repeat(64);
+  const first = "c6cc5893-5b95-4428-9ef4-161f1de3f306";
+  const second = "54da873e-af6d-4d6c-8c98-8d4dbbb52314";
+  const start = async (attempt = first) =>
+    (
+      await db.query<{ ticket: { state: string; id?: string } }>(
+        "select public.begin_x402_settlement($1,$2,'base-sepolia',0.01,1,'2026-10-27','read_product') ticket",
+        [attempt, nonce],
+      )
+    ).rows[0].ticket;
+  const finish = async (attempt: string | null, status = "settled", amount = 0.01) =>
+    (
+      await db.query<{ result: string }>(
+        "select public.record_x402_settlement($1,'base-sepolia',$2,$3,1,'2026-10-27','read_product',NULL,$4) result",
+        [nonce, status, amount, attempt],
+      )
+    ).rows[0].result;
+  const outstanding = async () =>
+    (await db.query<{ id: string }>("select id from public.x402_pending")).rows.map(
+      (row) => row.id,
+    );
+  const counts = (days = 1) =>
+    db.query<{ settlements: number }>(
+      "select settlements::int from public.growth_export_counts(now()-($1::int*interval '1 day'),now()+interval '1 hour',now())",
+      [days],
+    );
+  beforeEach(async () => {
+    await db.exec("DELETE FROM public.x402_pending");
+  });
+  it("can only reserve once, refuses another attempt and closes with matching evidence", async () => {
+    expect(await start()).toEqual({ state: "reserved", id: first });
+    expect(await start()).toEqual({ state: "pending" });
+    expect(await start(second)).toEqual({ state: "pending" });
+    expect(await finish(null, "failed")).toBe("pending");
+    await expect(finish(second)).rejects.toThrow(/Unmatched payment receipt/);
+    await expect(finish(first, "settled", 0.02)).rejects.toThrow(/Unmatched payment receipt/);
+    await expect(finish(first, "unexpected")).rejects.toThrow(/constraint/);
+    expect(await outstanding()).toEqual([first]);
+    expect(await rows()).toEqual([]);
+    expect(await finish(first)).toBe("recorded");
+    expect(await outstanding()).toEqual([]);
+    expect(await finish(first)).toBe("settled");
+    expect(await finish(null, "failed")).toBe("settled");
+    expect(await start(second)).toEqual({ state: "settled" });
+    expect(await rows()).toEqual([
+      { status: "settled", network: "base-sepolia", payer: "agent", amount_usd: "0.010000" },
+    ]);
+  });
+  it("an explicit failure permits recovery, an uncertain outcome never releases by timeout", async () => {
+    await start();
+    expect(await finish(first, "failed")).toBe("recorded");
+    expect((await rows())[0].status).toBe("failed");
+    expect(await start(second)).toEqual({ state: "reserved", id: second });
+    await db.exec(
+      "update public.x402_settlements set occurred_at=now()-interval '3 days'; update public.x402_pending set started_at=now()-interval '2 days'",
+    );
+    expect(await start()).toEqual({ state: "pending" });
+    await expect(finish(first)).rejects.toThrow(/Unmatched/);
+    expect(await outstanding()).toEqual([second]);
+    await expect(counts(3)).rejects.toThrow(/confirmation pending/);
+    expect((await counts()).rows[0].settlements).toBe(0);
+    expect(await finish(second)).toBe("recorded");
+    expect((await counts(3)).rows[0].settlements).toBe(1);
+    expect((await rows())[0].status).toBe("settled");
+    expect(await outstanding()).toEqual([]);
+  });
+  it("a pending payment never vouches for a zero-activity export", async () => {
+    expect((await counts()).rows[0].settlements).toBe(0);
+    await start();
+    await expect(counts()).rejects.toThrow(/confirmation pending/);
+    await finish(first);
+    expect((await counts()).rows[0].settlements).toBe(1);
+  });
+  it("anonymous and signed-in users have no dispatch or reconciliation rights", async () => {
+    for (const role of ["anon", "authenticated"]) {
+      await db.exec("set role " + role);
+      await expect(start()).rejects.toThrow(/permission denied/);
+      await expect(outstanding()).rejects.toThrow(/permission denied/);
+      await expect(finish(first)).rejects.toThrow(/permission denied/);
+      await db.exec("reset role");
+    }
+  });
+});

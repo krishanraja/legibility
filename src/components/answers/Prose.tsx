@@ -63,6 +63,9 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
           case "code":
             return (
               <pre
+                role="group"
+                aria-label={b.lang ? `${b.lang} example` : "Code example"}
+                tabIndex={0}
                 key={i}
                 className="mt-5 overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-sm text-foreground"
               >

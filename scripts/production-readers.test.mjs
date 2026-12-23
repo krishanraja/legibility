@@ -1,118 +1,77 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { measure, readCounts, waiting } from "./production-readers.mjs";
-const ladder = "  - [2026-12-07, 24]\n  - [2026-12-14, 32]";
-const state = "before\n<!-- north-star-state {} --> stale\nafter";
-const time = Date.parse("2026-12-20T23:59:00Z");
-const response = (count) =>
-  new Response(null, { headers: { "Content-Range": count ? "0-0/" + count : "*/0" } });
-test("counts external keys once per UTC week and preserves surrounding text", async () => {
-  const calls = [];
-  const next = await measure(
-    time,
-    (date) => {
-      calls.push(date);
-      return response(27);
-    },
-    state,
-    ladder,
-  );
-  assert.deepEqual(calls, ["2026-12-14", "2026-12-07"]);
-  assert.match(next, /"urgency":2/);
-  assert.match(next, /^before\n.*27 against 32.*\nafter$/);
-  assert.equal(next, await measure(time, () => response(27), next, ladder));
-});
-test("empty verified weeks can be zero", async () => {
-  const next = await measure(time, () => response(0), state, ladder);
-  assert.match(next, /"current":0/);
-  assert.match(next, /"urgency":5/);
-});
-test("missing evidence never becomes zero", async () => {
-  for (const r of [
-    new Response(null),
-    new Response(null, { status: 403 }),
-    new Response(null, { headers: { "content-range": "0-0/*" } }),
-  ]) {
-    await assert.rejects(
-      measure(time, () => r, state, ladder),
-      /No exact/,
-    );
-  }
-  await assert.rejects(
-    measure(time, () => response(12), state, ""),
-    /ladder/,
-  );
-});
+import * as reader from "./production-readers.mjs";
 
-/** A tiny PostgREST: applies the filters the reader sends, so the query itself is under test. */
-function database(tables, log = []) {
-  return async (table, params, head) => {
-    log.push([table, params]);
-    const like = (v) => new RegExp("^" + v.replaceAll("*", ".*") + "$");
-    const test = (value, op) => {
-      const [, name, arg] = op.match(/^(not\.in|is|gte|lte|gt|lt|eq|match|like)\.(.*)$/s);
-      if (name === "not.in") return !arg.slice(1, -1).split(",").includes(value);
-      if (name === "is") return String(value) === arg;
-      if (name === "eq") return value === arg;
-      if (name === "like") return like(arg).test(value ?? "");
-      if (value === null || value === undefined) return false;
-      if (name === "match") return new RegExp(arg).test(value);
-      const [a, b] = typeof value === "number" ? [value, Number(arg)] : [value, arg];
-      return { gte: a >= b, lte: a <= b, gt: a > b, lt: a < b }[name];
-    };
-    const rows = tables[table].filter((row) =>
-      params.every(([k, v]) => {
-        if (k === "or")
-          return v
-            .slice(1, -1)
-            .split(",")
-            .some((c) => test(row[c.slice(0, c.indexOf("."))], c.slice(c.indexOf(".") + 1)));
-        return ["select", "order", "limit"].includes(k) || test(row[k], v);
-      }),
-    );
-    if (head) return response(rows.length);
-    const order = params.find(([k]) => k === "order")?.[1].split(".")[0];
-    if (order) rows.sort((a, b) => (a[order] < b[order] ? -1 : 1));
-    const limit = Number(params.find(([k]) => k === "limit")?.[1] ?? rows.length);
-    return Response.json(rows.slice(0, limit));
-  };
+// Check the committed UTC schedule as well as the time arithmetic below.
+// Refuse an unknown schedule format until the test has been updated.
+function readerTimes() {
+  const file = new URL("../.github/workflows/production-readers.yml", import.meta.url);
+  const lines = readFileSync(file, "utf8")
+    .split("\n")
+    .filter((s) => /^\s*-\s+cron:/.test(s));
+  assert.equal(lines.length, 1);
+  const cron = lines[0].match(/^\s*-\s+cron: "(\d+) (\d+),(\d+) \* \* \*"\s*$/);
+  assert.ok(cron);
+  const [minute, first, second] = cron.slice(1).map(Number);
+  assert.ok(minute < 60 && second < 24 && second - first === 12);
+  return [first, second].map((h) => h * 60 + minute);
 }
-const counts = "before\n<!-- production-counts {} --> never read\nafter";
-const row = (over) => ({
-  user_id: "acct-a",
-  endpoint: "/api/v1/read_product",
-  product_returned: true,
-  confidence: 0.9,
-  calibration_version: "v1",
-  cached: false,
-  cost_usd: 0.004,
-  created_at: "2026-12-15T10:00:00.000Z",
-  ...over,
-});
-test("counts builders and the cached share as the database defines a trusted read", async () => {
-  const cheap = { cached: true, cost_usd: 0.0002 };
-  const query = database({
-    internal_accounts: [{ account_id: "acct-krish" }],
-    usage_events: [
-      row(),
-      row(cheap),
-      row({ ...cheap, endpoint: "/api/mcp", user_id: "acct-b" }),
-      row({ cached: true, cost_usd: 0.0005 }),
-      // Last week: in the 30 days, not in this week's builders.
-      row({ user_id: "acct-c", created_at: "2026-12-13T23:59:59.000Z" }),
-      // None of these is an external trusted read.
-      row({ ...cheap, user_id: "acct-krish" }),
-      row({ ...cheap, user_id: "acct-d", confidence: 0.69 }),
-      row({ ...cheap, user_id: "acct-e", product_returned: false }),
-      row({ ...cheap, user_id: "acct-f", calibration_version: " " }),
-      row({ ...cheap, user_id: "acct-g", endpoint: "/dashboard/quickstart" }),
-      row({ ...cheap, user_id: "acct-h", created_at: "2026-11-01T00:00:00.000Z" }),
-    ],
+
+const time = Date.parse("2026-12-20T23:59:00Z");
+const ladder = "  - [2026-12-07, 24]\n  - [2026-12-14, 32]\n  - [2026-12-21, 43]";
+const document = [
+  "before",
+  "<!-- north-star-state {} --> stale",
+  "between",
+  "<!-- production-counts {} --> never read",
+  "after",
+].join("\n");
+const reading = {
+  as_of: new Date(time).toISOString(),
+  week_of: "2026-12-14",
+  previous_week_of: "2026-12-07",
+  current_keys: 3,
+  previous_keys: 1,
+  weekly_builders: 2,
+  trusted_reads_30d: 5,
+  cached_under_0_0005_30d: 2,
+  internal_roster_sha256: "e".repeat(64),
+};
+const range = (length, count) => (length ? "0-" + (length - 1) : "*") + "/" + count;
+const reply = (body, counts = range(body.length, body.length), status = 200) =>
+  Response.json(body, { status, headers: { "content-range": counts } });
+const query =
+  (changes = {}) =>
+  () =>
+    reply([{ ...reading, ...changes }]);
+const measure = (get, doc = document, targets = ladder) => reader.measure(time, get, doc, targets);
+
+test("one bounded exact request refreshes both records without publishing identifiers", async () => {
+  let calls = 0;
+  const get = reader.postgrest("https://fixture.invalid", "fixture-key", (url, init) => {
+    calls++;
+    const u = new URL(url);
+    assert.equal(u.pathname, "/rest/v1/rpc/production_readings");
+    assert.deepEqual([...u.searchParams], [["_as_of", reading.as_of]]);
+    assert.equal(init.method, "GET");
+    assert.equal(init.redirect, "error");
+    assert.ok(init.signal instanceof AbortSignal);
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get("prefer"), "count=exact");
+    assert.equal(headers.get("authorization"), "Bearer fixture-key");
+    return reply([{ ...reading, as_of: "2026-12-20T23:59:00+00:00" }]);
   });
-  const next = await readCounts(time, query, counts);
-  assert.match(next, /^before\n.*\nafter$/);
-  const data = JSON.parse(next.match(/production-counts (\{.*?\})/)[1]);
-  assert.deepEqual(data, {
+  const next = await measure(get);
+  assert.equal(calls, 1);
+  assert.match(next, /^before\n.*3 against 32.*\nbetween\n.*40% \(2 of 5\).*\nafter$/);
+  assert.match(next, /Production agents making trusted reads this week/);
+  assert.match(next, /cache hit and complete worker estimates totalling under \$0\.0005/);
+  assert.match(next, /Weekly builders, accounts with a trusted read this week: 2/);
+  assert.doesNotMatch(next, /fixture-key|account_id|key_id|[a-f0-9]{64}/);
+  assert.match(next, /no independent check/);
+  assert.match(next, /"internal_roster_verified":false/);
+  assert.deepEqual(JSON.parse(next.match(/production-counts (\{.*?\})/)[1]), {
     as_of: "2026-12-20",
     week_of: "2026-12-14",
     weekly_builders: 2,
@@ -120,32 +79,482 @@ test("counts builders and the cached share as the database defines a trusted rea
     cached_under_0_0005_30d: 2,
     cached_share_pct: 40,
   });
-  assert.match(next, /40% \(2 of 5\)/);
-  assert.doesNotMatch(next, /acct-/);
+  assert.equal(next, await measure(query(), next));
 });
-test("no trusted reads is an unmeasured share, not zero", async () => {
-  const query = database({ internal_accounts: [], usage_events: [] });
-  const next = await readCounts(time, query, counts);
-  assert.match(next, /"cached_share_pct":null/);
-  assert.match(next, /unmeasured/);
-});
-test("a refused read never becomes a number", async () => {
-  const good = database({ internal_accounts: [], usage_events: [] });
-  for (const broken of ["internal_accounts", "usage_events"]) {
-    const query = (table, params, head) =>
-      table === broken ? new Response(null, { status: 403 }) : good(table, params, head);
-    await assert.rejects(readCounts(time, query, counts), /No /);
-  }
-  await assert.rejects(readCounts(time, good, "no record"), /Expected one/);
-});
-test("counts the takedown requests and alerts that still wait for a person", async () => {
-  const tables = {
-    takedown_requests: [{ status: "pending" }, { status: "resolved" }, { status: "rejected" }],
-    ops_alerts: [{ delivered: false }, { delivered: false }, { delivered: true }],
-  };
-  assert.deepEqual(await waiting(database(tables)), { takedowns: 1, alerts: 2 });
-  await assert.rejects(
-    waiting(() => new Response(null, { status: 500 })),
-    /No exact/,
+
+test("UTC midnight on Monday uses the new target in both records", async () => {
+  const instant = Date.parse("2026-12-21T00:00:00Z");
+  const next = await reader.measure(
+    instant,
+    query({
+      as_of: new Date(instant).toISOString(),
+      week_of: "2026-12-21",
+      previous_week_of: "2026-12-14",
+    }),
+    document,
+    ladder,
   );
+  assert.match(next, /3 against 43/);
+  assert.equal(next.match(/"week_of":"2026-12-21"/g)?.length, 2);
+});
+
+test("all five urgency labels and previous-week boundary retain their meaning", async () => {
+  for (const [current, previous, number, label] of [
+    [32, 0, 1, "on pace"],
+    [24, 0, 2, "behind"],
+    [13, 0, 3, "well behind"],
+    [12, 10, 4, "far behind"],
+    [12, 9, 5, "stalled"],
+  ]) {
+    const next = await measure(
+      query({
+        current_keys: current,
+        previous_keys: previous,
+        trusted_reads_30d: current + previous,
+      }),
+    );
+    assert.ok(next.includes("North Star number: U" + number + ", " + label + "."));
+    assert.ok(next.includes('"urgency":' + number));
+  }
+});
+
+test("a complete zero reading still has an unmeasured cache share", async () => {
+  const zero = await measure(
+    query({
+      current_keys: 0,
+      previous_keys: 0,
+      weekly_builders: 0,
+      trusted_reads_30d: 0,
+      cached_under_0_0005_30d: 0,
+    }),
+  );
+  assert.match(zero, /"current":0/);
+  assert.match(zero, /"urgency":5/);
+  assert.match(zero, /"cached_share_pct":null/);
+  assert.match(zero, /unmeasured/);
+  assert.match(await measure(query({ trusted_reads_30d: 6 })), /33.3% \(2 of 6\)/);
+});
+
+test("missing, truncated or repeated data stops after one request", async () => {
+  for (const response of [
+    new Response(null),
+    new Response(null, { status: 403 }),
+    new Response("{", { headers: { "content-range": "0-0/1" } }),
+    reply([]),
+    reply([], "0-0/1"),
+    reply([reading], "0-0/0"),
+    reply([reading], "0-0/*"),
+    reply([reading], "8-2/1"),
+    reply([reading], "0-0/2", 206),
+    reply([reading, reading], "0-0/1"),
+    reply([reading, reading]),
+    reply([{ user_id: "duplicate" }]),
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      measure(() => {
+        calls++;
+        return response;
+      }),
+    );
+    assert.equal(calls, 1);
+  }
+});
+
+test("timestamps must be real calendar dates even when the parser normalises them", async () => {
+  const goals = "  - [2027-02-22, 372]\n  - [2027-03-01, 457]";
+  const read = (requested, as_of) =>
+    reader.measure(
+      Date.parse(requested),
+      query({ week_of: "2027-03-01", previous_week_of: "2027-02-22", as_of }),
+      document,
+      goals,
+    );
+  await assert.rejects(read("2027-03-01T05:43:00Z", "2027-02-29T05:43:00Z"), /reading/);
+  await assert.rejects(read("2027-03-02T05:43:00Z", "2027-02-30T05:43:00Z"), /reading/);
+  await assert.rejects(read("2027-03-02T00:00:00Z", "2027-03-01T24:00:00Z"), /reading/);
+  assert.match(await read("2027-03-01T00:00:00Z", "2027-02-28T18:00:00-06:00"), /3 against 457/);
+});
+
+test("inconsistent dates, counts or row shapes cannot be published", async () => {
+  for (const invalid of [
+    { week_of: "2026-12-21" },
+    { previous_week_of: "2026-11-30" },
+    { as_of: "2026-12-20T23:59:00.000001Z" },
+    { as_of: "2026-12-20T23:58:59Z" },
+    { as_of: null },
+    { current_keys: "3" },
+    { previous_keys: undefined },
+    { weekly_builders: null },
+    { weekly_builders: 0 },
+    { weekly_builders: 4 },
+    { previous_keys: 3 },
+    { trusted_reads_30d: 1 },
+    { cached_under_0_0005_30d: 6 },
+    { cached_under_0_0005_30d: -1 },
+    { previous_keys: 0.1 },
+    { trusted_reads_30d: Number.MAX_SAFE_INTEGER + 1 },
+    { account_id: "unexpected" },
+  ])
+    await assert.rejects(measure(query(invalid)), /reading/);
+});
+
+test("missing or ambiguous targets and stale or duplicated markers leave the previous record alone", async () => {
+  for (const targets of ["", "  - [2026-12-14, 32]", ladder + "\n  - [2026-12-14, 99]"])
+    await assert.rejects(measure(query(), document, targets), /ladder/);
+  for (const doc of [
+    "",
+    document + "\n" + document,
+    document.replace("production-counts", "missing"),
+    document.replace("north-star-state {}", 'north-star-state {"current_as_of":"2026-12-21"}'),
+    document.replace("production-counts {}", 'production-counts {"as_of":"2026-12-21"}'),
+    document.replace("production-counts {}", 'production-counts {"as_of":"2026-02-30"}'),
+  ])
+    await assert.rejects(measure(query(), doc));
+});
+
+test("a failed count cannot suppress the other queue or expose diagnostics", async () => {
+  const calls = [];
+  const get = reader.postgrest("https://fixture.invalid", "sb_secret_fixture", (url, init) => {
+    const u = new URL(url);
+    assert.equal(init.method, "HEAD");
+    assert.equal(new Headers(init.headers).has("authorization"), false);
+    assert.equal(u.searchParams.get("select"), "id");
+    assert.equal(u.searchParams.get("limit"), "1");
+    calls.push(u.pathname);
+    if (u.pathname.endsWith("takedown_requests")) {
+      assert.equal(u.searchParams.get("status"), "eq.pending");
+      return new Response(null, { headers: { "content-range": "0-0/1" } });
+    }
+    if (u.pathname.endsWith("x402_pending")) {
+      assert.match(u.searchParams.get("started_at"), /^lt\./);
+      return new Response(null, { status: 206, headers: { "content-range": "0-0/3" } });
+    }
+    if (u.pathname.endsWith("founding_runs")) {
+      assert.equal(u.searchParams.get("status"), "eq.pending");
+      assert.match(u.searchParams.get("created_at"), /^lt\./);
+      return new Response(null, { status: 206, headers: { "content-range": "0-0/4" } });
+    }
+    assert.equal(u.searchParams.get("delivered"), "is.false");
+    return new Response(null, { status: 206, headers: { "content-range": "0-0/2" } });
+  });
+  assert.deepEqual(await reader.waiting(get), {
+    takedowns: 1,
+    alerts: 2,
+    payments: 3,
+    freeTests: 4,
+  });
+  assert.equal(calls.length, 4);
+  for (const failure of ["takedown_requests", "ops_alerts", "x402_pending", "founding_runs"]) {
+    const logs = [];
+    await assert.rejects(
+      reader.waiting(
+        (table, params, head) => {
+          if (table === failure) throw Error("private diagnostic text");
+          return get(table, params, head);
+        },
+        (line) => logs.push(line),
+      ),
+      /No exact/,
+    );
+    assert.match(logs.join(" "), failure === "ops_alerts" ? /1 takedown/ : /2 operations/);
+    assert.match(logs.join(" "), /unverified/);
+    assert.doesNotMatch(logs.join(" "), /private diagnostic text/);
+  }
+});
+
+test("waiting accepts exact empty queues and rejects invalid ranges", async () => {
+  const head = (value) => () => new Response(null, { headers: { "content-range": value } });
+  assert.deepEqual(await reader.waiting(head("*/0")), {
+    takedowns: 0,
+    alerts: 0,
+    payments: 0,
+    freeTests: 0,
+  });
+  for (const invalid of ["8-2/1", "0-0/0", "0-0/*", "*/1", "0-1/1", "0-0/9007199254740992"])
+    await assert.rejects(reader.waiting(head(invalid)), /No exact/);
+});
+
+test("the watchdog verifies a stable sweep and catches a missed Monday before it ages out", async () => {
+  const previous = {
+    id: "fixture",
+    started_at: "2026-12-14T06:01:00Z",
+    finished_at: "2026-12-14T06:02:00Z",
+  };
+  const rows = [{ domain: "example.invalid" }];
+  const run = async (instant, replies, status = "current") => {
+    let n = 0;
+    const result = await reader.watchSweep(
+      instant,
+      (table) => {
+        assert.equal(table, ["sweep_runs", "domain_latest", "sweep_runs"][n]);
+        return replies[n++]();
+      },
+      (run, domains, now, predecessor) => {
+        assert.deepEqual(run, previous);
+        assert.deepEqual(domains, rows);
+        assert.equal(now, instant);
+        assert.deepEqual(predecessor, replies[2] === history ? older : undefined);
+        return status;
+      },
+    );
+    assert.equal(n, 3);
+    return result;
+  };
+  const ok = () => reply([previous]);
+  const current = [ok, () => reply(rows), ok];
+  const older = {
+    id: "older",
+    started_at: "2026-12-14T06:00:00Z",
+    finished_at: previous.started_at,
+  };
+  const history = () => reply([previous, older], "0-1/3", 206);
+  assert.equal(await run(time, [history, () => reply(rows), history]), "current");
+  for (const overlap of [
+    { started_at: previous.started_at },
+    { finished_at: "2026-12-14T06:01:00.001Z" },
+  ]) {
+    await assert.rejects(
+      run(time, [() => reply([previous, { ...older, ...overlap }])]),
+      /Overlapping sweeps/,
+    );
+  }
+  assert.equal(await run(time, current), "current");
+  assert.equal(await run(time, current, "stale"), "stale");
+  assert.equal(await run(time, current, "unavailable"), "unavailable");
+  for (const at of [
+    "2026-12-20T23:59:59.999Z",
+    "2026-12-21T00:00:00Z",
+    "2026-12-21T05:43:00Z",
+    "2026-12-21T06:19:59.999Z",
+  ])
+    assert.equal(await run(Date.parse(at), current), "current");
+  assert.equal(await run(Date.parse("2026-12-21T06:20:00Z"), current), "missed");
+  for (const minutes of readerTimes()) {
+    const scheduled = Date.parse("2026-12-21T00:00:00Z") + minutes * 60000;
+    assert.equal(await run(scheduled, current), "missed");
+  }
+  assert.equal(
+    await run(time, [ok, () => reply(rows), () => reply([{ ...previous, id: "new" }])]),
+    "unavailable",
+  );
+  await assert.rejects(run(time, [ok, () => reply(rows, "0-0/2", 206), ok]));
+});
+
+test("show only dispatches awaiting confirmation for over two minutes", async () => {
+  const counts = await reader.waiting(
+    async (table, params) => {
+      if (table === "founding_runs") {
+        assert.deepEqual(params.slice(1), [
+          ["status", "eq.pending"],
+          ["created_at", "lt.2026-12-22T11:58:00.000Z"],
+          ["limit", "1"],
+        ]);
+        return new Response(null, { status: 206, headers: { "content-range": "0-0/2" } });
+      }
+      if (table === "x402_pending") {
+        assert.deepEqual(params[1], ["started_at", "lt.2026-12-22T11:58:00.000Z"]);
+        return new Response(null, { headers: { "content-range": "0-0/1" } });
+      }
+      return new Response(null, { headers: { "content-range": "*/0" } });
+    },
+    () => {},
+    Date.parse("2026-12-22T12:00:00Z"),
+  );
+  assert.deepEqual(counts, { takedowns: 0, alerts: 0, payments: 1, freeTests: 2 });
+});
+
+const due = Date.parse("2026-12-21T06:10:00.000Z");
+const daily = {
+  day: "2026-12-20",
+  computed_at: "2026-12-21T06:10:00.000Z",
+  total_calls: 2000,
+  trusted_reads: 1001,
+  active_accounts: 12,
+  error_calls: 2,
+  trust_rate: 0.5005,
+};
+const head = (n) =>
+  new Response(null, {
+    status: n > 1 ? 206 : 200,
+    headers: { "content-range": range(Math.min(n, 1), n) },
+  });
+const report =
+  (row = daily, counts = [row.total_calls, row.trusted_reads]) =>
+  (path, params, onlyHead) => {
+    if (path === "ops_daily") {
+      assert.equal(onlyHead, undefined);
+      assert.deepEqual(params[1], ["day", "eq." + row.day]);
+      return reply([row]);
+    }
+    assert.equal(path, "usage_events");
+    assert.equal(onlyHead, true);
+    const filters = new URLSearchParams(params);
+    assert.equal(filters.get("limit"), "1");
+    const end = Date.parse(row.day) + 86400000;
+    assert.deepEqual(filters.getAll("created_at"), [
+      "gte." + row.day + "T00:00:00.000Z",
+      "lt." + new Date(end).toISOString(),
+    ]);
+    return head(counts[filters.get("billable") === "is.true" ? 1 : 0]);
+  };
+test("checks the previous UTC day at the scheduled minute, including midnight and the prior job before 06:10", async () => {
+  const prior = { ...daily, day: "2026-12-19", computed_at: "2026-12-20T06:10:00Z" };
+  for (const instant of [due - 1, Date.parse("2026-12-21T00:00:00Z")]) {
+    assert.equal(await reader.watchDaily(instant, report(prior)), prior.day);
+  }
+  assert.equal(await reader.watchDaily(due, report()), daily.day);
+  const later = { ...daily, computed_at: "2026-12-21T01:10:00.000001-05:00" };
+  assert.equal(await reader.watchDaily(due + 1, report(later)), daily.day);
+  const leap = { ...daily, day: "2028-02-29", computed_at: "2028-03-01T06:10:00Z" };
+  assert.equal(await reader.watchDaily(Date.parse(leap.computed_at), report(leap)), leap.day);
+});
+test("both checks see yesterday's report and the first follows the Monday deadline", async () => {
+  const times = readerTimes();
+  // Leave the sweep its 20 minutes, then check before the next full hour.
+  assert.ok(times[0] > 6 * 60 + 20 && times[0] < 7 * 60);
+  for (const minutes of times) {
+    const at = Date.parse("2026-12-21T00:00:00Z") + minutes * 60000;
+    assert.equal(await reader.watchDaily(at, report()), daily.day);
+    await assert.rejects(
+      reader.watchDaily(at, async () => reply([])),
+      /Daily report missing/,
+    );
+  }
+});
+test("a verified empty day has no rate and four decimal half steps round upwards", async () => {
+  const empty = {
+    ...daily,
+    total_calls: 0,
+    trusted_reads: 0,
+    error_calls: 0,
+    active_accounts: 0,
+    trust_rate: null,
+  };
+  const half = { ...daily, total_calls: 32, trusted_reads: 1, trust_rate: 0.0313 };
+  for (const row of [empty, half, { ...half, trusted_reads: 0, trust_rate: 0 }]) {
+    assert.equal(await reader.watchDaily(due, report(row)), daily.day);
+  }
+  await assert.rejects(reader.watchDaily(due, report({ ...empty, trust_rate: 0 })));
+  await assert.rejects(reader.watchDaily(due, report({ ...half, trust_rate: 0.0312 })));
+});
+test("an unavailable or contradictory rollup cannot report success", async () => {
+  await assert.rejects(reader.watchDaily(NaN, report()));
+  for (const response of [
+    reply([]),
+    reply([daily, daily]),
+    reply([daily], "0-0/2", 206),
+    reply([daily], "0-0/*"),
+    new Response(null, { status: 503 }),
+  ]) {
+    await assert.rejects(reader.watchDaily(due, () => response));
+  }
+  for (const change of [
+    { extra: 5 },
+    { error_calls: -1 },
+    { error_calls: 1001 },
+    { trusted_reads: 2001 },
+    { total_calls: 1.5 },
+    { active_accounts: 0 },
+    { active_accounts: 2001 },
+    { trusted_reads: "1001" },
+    { trust_rate: null },
+    { trust_rate: 0.5004 },
+  ]) {
+    const paths = [];
+    await assert.rejects(
+      reader.watchDaily(due, (path) => {
+        paths.push(path);
+        return reply([{ ...daily, ...change }]);
+      }),
+      /Daily report missing|Invalid daily/,
+    );
+    assert.deepEqual(paths, ["ops_daily"]);
+  }
+  for (const computed_at of [
+    null,
+    123,
+    "bad",
+    "2026-12-20T24:00:00Z",
+    "2026-12-21T06:09:59.999999Z",
+    "2026-12-21T06:10:00.000001Z",
+    "2026-12-21T06:10:00.0000001Z",
+  ]) {
+    await assert.rejects(reader.watchDaily(due, report({ ...daily, computed_at })));
+  }
+  await assert.rejects(
+    reader.watchDaily(
+      Date.parse("2026-03-02T06:10:00Z"),
+      report({ ...daily, day: "2026-03-01", computed_at: "2026-02-30T06:10:00Z" }),
+    ),
+  );
+});
+test("an independent count can catch a late event, a stale gate pass or a failed source", async () => {
+  for (const counts of [
+    [2001, 1001],
+    [2000, 1000],
+  ]) {
+    await assert.rejects(reader.watchDaily(due, report(daily, counts)), /disagree/);
+  }
+  for (const blocked of ["all", "billable"]) {
+    const responses = [];
+    const query = (path, params, onlyHead) => {
+      if (path === "usage_events") {
+        const type = new URLSearchParams(params).has("billable") ? "billable" : "all";
+        responses.push(type);
+        if (type === blocked) return new Response(null, { status: 503 });
+      }
+      return report()(path, params, onlyHead);
+    };
+    await assert.rejects(reader.watchDaily(due, query), /No exact count/);
+    assert.deepEqual(responses, ["all", "billable"]);
+  }
+});
+
+test("reconciles the independent roster without putting a fingerprint or an ID in either report", async () => {
+  const a = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  const b = "feedbeef-0000-4bcd-8222-111111111111";
+  const confirmed = reader.rosterDigest(a + "\n" + b);
+  assert.equal(
+    confirmed,
+    reader.rosterDigest(" " + b.toUpperCase() + "\r\n" + a.toUpperCase() + "  \r\n"),
+  );
+  for (const bad of [
+    "",
+    "   ",
+    a + "\n" + a.toUpperCase(),
+    "bad",
+    a + "\n\n" + b,
+    "user@example.test",
+    a + " smoke",
+  ]) {
+    assert.throws(() => reader.rosterDigest(bad), /one distinct/);
+  }
+  const q = query({ internal_roster_sha256: confirmed });
+  const verified = await reader.measure(time, q, document, ladder, confirmed);
+  assert.match(verified, /matched the operator list/);
+  assert.match(verified, /"internal_roster_verified":true/);
+  assert.doesNotMatch(verified, /no independent check|[a-f0-9]{64}|aaaaaaaa|feedbeef/);
+  assert.equal(await reader.measure(time, q, verified, ladder, confirmed), verified);
+  await assert.rejects(reader.measure(time, q, verified, ladder), /previously checked/);
+  const malformed = verified.replace(
+    '"internal_roster_verified":true',
+    '"internal_roster_verified":null',
+  );
+  await assert.rejects(reader.measure(time, q, malformed, ladder), /prior roster status/);
+  await assert.rejects(
+    reader.measure(time, q, document, ladder, reader.rosterDigest(a)),
+    /disagree/,
+  );
+  await assert.rejects(
+    reader.measure(time, q, document, ladder, reader.rosterDigest(b)),
+    /disagree/,
+  );
+  await assert.rejects(reader.measure(time, q, document, ladder, a), /Invalid internal/);
+  for (const value of [undefined, null, "wrong", "f".repeat(63), [], true]) {
+    await assert.rejects(
+      measure(query({ internal_roster_sha256: value })),
+      /Invalid production reading/,
+    );
+  }
 });

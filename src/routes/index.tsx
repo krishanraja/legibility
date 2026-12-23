@@ -1,3 +1,5 @@
+import { CheckChange } from "@/components/CheckChange";
+import { fromHistory } from "@/components/check-change";
 import { ArrowRight, Plus } from "lucide-react";
 import { CheckEvidence } from "@/components/CheckEvidence";
 import { verdictHeadline } from "@/lib/api/cohort";
@@ -181,9 +183,11 @@ function showDomainError(message: HTMLParagraphElement | null) {
 
 function DomainChecker({
   initialDomain,
+  earlier,
   onSignIn,
 }: {
   initialDomain?: string;
+  earlier?: ReturnType<typeof fromHistory>;
   onSignIn: (address?: string) => void;
 }) {
   const { user } = useAuth();
@@ -349,6 +353,7 @@ function DomainChecker({
             detail={result.detail}
             guidanceId="check-guidance"
           />
+          <CheckChange before={earlier} after={result} />
 
           <div className="mt-5 border-t border-hairline pt-4">
             {result.signature ? (
@@ -595,8 +600,11 @@ function Index() {
   // so there is a single place an anonymous visitor turns into an account.
   const { user, nextCheck } = useAuth();
   const owner = user?.id;
-  const [savedSite, setSavedSite] = useState<{ owner: string; host: string } | null>(null);
-  const initialDomain = savedSite?.owner === owner ? savedSite?.host : undefined;
+  const [savedSite, setSavedSite] = useState<{
+    owner: string;
+    reading: ReturnType<typeof fromHistory>;
+  } | null>(null);
+  const initialDomain = savedSite?.owner === owner ? savedSite?.reading.host : undefined;
   const [intent, setIntent] = useState<{
     owner: string | undefined;
     address: string;
@@ -605,7 +613,7 @@ function Index() {
   useEffect(() => {
     setIntent(null);
     if (owner && nextCheck?.current && window.location.hash === "#check") {
-      setSavedSite({ owner, host: nextCheck.current });
+      setSavedSite({ owner, reading: fromHistory(nextCheck.current) });
       nextCheck.current = null;
     } else {
       if (nextCheck) nextCheck.current = null;
@@ -648,6 +656,7 @@ function Index() {
             <DomainChecker
               key={initialDomain ? "saved" : "visitor"}
               initialDomain={initialDomain}
+              earlier={initialDomain ? savedSite?.reading : undefined}
               onSignIn={onSignIn}
             />
 

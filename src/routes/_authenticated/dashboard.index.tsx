@@ -1,3 +1,5 @@
+import { CheckChange } from "@/components/CheckChange";
+import { fromHistory } from "@/components/check-change";
 import { usedTagCount, verdictHeadline, verdictLabel } from "@/lib/api/cohort";
 import { useAuth } from "@/lib/auth";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -44,7 +46,15 @@ function when(iso: string) {
   return iso.slice(0, 16).replace("T", " ") + " UTC";
 }
 
-function Verdict({ check, onRepeat }: { check: CheckRow; onRepeat: (host: string) => void }) {
+function Verdict({
+  check,
+  earlier,
+  onRepeat,
+}: {
+  check: CheckRow;
+  earlier?: CheckRow;
+  onRepeat: (check: CheckRow) => void;
+}) {
   const reason = check.failure_reason;
   return (
     <div className="wrap-anywhere rounded-md border border-hairline bg-surface p-4 sm:p-6">
@@ -80,10 +90,11 @@ function Verdict({ check, onRepeat }: { check: CheckRow; onRepeat: (host: string
           />
         </>
       )}
+      <CheckChange before={earlier ? fromHistory(earlier) : undefined} after={fromHistory(check)} />
       <button
         type="button"
         aria-label={`Check this site again, ${check.host}`}
-        onClick={() => onRepeat(check.host)}
+        onClick={() => onRepeat(check)}
         className="mt-4 min-h-11 rounded-sm border border-signal px-3 py-2 font-mono text-xs text-signal hover:bg-signal hover:text-background"
       >
         Check this site again
@@ -98,10 +109,10 @@ function Overview() {
   const { nextCheck } = useAuth();
   const router = useRouter();
   const [openFailed, setOpenFailed] = useState(false);
-  const repeat = async (host: string) => {
+  const repeat = async (check: CheckRow) => {
     if (!nextCheck) return;
     setOpenFailed(false);
-    nextCheck.current = host;
+    nextCheck.current = check;
     try {
       await router.navigate({ to: "/", hash: "check" });
       if (router.state.location.pathname === "/") return;
@@ -179,7 +190,7 @@ function Overview() {
 
       {groups.map((g) => (
         <div key={g.host} className="space-y-3">
-          <Verdict check={g.latest} onRepeat={repeat} />
+          <Verdict earlier={g.earlier[0]} check={g.latest} onRepeat={repeat} />
           {g.earlier.length > 0 && (
             <details className="group rounded-md border border-hairline px-5">
               <summary className="min-h-11 cursor-pointer py-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">

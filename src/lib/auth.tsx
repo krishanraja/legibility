@@ -1,3 +1,4 @@
+import type { CheckRow } from "@/lib/api/check-history";
 import {
   createContext,
   createRef,
@@ -21,7 +22,7 @@ type AuthCtx = {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  nextCheck: RefObject<string | null> | null;
+  nextCheck: RefObject<CheckRow | null> | null;
   signOut: () => void;
 };
 
@@ -40,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // One tab, one signed-in account. A saved site can cross a route change
   // without ever entering the URL, browser history or persistent storage.
   const owner = session?.user.id;
-  const nextCheck = useMemo(() => (owner ? createRef<string>() : null), [owner]);
+  const nextCheck = useMemo(() => (owner ? createRef<CheckRow>() : null), [owner]);
 
   useEffect(() => {
     let disposed = false;

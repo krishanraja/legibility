@@ -1,6 +1,6 @@
 // Offline test transport for the source side of the sweep. The caller owns
 // either an in-memory database or a loopback PostgREST test instance.
-import { lookup } from "node:dns/promises";
+import { publicDns } from "../src/lib/api/public-dns";
 import { BOT_UA } from "../src/config/product";
 import cohortData from "../src/data/cohorts.json";
 
@@ -11,8 +11,8 @@ export async function installSweepSources(
   if (hostname !== "fixture.invalid" && hostname !== "127.0.0.1")
     throw Error("Only local database fixtures are permitted.");
   const fixture = process.env.SCENARIO;
-  Bun.dns.lookup = async () => [{ address: "93.184.216.34", family: 4, ttl: 0 }];
-  if ((await lookup("fixture.invalid")).address !== "93.184.216.34")
+  publicDns.addresses = async () => [{ address: "93.184.216.34", family: 4, ttl: 0 }];
+  if ((await publicDns.addresses("fixture.invalid"))[0]?.address !== "93.184.216.34")
     throw Error("DNS fixture unavailable");
 
   const checked = new Set<string>();

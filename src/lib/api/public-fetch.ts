@@ -4,7 +4,7 @@
 // every step, not only the first: a public site can answer with a redirect to a private one.
 // Redirects are therefore followed by hand, and each step meets the same rules as the domain
 // typed in (normaliseDomainInput), plus a look at where the name actually resolves.
-import { lookup } from "node:dns/promises";
+import { publicDns } from "./public-dns";
 import type { LookupAddress } from "node:dns";
 import { BlockList, isIP, isIPv4, isIPv6, type LookupFunction } from "node:net";
 import { Agent } from "undici";
@@ -69,7 +69,7 @@ async function publicAddresses(url: URL, signal: AbortSignal) {
   if (url.username || url.password) throw new NotPublicError("Credentials are not permitted.");
   const target = normaliseDomainInput(`${url.protocol}//${url.host}`);
   if ("error" in target) throw new NotPublicError(target.error);
-  const found = await untilAborted(lookup(target.host, { all: true }), signal);
+  const found = await untilAborted(publicDns.addresses(target.host), signal);
   if (
     !found.length ||
     !found.every((a) => isPublicAddress(a.address) && isIP(a.address) === a.family)

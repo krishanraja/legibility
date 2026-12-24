@@ -26,3 +26,7 @@ supabase/templates/
 # must carry the identical file, so it must never be reformatted here.
 .github/workflows/branch-sweep.yml
 .github/scripts/branch_sweep.py
+
+# The fleet's quality manual checker, copied byte for byte from the shared original, so it
+# must never be reformatted here.
+scripts/check-quality-manual.mjs

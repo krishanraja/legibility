@@ -1,0 +1,189 @@
+# Quality manual
+
+**What this repository makes.** The site, dashboard, REST API and MCP server of [legibility.io](https://legibility.io). They tell a site owner whether a machine can read a homepage, and give a software agent the facts of one product. The engine that reads product pages is a separate repository, `legibility-worker`.
+
+**What 11 out of 10 means.** One person writes down the title, brand, currency, price and stock of 200 live product pages from shops customers ask about. The same day the live API reads all 200. Every accepted answer is right, with a lower confidence bound of at least 95%, and the share refused is published beside it. A second reader agrees with the public index on all 20 sites. Any miss joins the evaluation set. This test is a proposal; Krish has not set it.
+
+**Where it stands, 24 December 2026.** Far from that. The published accuracy comes from one July run in which 19 answers were accepted. No reading through the live API has been checked against real pages. No card payment can complete. The index figures are withheld. The weekly number and its urgency are in [NOW.md](../NOW.md).
+
+## How to use this
+
+1. Pick one part and read its entry, then the document it links to. That document holds the rule.
+2. Follow [The loop](#the-loop). Change one thing.
+3. Prove it with the named check and the named judge.
+4. Write the reading into **Last result** with its date and evidence. If something got through, add a row to the misses table.
+
+"Blocks the merge" means the check runs on every pull request in `.github/workflows/ci.yml`. The test files are run together there by `npx vitest run --coverage`; run the shorter commands below while you work.
+
+## The parts
+
+### Product reads over REST and MCP
+
+- **Bar.** A product comes back only when it matches the URL, barcode or name asked for, names its source and time, and scores 0.7 or more, unless the caller lowers the threshold. Otherwise `product` is null. A read below 0.7 is never billed. The rules are in `src/lib/api/worker-result.ts` and [the observation checks](../docs-internal/legibility-operations.md#check-a-product-observation).
+- **Good.** The replay of 23 December. Four valid offers were accepted, fresh and from the cache. A negative, a future, an expired and a mixed-currency offer each returned no product and no charge ([evidence](../docs-internal/legibility-operations.md#evidence-from-23-december)).
+- **Bad.** 15 November: `compare_products` gave one price spread across different currencies (commit f47e333). A difference between pounds and dollars is not a saving.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/worker-result.test.ts src/lib/api/product-read.server.test.ts src/lib/api/meter.test.ts src/lib/api/price-delta.test.ts src/routes/api/mcp.test.ts`. They prove the app refuses a bad answer from the engine. They cannot tell whether an accepted price matches the shop's page.
+- **Judge.** A person who opens the shop's page and writes the facts down before seeing the answer. Nobody does this today.
+- **Last result.** Against real pages through this API: never measured. The replay above used synthetic pages.
+- **Raise it.** Send the 63 test rows of the worker's golden set through `/api/v1/read_product` and `/api/v1/resolve_product`, with a key already on the internal list, and mark each accepted answer by hand. It uses at most 63 of an account's monthly reads and costs money to process, so ask Krish first. Then mark price, currency and stock separately, because the July match rule let a missing price pass ([coverage](../docs-internal/api.md#coverage)).
+- **Stop when.** A fresh, independently labelled run reaches the lower bound of 95% and its refusals are published.
+
+### Front page and homepage check
+
+- **Bar.** Anyone can check a public domain without an account. The result states one outcome from a fixed list, the evidence it counted, the host and the time. It never claims anything about the catalogue, rankings or sales ([what may be claimed](../docs-internal/marketing.md)).
+- **Good.** The "very little text" result states the count: "characters of text before scripts run (fewer than 500)" (`src/lib/api/readability.ts`). A site owner can repeat that count.
+- **Bad.** Until 23 December the check counted tags without reading what was in them, so broken markup could pass (commit a19aa28). Results saved before then are marked as older checks.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/readability.test.ts src/lib/api/mixed-markup.test.ts src/lib/api/check-evidence.test.ts src/routes/api/check.test.ts`, and `bun scripts/check-geo.ts` for banned phrases on every public page. They cover the rules on made-up pages. None compares a verdict with what a person sees.
+- **Judge.** A web developer who did not build the check, reading the page source of the same site. None is recorded.
+- **Last result.** 23 December: the signed-in walkthrough passed in Chromium, Firefox and WebKit on a local build ([NOW.md](../NOW.md)). Verdicts against a second reader: never measured.
+- **Raise it.** Take the 20 homepages in `src/data/cohorts.json`, save each page's HTML once with permission, and have a second person mark it readable or not before running `classify`. Turn every disagreement into a case in `src/lib/api/readability.test.ts`.
+- **Stop when.** The second reader agrees on all 20 and three site owners can say what to change from the result alone.
+
+### Sign-in, key and dashboard
+
+- **Bar.** A new developer goes from the quickstart to a working key without help. The key is shown once, one key is active at a time, and a failed step says what to do next ([support guide](../docs-internal/support.md#i-lost-my-api-key)).
+- **Good.** `src/components/docs/FirstRead.tsx` takes a signed-in reader straight to key creation, and its command stops if the key is not set.
+- **Bad.** 21 October: the sign-in email failed and the page showed only `{}`. The sender was on a domain the email service had not verified. `src/components/auth/sign-in-error.ts` now says what failed.
+- **Check.** Blocks the merge: `npx vitest run src/components/auth/sign-in-error.test.ts src/integrations/supabase/api-keys.issue.test.ts src/components/docs/FirstRead.test.tsx`. No check sends a real sign-in email or clicks through the dashboard.
+- **Judge.** An outside developer who has never seen the product, watched without help.
+- **Last result.** Sign-in email was read as working on 23 October ([NOW.md](../NOW.md)). An unaided first read by an outsider: never measured.
+- **Raise it.** Watch one developer go from `/docs/quickstart` to a first trusted read and write down every pause. Fix the longest one first.
+- **Stop when.** Three developers in a row finish without a question.
+
+### Published accuracy, plans and machine-readable files
+
+- **Bar.** Every page that quotes the accuracy gives the stored run's figure, sample, lower bound and date, and calls an old run archived. Prices and limits match the plans table. `public/llms.txt` promises nothing that is not live.
+- **Good.** `public/llms.txt`, "Evidence and limits": it dates the run, gives the lower bound of 0.832 and says the figures do not measure current offers.
+- **Bad.** Until 6 August `public/llms.txt` sold a Custom plan, Slack and an SLA that did not exist (removed in commit a3a8f10).
+- **Check.** Blocks the merge: `node --test scripts/published-accuracy.test.mjs` fails when the README, `public/llms.txt` or one answer no longer gives a figure in `src/data/calibration.json` beside its name; a second, wrong copy elsewhere on the page would pass. `bun scripts/build-llms-full.ts --check` and `bun scripts/check-geo.ts` cover the generated file and plan claims. `bun scripts/sync-calibration.ts --check` and `bun scripts/sync-plans.ts --check` compare both data files with the database, except where CI lacks the database secret; `.github/workflows/production-readers.yml` repeats them twice a day. Nothing checks that the stored run is recent.
+- **Judge.** Somebody who did not write the claim, following [Check a public claim](../docs-internal/legibility-operations.md#check-a-public-claim). Krish decides what is published.
+- **Last result.** 23 December: both database comparisons passed in GitHub's checks at c2cd2ad ([evidence](../docs-internal/legibility-operations.md#evidence-from-23-december)). The stored run is still the one of 6 July.
+- **Raise it.** Publish a newer labelled run beside the July one, with its own date and sample. Krish decides when one is published. Store it with `scripts/sync-calibration.ts`, and the accuracy check names which of its three pages still to change.
+- **Stop when.** The published run is less than three months old and every page agrees with it.
+
+### Usage counting and the Free allowance
+
+- **Bar.** One trusted read counts once. A null, a weaker match or an error counts nothing. Free stops at 1,000 a month and never bills. If a count cannot be confirmed, the caller is told ([rules](../docs-internal/finance-billing.md#the-billing-unit-the-trusted-read)).
+- **Good.** `src/lib/api/meter.test.ts` counts a read at exactly 0.7 and refuses one just below it.
+- **Bad.** Until 22 December a refused usage row was lost, and a failed lookup told a customer the quota was used up (commit caf8293).
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/meter.test.ts src/lib/api/usage.test.ts src/lib/api/unavailable.test.ts src/lib/api/read-receipt.test.ts src/test/db/read-receipts.test.ts`. They use a local database. They do not reconcile the real ledger with what suppliers charge.
+- **Judge.** The production reader, a separate script that counts from the database, and Krish for any disputed charge.
+- **Last result.** 23 December: the reader refreshed the counts and all four database scenarios passed. A comparison with supplier invoices: never measured.
+- **Raise it.** Compare one month of recorded cost with the supplier invoices by hand, as [Reconcile the numbers](../docs-internal/legibility-operations.md#reconcile-the-numbers) describes. Leave new payment routes until one payment can complete.
+- **Stop when.** Two months in a row reconcile.
+
+### Public index of 20 homepages
+
+- **Bar.** All 20 sites in `src/data/cohorts.json`, from one complete run no more than eight days old, with at most five inconclusive. The page shows nothing if the run and the stored rows disagree ([rules](../docs-internal/legibility-operations.md#reconcile-the-public-index)).
+- **Good.** Evidence a site owner can check. The commit that started the index put it this way: "549KB of HTML, no JSON-LD, 0 og: tags" ends an argument that "no structured data" invites (bb892ba).
+- **Bad.** 23 September: the page said 6 of 11 sites were readable, on an index of 20, because it counted only the rows that had changed (commit 10bf892).
+- **Check.** Blocks the merge: `bun test scripts/sweep-offline.test.ts` and `npx vitest run src/lib/api/index-freshness.test.ts src/lib/api/cohort.test.ts src/test/db/index-and-takedowns.test.ts`. On a schedule, `.github/workflows/sweep.yml` takes the reading on Mondays and `.github/workflows/production-readers.yml` checks it twice a day. Together they catch a missing, stale or contradictory run. They cannot tell whether a single verdict is right.
+- **Judge.** A second reader who marks the 20 homepages without seeing the results.
+- **Last result.** Withheld since 23 December. The run of 21 December counted 7 readable and 8 blocked, and the stored rows said 8 and 7. The recovery run stopped because it could not verify one site's robots rules ([incident](../docs-internal/legibility-operations.md#public-index-incident-23-december)).
+- **Raise it.** Krish owns the next step: settle permission for the site that stopped the run. Then compare the next complete Monday run with all 20 stored rows before the figures return.
+- **Stop when.** Four Mondays in a row publish, and the second reader agrees on all 20.
+
+### Explanation pages
+
+- **Bar.** Each reason a page can fail has one page under `/why` with what happened, what it means, what it cannot tell you and who can fix it. The page and its Markdown copy use the same words.
+- **Good.** The timeout page in `src/content/reasons.ts` gives the exact limit, 12 seconds, and says one slow response cannot establish that the server is always slow.
+- **Bad.** Until 23 December the timeout page told owners that a slow page "has already been abandoned by several" other crawlers (removed in commit a19aa28). Nobody had measured other crawlers.
+- **Check.** Blocks the merge: `npx vitest run src/lib/markdown-mirror.test.tsx src/lib/api/readability.test.ts` and `bun scripts/check-geo.ts`. They hold the copies together and test the 500-character rule. The advice itself is not tested.
+- **Judge.** A site owner with that problem, who should be able to name the next step after one read. None is recorded.
+- **Last result.** Never measured.
+- **Raise it.** Give the "very little text" page to one owner of a site that loads its content with scripts. Ask what they would ask a developer to do. Rewrite the sentence they stumble on.
+- **Stop when.** An owner can act on each page without a follow-up question.
+
+### Developer documentation
+
+- **Bar.** `/docs` states only what the API does today. Limits, errors and examples come from the code that enforces them.
+- **Good.** `src/content/product-example.ts`: a barcode answer with title and brand, and a price of null where no price is known. The same validator that guards live reads accepts it.
+- **Bad.** 21 October: the errors and rate-limits pages described daily caps, a `code` field and a 451 answer the API never had (commit 346c1c3).
+- **Check.** Blocks the merge: `npx vitest run src/content/api-reference.test.ts src/content/product-example.test.ts src/components/docs/McpDocs.test.tsx`. They compare the pages with the routes and the database plan. No check calls the live API.
+- **Judge.** An outside developer following the page exactly as written.
+- **Last result.** 20 December: the quickstart and MCP tests passed; no signed-in production read was made ([NOW.md](../NOW.md)).
+- **Raise it.** Run the quickstart command once against production from a new account on the internal list and record the answer and the time. It uses one read. Then do the same from an MCP client.
+- **Stop when.** Every example on `/docs` has been run against production since the last API change.
+
+### Answer hub
+
+- **Bar.** [The quality bar](ANSWER-HUB.md#the-quality-bar): a direct first paragraph of 40 to 60 words, real dates, and every claim true of the product today. One to three posts a week.
+- **Good.** `src/content/answers/what-does-a-calibrated-confidence-score-mean-for-an-agent.md` gives the figures, their date and what they do not show.
+- **Bad.** The weekly job stayed green for five runs while nothing was published after 21 October (fixed on 19 December, commit b221036).
+- **Check.** Blocks the merge: `npx vitest run src/content/answers/answers.test.ts src/lib/answers-brief.test.ts`. Every Monday `.github/workflows/answers-weekly.yml` fails when the newest post is over 21 days old. Truth is the one rule no test covers.
+- **Judge.** A reader who checks each claim against the code and did not write the post.
+- **Last result.** Failing since 21 December, as designed. Five posts, the newest dated 21 October.
+- **Raise it.** Publish the first candidate in [the backlog](answers-backlog.md), on what a trusted read is and when a call is billed. Its facts are in `src/lib/api/meter.ts`. Then take the next one.
+- **Stop when.** A question has no grounding in this repository, or a week has nothing worth publishing.
+
+### Takedown requests
+
+- **Bar.** A shop can ask at `/takedown` and gets a receipt. The target is an answer within 24 hours. A direct read of a removed page is refused from then on ([procedure](../docs-internal/ops.md#takedown-received)).
+- **Good.** `src/routes/api/takedown.test.ts` gives a repeated request the same receipt and creates no second one.
+- **Bad.** Until 23 December the cache purge deleted the marker on a removed page within 30 minutes, so the next call could read it again (fixed by `supabase/migrations/20261222010000_takedown_marker_and_view_rights.sql`).
+- **Check.** Blocks the merge: `npx vitest run src/routes/api/takedown.test.ts src/lib/api/takedown.test.ts src/test/db/index-and-takedowns.test.ts`. Twice a day `.github/workflows/production-readers.yml` fails while a request is waiting, which does not prove a person saw it. Nothing here checks a page the engine reaches through a name search or a redirect on the way.
+- **Judge.** Krish decides each request.
+- **Last result.** Read live in the latest production reader run on GitHub. Response time: never measured.
+- **Raise it.** File one test request against a page we own, and time it from the form to a second read that is refused.
+- **Stop when.** The test request is answered within 24 hours and the page stays unread after a purge.
+
+### Daily readings and alarms
+
+- **Bar.** Twice a day the reader publishes exact counts to [NOW.md](../NOW.md), or changes nothing and fails. An unavailable count is never shown as zero ([guide](../docs-internal/legibility-operations.md)).
+- **Good.** 23 December: it refreshed the counts and failed its index check in the same run, because the index did not add up.
+- **Bad.** Two database checks in CI had never run since the day they were written, because of a mistake in their condition (found 23 September, commit f9dbcf7).
+- **Check.** Blocks the merge: `node --test scripts/production-readers.test.mjs` and `npx vitest run src/test/db/production-readings.test.ts src/test/db/daily-floor-window.test.ts`. The readings themselves run from `.github/workflows/production-readers.yml` at 06:43 and 18:43 UTC. A stopped schedule cannot report its own absence.
+- **Judge.** Krish, comparing the published number with the weekly count on `/dashboard/metrics`.
+- **Last result.** Counts of 24 December are in [NOW.md](../NOW.md). The comparison with the dashboard has not been made.
+- **Raise it.** Make that comparison once. Then check the internal list against a separate list of test accounts, because an unlabelled test account counts as a customer.
+- **Stop when.** The two numbers match and the internal list has been checked independently.
+
+## The loop
+
+1. Read [the rules for a change](../docs-internal/contributing.md) and, for a page, [design and voice](../docs-internal/design.md).
+2. Write the reading before the change. If the part says "never measured", measuring it is the change.
+3. Change one thing. Run the check named in the entry, then the full list in [CI](../docs-internal/contributing.md#ci).
+4. Plant the fault the change is meant to stop and see the check fail. A check that has never failed proves nothing.
+5. Ask the named judge, who did not make the change. Keep it only if the reading improves and nothing else gets worse.
+6. Write the new reading here and leave a closeout note in `now-notes/`.
+
+A change to how pages are read or scored belongs in `legibility-worker` and follows [the evaluation rule](../docs-internal/contributing.md#the-eval-harness-the-engines-ground-truth).
+
+## Focus on
+
+- One outside developer making a first read unaided. No outsider's first read is recorded ([NOW.md](../NOW.md)).
+- A fresh accuracy run on real pages through this API. The published one rests on 19 accepted answers (`src/data/calibration.json`).
+- One answer published. The hub has been still since 21 October (`src/content/answers`).
+
+## Avoid
+
+- Publishing a partial run as the whole index (10bf892, 23 September).
+- Advertising a page or a promise that nothing delivers: an index with no page (bb892ba) and an overage invoice that is never sent (29b248b), both 23 September.
+- A job that is green while its output has stopped (b221036, 19 December).
+- Building another payment route before one payment can complete ([outstanding list](OUTSTANDING.md)).
+- Reading 1.0 as the accuracy of the product. It is 19 of 19 accepted answers, and the other 32 of 51 products got no trusted answer ([coverage](../docs-internal/api.md#coverage)).
+
+## Misses that became checks
+
+| Date          | What got through                                                           | The check that stops it now                                                                 |
+| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 6 August 2026 | A plan, Slack channel and SLA that did not exist (a3a8f10)                 | `bun scripts/check-geo.ts`                                                                  |
+| 23 September  | An index of 20 sites published as 6 of 11 (10bf892)                        | `src/lib/api/cohort.test.ts`                                                                |
+| 23 September  | A sweep that recorded nothing (bb892ba)                                    | `scripts/sweep-offline.test.ts`                                                             |
+| 23 September  | Terms that promised an invoice nobody sends (29b248b)                      | no check yet                                                                                |
+| 23 September  | Two database checks that had never run (f9dbcf7)                           | no check yet for a skipped step; the production reader repeats both comparisons twice a day |
+| 21 October    | Error and limit pages describing an API that did not exist (346c1c3)       | `src/content/api-reference.test.ts`                                                         |
+| 15 November   | One price spread across currencies (f47e333)                               | `src/lib/api/price-delta.test.ts`                                                           |
+| 19 December   | A weekly job green with nothing published (b221036)                        | `scripts/answers-brief.ts` with `--check-stall`, on Mondays                                 |
+| 22 December   | Lost usage rows and false "quota used" errors (caf8293)                    | `src/lib/api/usage.test.ts` and `src/lib/api/unavailable.test.ts`                           |
+| 24 December   | The 500-character rule could change with every test green (found by trial) | `src/lib/api/readability.test.ts`, at 499 and 500 characters                                |
+| 24 December   | An accuracy figure could change in one page unnoticed (found by trial)     | `scripts/published-accuracy.test.mjs`                                                       |
+
+## Open
+
+- **Accuracy on real pages.** Not proven through this API. Any session can prepare the run; Krish approves the cost.
+- **Paying.** Checkout stops because the Stripe account cannot take cards, and pay per call is off. Both are Krish's ([outstanding list](OUTSTANDING.md)).
+- **Being found.** The MCP Registry did not list the server on 21 December. Krish publishes `server.json`.
+- **Founding 200 page.** Built and paused until Krish creates its keys, so it is not a part above.
+- **The index figures.** Withheld. Krish owns the incident.
+- **Price age on public pages.** `public/llms.txt`, three site pages and one answer say a cached price can be up to seven days old. Since 23 December the worker reuses a priced entry for less than one hour. The words are safe and out of date. Changing them is a public copy change for any session, after one live cache hit confirms it.

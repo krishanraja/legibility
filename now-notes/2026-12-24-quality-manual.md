@@ -1,4 +1,0 @@
-Status: `docs/QUALITY_MANUAL.md` sets the bar, the check, the judge and the next step for each live part. CI checks its paths and commands on every pull request, and fails when the README, `public/llms.txt` or the confidence answer no longer states the stored evaluation's figures.
-Changed: The current documents were checked against the code and corrected. The worker's refusal of unsafe offers and its one-hour limit on cached prices are described in one place, `docs-internal/legibility-operations.md`, and migration 20261222010000 is recorded as applied. The 500-character rule of the homepage check now has a test on both sides of the line.
-Next: The founder owns the public index incident in docs-internal/legibility-operations.md. Verify source permission and reconcile the next complete sweep before publishing figures.
-North Star check (2026-12-24): holds.

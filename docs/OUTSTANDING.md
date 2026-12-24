@@ -21,7 +21,7 @@ explains the publication hold and recovery check.
 
 ## Founder actions from the growth engine's app contract (A1 to A8, 2026-10-27)
 
-All eight are deployed (PRs 45 to 51, every migration through `20261027170000` applied); the Founding 200 page stays paused until the Turnstile keys exist, and `server.json` is not yet published. What is left
+All eight are deployed (PRs 45 to 51, with their migrations); the Founding 200 page stays paused until the Turnstile keys exist, and `server.json` is not yet published. What is left
 needs Krish:
 
 - [ ] **Create the Turnstile keys** to open the Founding 200 page, which shows "paused" until then
@@ -43,11 +43,11 @@ needs Krish:
 
 ## Founder actions (blocking GA)
 
-- [ ] **Apply migration `20261222010000_takedown_marker_and_view_rights.sql`** to the project in
-      `supabase/config.toml`, by the usual route (`docs-internal/ops.md`, "Deploy"). It keeps a
-      taken-down page from being read again, and closes the two index views to the public key.
-      Nothing in the app waits for it. Done when the Supabase security advisor no longer lists
-      `domain_latest` and `cohort_readability`.
+- [x] **Apply migration `20261222010000_takedown_marker_and_view_rights.sql`.** Applied with the
+      other pending migrations on 2026-12-23 (`docs-internal/legibility-operations.md`, "Evidence
+      from 23 December"). It keeps a taken-down page from being read again, and closes the two index
+      views to the public key. Still to read live: that the Supabase security advisor no longer
+      lists `domain_latest` and `cohort_readability`.
 
 - [ ] **Set the x402 payee address.** `/api/health` reported `x402: off` on 2026-12-21, so no agent
       can pay. Since 2026-12-22 a call without a key is told how to get a free one, where it used to
@@ -73,8 +73,8 @@ needs Krish:
 - [ ] **Activate card payments on the Stripe account.** The live account reports
       `charges_enabled: false` and
       `capabilities.card_payments: inactive`, with no outstanding requirement listed. Only
-      `transfers` is active. Everything downstream is wired (secret key, the live webhook endpoint
-      on all five events the handler switches on, and the
+      `transfers` is active. Everything downstream is wired (secret key, the live webhook endpoint,
+      whose events are listed in `docs-internal/ops.md`, "Stripe webhook gap", and the
       `starter` and `growth` rows now carry their live price ids), so checkout will build a
       session and fail at payment until the account itself can charge. That is Stripe
       onboarding, not code.

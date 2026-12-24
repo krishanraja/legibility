@@ -13,7 +13,8 @@ read if any item qualifies. A null or weaker result uses no monthly
 allowance. Minute limits and the free processing cost limit still apply.
 
 **Cache (product_cache).** A typed product observation keyed by a normalised
-URL or GTIN. A hit can reuse price and availability for up to seven days.
+URL or GTIN. A hit can reuse a priced observation for less than one hour and
+an unpriced one for up to seven days.
 It preserves the observation time, per-field scores, identity and calibration
 label. A URL product cites the observed destination on a cache hit. A
 barcode can omit the page. Refresh happens on demand. See [checking a product observation](./legibility-operations.md#check-a-product-observation).

@@ -61,6 +61,18 @@ jobs:
             exit 1
           fi
 
+      # The manual names the check that guards each live part. This reads the claims against
+      # the workflows, and fails when a named file, command or job is gone.
+      - name: Quality manual matches the workflows
+        run: |
+          node scripts/check-quality-manual.mjs --self-test
+          node scripts/check-quality-manual.mjs
+
+      # The front page reads the accuracy figures from src/data/calibration.json. The README,
+      # llms.txt and one answer state them by hand.
+      - name: Published accuracy matches the stored evaluation
+        run: node --test scripts/published-accuracy.test.mjs
+
       - name: Format check
         run: bun run format:check
 
@@ -88,7 +100,7 @@ jobs:
         run: node --test scripts/production-readers.test.mjs
 
       - name: Unit tests with coverage
-        run: bunx vitest run --coverage
+        run: npx vitest run --coverage
 
       - name: Build
         run: bun run build

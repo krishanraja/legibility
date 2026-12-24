@@ -39,14 +39,17 @@ extraction lives in a separate `legibility-worker` deploy that this app proxies 
 
 - Dev server: `bun run dev` (Vite on `http://localhost:3000`). The warnings it prints about
   `*.test.ts` route files "not exporting a Route" are expected and harmless.
-- Full CI gate order (mirror before pushing): `bun run format:check`, `bunx tsc --noEmit`,
-  `bun run lint`, `bunx vitest run --coverage`, `bun run build`,
-  `bun scripts/build-llms-full.ts --check`, `bun scripts/check-geo.ts` (CI also runs gitleaks and,
-  with the database secret, the calibration and plan checks).
+- Before raising the quality of any page, tool or figure, read its entry in
+  [`docs/QUALITY_MANUAL.md`](docs/QUALITY_MANUAL.md).
+- Full CI gate order (mirror before pushing): `node scripts/check-quality-manual.mjs`,
+  `node --test scripts/published-accuracy.test.mjs`, `bun run format:check`, `bunx tsc --noEmit`,
+  `bun run lint`, `bun test scripts/published-facts.test.ts`, `bun test scripts/sweep-offline.test.ts`,
+  `node --test scripts/production-readers.test.mjs`, `npx vitest run --coverage`, `bun run build`,
+  `bun scripts/build-llms-full.ts --check`, `bun scripts/check-geo.ts` (CI also runs gitleaks, the
+  font check on a pull request and, with the database secret, the calibration and plan checks).
 - Coverage is enforced at **100%** on the money-path surface (`src/lib/api/**`,
   `api-keys.server.ts`); `vitest.config.ts` treats a drop as a guardrail trip, not something to
-  lower. The truth tests under `src/test/truth/**` hit the live network/DB and are excluded from
-  the default run on purpose.
+  lower. The unit tests run with the network blocked (`src/test/offline.ts`).
 - House style: **no em dashes** in `src/`, `docs/`, `docs-internal/`, `public/`, `README.md`. CI
   greps for them and fails the build.
 

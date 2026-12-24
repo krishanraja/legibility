@@ -14,8 +14,9 @@ starting question to decide which to show first.
 | This read counted              | A delivered product at overall confidence of at least 0.7 and a verified usage receipt | An individual field can still be wrong. The score does not promise a success rate. |
 | This is what the service cost  | A processing estimate with evidence that all attempts were measured                    | Separate plan charges, estimated overage and actual payment.                       |
 
-A cached reading can be up to seven days old. Validity dates and currency
-can be lost even on a fresh call. Never suggest automatic buying based on
+A cached reading with a price can be up to an hour old, and one without a
+price up to seven days. The service [refuses unsafe offer terms](./legibility-operations.md#check-a-product-observation)
+only when the page publishes them. Never suggest automatic buying based on
 a returned price alone. The public homepage index uses a separate weekly
 cycle and a fixed sample of 20 sites.
 

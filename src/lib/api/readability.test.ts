@@ -143,6 +143,15 @@ describe("classify: distinguishing the failure modes", () => {
     expect(classify(200, html).reason).toBe("js_shell");
   });
 
+  it("counts 499 characters as very little text and 500 as enough", () => {
+    // /why/js_shell and the answer on unreadable pages both publish "fewer than 500".
+    const page = (length: number) =>
+      classify(200, `<html><body><p>${"a".repeat(length)}</p></body></html>`);
+    expect(page(499).reason).toBe("js_shell");
+    expect(page(499).detail).toContain("499 characters");
+    expect(page(500).reason).toBe("no_structured_data");
+  });
+
   it("calls prose without markup no_structured_data, not a shell", () => {
     const html = "<html><body><p>" + "real words here ".repeat(200) + "</p></body></html>";
     const c = classify(200, html);

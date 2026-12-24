@@ -212,8 +212,10 @@ reader is a backstop and can take up to the next run to report an incident.
    confidence label. Use an approved private context. Never paste a key or a signed link
    into a ticket. Check source permission and takedown state before any further read.
 2. Use the original `as_of`. The [worker](https://github.com/krishanraja/legibility-worker/pull/15)
-   limits priced cache hits to less than one hour and refreshes unmarked prices. Older
-   deployments and unpriced entries can reuse an observation for up to seven days. The [API validator](../src/lib/api/worker-result.ts)
+   limits priced cache hits to less than one hour and refreshes unmarked prices. Unpriced
+   entries can be reused for up to seven days. The worker returns no product when an offer has a
+   zero or negative amount, a start in the future, an end within the hour or already past, or
+   mixed or conflicting currencies. It cannot see a term the page does not publish. The [API validator](../src/lib/api/worker-result.ts)
    rejects a future observation, inconsistent timestamps and age at or above 168 hours.
    The [database check](../supabase/migrations/20261222140000_cache_identity.sql) also
    checks the current row and its expiry. The purge is housekeeping. It does not fetch
@@ -227,8 +229,9 @@ reader is a backstop and can take up to the next run to report an incident.
    the incident. Check affected variants and hand the original fixture to the worker
    owner through an approved channel. Known failure classes include lost offer dates,
    price signs and currency conflicts. Reverting an API build cannot recover discarded
-   source terms. Keep the release on hold until the deployed worker and cache pass
-   paired controls. No scheduled check here verifies product prices.
+   source terms. Paired controls passed on worker `7dfbb85` with synthetic pages before the
+   [23 December release](#evidence-from-23-december). Repeat them after any change to offers or
+   the cache. No scheduled check here verifies product prices.
 
 ### Recover a missing citation
 

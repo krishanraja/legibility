@@ -51,23 +51,29 @@ establish that a local change is live.
 
 ## Routing table
 
-| You are working on...                    | Read                                                   |
-| ---------------------------------------- | ------------------------------------------------------ |
-| Product strategy, roadmap, positioning   | [product.md](./product.md)                             |
-| Code, schema, server functions, routes   | [engineering.md](./engineering.md)                     |
-| Tables, RLS, retention                   | [data-model.md](./data-model.md)                       |
-| REST, MCP, x402, webhooks, rate limits   | [api.md](./api.md)                                     |
-| Visual system, voice, logo usage         | [design.md](./design.md)                               |
-| Selling, ICP, objections                 | [sales.md](./sales.md)                                 |
-| Launch, channels, messaging              | [marketing.md](./marketing.md)                         |
-| Scheduled readings and incident recovery | [legibility-operations.md](./legibility-operations.md) |
-| Runbooks, incidents, rotations, admin    | [ops.md](./ops.md)                                     |
-| Customer support, common tickets         | [support.md](./support.md)                             |
-| TOS, privacy, takedown, PII, custody     | [legal-trust.md](./legal-trust.md)                     |
-| Plans, overage, Stripe, x402 settlement  | [finance-billing.md](./finance-billing.md)             |
-| Auth, RLS posture, secrets, abuse        | [security.md](./security.md)                           |
-| Branching, commit style, ship checklist  | [contributing.md](./contributing.md)                   |
-| Definitions of any unfamiliar term       | [glossary.md](./glossary.md)                           |
+| You are working on...                    | Read                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| Product strategy, roadmap, positioning   | [product.md](./product.md)                                                          |
+| Code, schema, server functions, routes   | [engineering.md](./engineering.md)                                                  |
+| Tables, RLS, retention                   | [data-model.md](./data-model.md)                                                    |
+| REST, MCP, x402, webhooks, rate limits   | [api.md](./api.md)                                                                  |
+| Visual system, voice, logo usage         | [design.md](./design.md)                                                            |
+| Selling, ICP, objections                 | [sales.md](./sales.md)                                                              |
+| Launch, channels, messaging              | [marketing.md](./marketing.md)                                                      |
+| Scheduled readings and incident recovery | [legibility-operations.md](./legibility-operations.md)                              |
+| Runbooks, incidents, rotations, admin    | [ops.md](./ops.md)                                                                  |
+| Customer support, common tickets         | [support.md](./support.md)                                                          |
+| TOS, privacy, takedown, PII, custody     | [legal-trust.md](./legal-trust.md)                                                  |
+| Plans, overage, Stripe, x402 settlement  | [finance-billing.md](./finance-billing.md)                                          |
+| Auth, RLS posture, secrets, abuse        | [security.md](./security.md)                                                        |
+| Branching, commit style, ship checklist  | [contributing.md](./contributing.md)                                                |
+| Definitions of any unfamiliar term       | [glossary.md](./glossary.md)                                                        |
+| Raising the quality of any part          | [quality manual](../docs/QUALITY_MANUAL.md)                                         |
+| What is stuck, and whose move it is      | [outstanding](../docs/OUTSTANDING.md)                                               |
+| Writing or publishing an answer          | [answer hub](../docs/ANSWER-HUB.md), then its [backlog](../docs/answers-backlog.md) |
+| Rotating a secret                        | [security-rotation.md](../docs/security-rotation.md)                                |
+| Adding a route file                      | [routes](../src/routes/README.md)                                                   |
+| Working with the shared harness          | [harness context](../docs/HARNESS_CONTEXT.md)                                       |
 
 ## Public docs
 
@@ -76,6 +82,10 @@ Customer-facing docs live at `/docs/*` (file routes under `src/routes/docs.*.tsx
 North Star is [../docs/NORTH_STAR.md](../docs/NORTH_STAR.md); the kill metric and stop conditions
 are in [../docs/KILL-CRITERIA.md](../docs/KILL-CRITERIA.md).
 Internal docs (this directory) carry the "why" and the things we will never put on a marketing page.
+
+`docs/gtm/`, `docs/AUDIT-2026-08-06.md`, `docs/AUTONOMOUS-HARDENING-PLAN.md`,
+`docs/PHASE-0-RECONCILIATION.md` and `docs/history/` are dated records. Do not take current
+instructions from them.
 
 ## Keeping docs in sync
 

@@ -16,7 +16,7 @@
 
 - The extraction worker (`legibility-worker`) shares `LEGIBILITY_EXTRACTOR_TOKEN`
   with the app (the worker's own variable name lives in its repository). It refuses to serve without it: on boot, an unset token
-  calls `process.exit(1)` (see `worker/src/server.ts`). Local dev must opt
+  calls `process.exit(1)` (see `src/server.ts` in the worker repo). Local dev must opt
   in explicitly with `LEGIBILITY_ALLOW_INSECURE_DEV=1`, never silently.
 - `/extract` checks the bearer with a length-guarded constant-time compare
   (`timingSafeEqual`); a bad or absent token returns 401.

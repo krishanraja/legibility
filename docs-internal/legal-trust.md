@@ -1,12 +1,13 @@
 # Legal and trust review
 
-## Scope of the local draft
+## Scope of the interim pages
 
-The 22 December 2026 revisions of `/privacy` and `/terms` describe the local
-candidate. The previous interim pages carry the date 27 October. Check the hosted
-configuration, retention practice, processors, controller details, consent requirements
-and response commitments before publication. Counsel review remains open before paid
-general availability. The drafts do not authorise a launch or set new commercial terms.
+The 22 December 2026 revisions of `/privacy` and `/terms` went live with the
+[23 December release](./legibility-operations.md#evidence-from-23-december). They replaced
+interim pages dated 27 October. Confirmation of the hosted configuration, retention
+practice, processors, controller details, consent requirements and response commitments
+is not recorded here. Counsel review remains open before paid general availability.
+The pages do not authorise a launch or set new commercial terms.
 
 The site checker examines one public page. An emailed finding creates a waitlist
 record as well as the saved result. It does not establish product coverage, an AI
@@ -60,11 +61,10 @@ Recheck the labelled evaluation set and the deployed version before quoting rate
 
 Structured JSON-LD, Shopify, eligible OpenGraph pages and catalogue lookups can
 supply facts. Search depends on provider access. A price range can come from one
-page. Several methods may repeat one offer. The current worker can lose a sign,
-mix currencies or omit a validity window before the app sees the result. A cache
-can reuse the observation for up to seven days. Verify the current variant, stock,
-currency and final amount with the seller. Hold pricing claims until fresh and cached
-reads pass [the observation checks](./legibility-operations.md#check-a-product-observation).
+page. Several methods may repeat one offer. The [observation rules](./legibility-operations.md#check-a-product-observation)
+say which offer terms the worker refuses and how long a cached price is reused. Verify
+the current variant, stock, currency and final amount with the seller. No check compares
+returned prices with live sellers, so make no claim about price accuracy.
 
 ## Personal data and deletion
 

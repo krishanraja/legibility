@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-23
-head: a82e858
+as_of: 2026-12-24
+head: 05356e2
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-23)
+## Where it is right now (as of 2026-12-24)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-23","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-23 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
@@ -62,6 +62,7 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-23 A pull request that adds a font Krish banned now fails CI (`05356e2`, #116). "The list, the exception test and the check live in ai-harness; this calls it." A banned font already in use stays until its replacement is approved, so no look changes. Ruling (Krish, 2026-12-23): the commonplace AI fonts are banned in every repository unless used in a way that does not look cliched.
 - 2026-12-22 Dependencies were updated within range, from 46 advisories to 2 moderate ones in the linter. Migration 20261222010000 (takedown marker, index view rights) is written and tested but not applied; Krish applies it.
 - 2026-12-21 The current documents were checked against the code, the live site and GitHub. Corrected: x402 described as live, the Bright Data fallback as off, the worker's old flag name, a Custom plan with Slack and an SLA that does not exist, and DNS "still propagating". `docs/OUTSTANDING.md` now opens with the three doors to clear first.
 - 2026-12-20 Weekly builder accounts and external production keys are separate measures. The UTC reader uses the existing production-key definition and ladder.

@@ -11,9 +11,10 @@ the response, account and key.
 
 This is a usage rule. Confidence alone cannot establish the current price of a
 specific variant or the availability of an offer. In the December 2026 offline
-review, an expired offer and a future offer could both clear the gate. Withhold
-price-reliability claims until the extraction service checks the terms on the
-same permitted response and binds that evidence to the cached product.
+review, an expired offer and a future offer could both clear the gate. The worker
+released on 23 December refuses both ([observation rules](./legibility-operations.md#check-a-product-observation)).
+No check compares returned prices with live sellers, so make no claim about
+price reliability.
 
 The previous evaluation recorded precision 1.0 at the gate (Wilson lower bound
 0.832), adversarial rejection 1.0, GTIN recall 1.0 and zero crashes on its own
@@ -39,12 +40,14 @@ alone deliberately rather than by oversight.
 for Starter and Growth, wired to `plans.stripe_price_id` (read the ids
 from that column or the Stripe dashboard).
 The live webhook endpoint points at
-`https://legibility.io/api/stripe/webhook` on all five handled events, and
+`https://legibility.io/api/stripe/webhook` on the five events handled that day, and
 the deployed handler was checked against it: an unsigned POST and a
 wrongly signed POST are both rejected 400, and GET is 405. A billing
 portal configuration now exists; the
 account had none, so `createPortalSession` would have failed at the first
-click.
+click. The handler now reads more events; the
+[Stripe runbook](./ops.md#stripe-webhook-gap) lists them. Read live in Stripe
+whether the endpoint sends them all.
 
 **Historical status on 2026-09-23. Recheck before use.**
 The live account reports `charges_enabled: false` with the
@@ -78,7 +81,7 @@ deliberately, but both currently 404 and are worth a decision:
 
 Subscriptions are flat monthly in v1. Free requires **no card**.
 
-**Local candidate, 2026-12-22.** The inbound handler uses the signed
+**The billing handler, released 2026-12-23.** The inbound handler uses the signed
 notification to identify the customer and event. It rechecks mutable records
 with Stripe and verifies the paid period on the item. Signed, terminal
 cancellations can be recorded without a provider read. The subscription,

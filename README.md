@@ -24,15 +24,15 @@ is set. Both ways out are in [`docs/OUTSTANDING.md`](./docs/OUTSTANDING.md). The
   fields. Some Open Graph pages are supported. Restricted sites, missing data and provider
   outages can prevent a match. Search unavailability can also appear as a miss.
 - **Prices.** An optional band carries `low`, `high`, `currency`, `as_of` and `n_sources`.
-  Check the seller's page before acting. Even a high score can accompany an expired or
-  conflicting offer. A barcode lookup can identify a product without a price.
+  Check the seller's page before acting. The service refuses an expired or conflicting offer
+  only when the page states those terms. A barcode lookup can identify a product without a price.
 - **Costs.** `cost_usd` describes processing cost. Your plan determines charges.
   The default return threshold and the trusted-read threshold are both 0.7.
 
 The separate `krishanraja/legibility-worker` repository owns extraction. The application
 checks the response and persisted reference before serving a trusted URL or GTIN result.
-An upstream change is still needed to validate original offer terms on all paths. See
-[the internal API guide](./docs-internal/api.md) and [operations](./docs-internal/legibility-operations.md).
+See [the internal API guide](./docs-internal/api.md) and
+[operations](./docs-internal/legibility-operations.md).
 
 ## Check a homepage after a change
 
@@ -163,10 +163,8 @@ bun run build         # build (also regenerates routeTree.gen.ts)
 bun run lint          # eslint
 ```
 
-Workflow: branch, PR, green CI, squash-merge. CI is a gitleaks secret scan plus, as hard gates:
-the em dash check, `bun run format:check`, `bunx tsc --noEmit`, `bun run lint`,
-`bunx vitest run --coverage` (100% on the money path, plus the PGlite migration tests), `bun run
-build`, the calibration and plan checks against the database (when its secret is present),
-`bun scripts/build-llms-full.ts --check` and `bun scripts/check-geo.ts`
-(`docs-internal/contributing.md` has each one). Vercel auto-deploys `main` and builds previews on
+Workflow: branch, PR, green CI, squash-merge.
+[`docs-internal/contributing.md`](./docs-internal/contributing.md#ci) lists every CI step and its
+command. [`docs/QUALITY_MANUAL.md`](./docs/QUALITY_MANUAL.md) says what good means for each part and
+how to raise it. Vercel auto-deploys `main` and builds previews on
 PRs. House style: no em dashes in `src/`, `docs/`, `docs-internal/`, `public/` or this file.

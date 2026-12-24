@@ -357,9 +357,10 @@ channel (Resend via `pg_net`) is a roadmap item, wired when the channel and key 
 
 ## Retention
 
-- `product_cache` holds a URL or GTIN observation, including price and stock, for up to
-  seven days of reuse. The API rejects observations at 168 hours. The next read of an
-  expired entry can trigger extraction. The purge clears ordinary expired rows later.
+- `product_cache` holds a URL or GTIN observation. The worker reuses one with a price for
+  less than one hour, and one without a price for up to seven days. The API rejects
+  observations at 168 hours. The next read of an expired entry can trigger extraction.
+  The purge clears ordinary expired rows later.
   A taken-down row is emptied and kept as the marker that stops the page being read again
   (migration `20261222010000`; see `ops.md`, "Cache TTL purge").
 - While an account is active, the operating goal is at least 90 days of usage history

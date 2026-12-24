@@ -57,9 +57,10 @@ price accuracy or today's performance. See [calibration](./glossary.md)
 and [what to verify](./legibility-operations.md#check-a-public-claim).
 
 **Can I buy from a returned price?** Do not automate purchases from these
-figures alone. The worker can drop decisive seller terms, including expiry,
-and a cached observation can be up to seven days old. Compare against the
-seller at decision time. Keep the release on hold for automatic buying.
+figures alone. The worker refuses expired, future, negative and mixed-currency
+offers only when the page states those terms. A cached price can be up to an
+hour old. Compare against the seller at decision time. Do not sell reads for
+automatic buying.
 
 **What can we integrate?** REST provides `read_product`, `resolve_product`,
 `brief_product`, `compare_products` and `report_outcome`. MCP offers read and

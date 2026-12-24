@@ -76,7 +76,7 @@ Treat challenge pages and blocked retailers as outside committed scope.
 Historical notes report a fallback provider configured in November. Provider
 status, permission, coverage and budget need independent verification. Name
 resolution depends on search access. The historical scope decision is
-`worker/docs/decisions/og-scope.md`.
+`docs/decisions/og-scope.md` in the worker repository.
 
 ## Magic moments
 
@@ -85,7 +85,8 @@ resolution depends on search access. The historical scope decision is
    reported an Allbirds product and GTIN lookups. Repeat with a current,
    independently verified item before making an accuracy claim.
 2. **Repeat read.** An eligible cache hit returns field confidence,
-   `legibility_id` and `calibration_version`. Reuse can last seven days.
+   `legibility_id` and `calibration_version`. A priced entry is reused for
+   less than one hour, an unpriced one for up to seven days.
    Compare cost and latency on the same reference. Check the seller for
    current price, currency and availability.
 3. **The agent pays for itself.** An agent hits a 402, pays over x402 when a trusted read
@@ -96,9 +97,10 @@ resolution depends on search access. The historical scope decision is
 
 ## Roadmap
 
-The following inventory records the earlier deployment report of
-21 December 2026. It is separate from the local changes. Verify the actual
-worker revision, provider settings, database and controls before relying on it.
+The following inventory records the deployment report of 21 December 2026.
+The [23 December release](./legibility-operations.md#evidence-from-23-december)
+came after it. Verify the actual worker revision, provider settings, database
+and controls before relying on it.
 
 **Reported as deployed:** marketing site with an honest hero (the console shows a
 real captured call, not a mock), dashboard (keys, usage, billing, overview),

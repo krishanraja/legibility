@@ -4,11 +4,8 @@
 
 - The app is on **Vercel**. `main` auto-deploys; every PR gets a preview. CI
   (`.github/workflows/ci.yml`) runs a `secret-scan` job (gitleaks) and a `verify` job, every step
-  a hard gate: install, the em dash check, `bun run format:check`, `bunx tsc --noEmit`,
-  `bun run lint`, `bunx vitest run --coverage` (100% on the money path, and the PGlite migration
-  tests in `src/test/db/`), `bun run build`, the two database checks (calibration figures and plan
-  figures against the live tables, run only when the service-role secret is present), the
-  `llms-full.txt` check and the GEO check. A committed secret fails the build.
+  a hard gate. A committed secret fails the build. [Contributing](./contributing.md#ci) lists each
+  step in order.
 - The **extraction worker** (`legibility-worker`) is a separate Vercel deploy.
 - **Rollback:** promote the previous good deployment in the Vercel dashboard (or `vercel rollback`).
 - **Migrations** go in this order: write the SQL in `supabase/migrations/`, test it in PGlite
@@ -29,8 +26,7 @@ Two cron jobs run on the production Postgres. Both are service-role only.
 
 `legibility-cache-purge`, every 30 minutes: `purge_product_cache()`. It deletes expired rows and
 empties taken-down ones, keeping each as the marker that stops its page being read again. This is
-migration `20261222010000`. Until it is applied, the live job still deletes a flagged row within 30
-minutes, and the next call reads the page again.
+migration `20261222010000`, applied with the rest on [23 December 2026](./legibility-operations.md#evidence-from-23-december).
 
 ### Daily rollup + kill-floor alert
 
@@ -113,9 +109,9 @@ A customer reports a wrong product, brand, model or price.
    Keep credentials, full URLs and product data out of incident messages.
 2. Check for a takedown first. Preserve every flagged row. For an ordinary quote, obtain
    approval before expiring it or changing production. The private digest mapping survives expiry.
-3. Reproduce the original terms against an authorised fixture. Expired or future offers,
-   negative prices and mixed currencies may be stripped by the worker before the app sees
-   them. Hold any affected release until paired controls pass on the actual worker.
+3. Reproduce the original terms against an authorised fixture. Since 23 December the worker
+   [refuses unsafe terms](./legibility-operations.md#check-a-product-observation), and only the
+   worker sees them. Hold any affected release until paired controls pass on the actual worker.
 4. After an approved repair, verify the new observation and two repeat reads. Require the
    same identity and matching price, source and timestamp in the receipt and response.
 

@@ -88,7 +88,7 @@ and uses its own dated records. A failed or stale run needs a visible status.
 ### Mobile front door
 
 `src/components/site/SiteHeader.tsx` has a working mobile nav: a hamburger
-toggles the same docs / pricing / mcp / sign-in links that show on desktop,
+toggles the same links that show on desktop, sign-in included,
 so sign-in is reachable on a phone. Do not ship a header that drops these on
 mobile.
 

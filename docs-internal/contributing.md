@@ -45,20 +45,23 @@ every PR. End commit messages with the `Co-Authored-By` trailer.
 
 ## The eval harness (the engine's ground truth)
 
-The engine's correctness is not a matter of opinion. It is measured against
-a labelled golden set on every change, in the `legibility-worker` repo.
+The engine's correctness is measured against a labelled golden set in the
+`legibility-worker` repo. The paths below are in that repo. Its CI runs the
+typecheck and the unit tests on every change. It does not run this evaluation,
+which reads live pages, so a person runs it by hand.
 
-- `worker/test/golden-set.json` is the labelled truth set (316 rows). Each
+- `test/golden-set.json` is the labelled truth set (316 rows). Each
   row is a reference (URL / GTIN / name), the expected object, and an
   `is_product` boolean (a real product versus a 404, a block page, a
   homepage redirect, or an adversarial non-product).
-- `worker/test/eval.ts` runs every row through the engine and reports the
+- `test/eval.ts` runs every row through the engine and reports the
   numbers that matter: precision at the 0.7 gate (with a Wilson lower
   bound), adversarial rejection rate, GTIN recall, and crash count. The gate
   is only allowed to move when this harness says it should.
 - Held-out test-split baseline to protect: precision at gate 1.0 (Wilson low
   0.832), adversarial rejection 1.0, GTIN recall 1.0, zero crashes. A change
-  that drops any of these is not shippable.
+  that drops any of these is not shippable. Live pages change and labels go
+  out of date, so run before and after on the same day and compare the two.
 
 Run the harness before and after any change to the scorer (`confidence.ts`),
 the is-product verifier (`isproduct.ts`), the extractor (`extract.ts`), or
@@ -67,6 +70,8 @@ reviewable.
 
 ## Calibration
 
+The code is in the worker repo too.
+
 `confidence` is a fitted score. The 0.7 trusted-read threshold is a billing
 rule. Test calibration on independent, current examples before estimating
 correctness for a field, category or customer. The 63-case run from 6 July 2026
@@ -74,10 +79,10 @@ accepted only 19 of 51 labelled products. Its match rule can accept missing
 prices. Report refusals, label disputes and coverage alongside precision.
 See [the public claims check](./legibility-operations.md#check-a-public-claim).
 
-- `fit-calibration.ts` fits the isotonic mapping from raw scores to
+- `test/fit-calibration.ts` fits the isotonic mapping from raw scores to
   calibrated probabilities against the golden set.
-- `worker/src/calibrate.ts` applies that mapping at request time.
-- `worker/calibration.json` is the fitted mapping, committed and versioned.
+- `src/calibrate.ts` applies that mapping at request time.
+- `src/calibration.json` is the fitted mapping, committed and versioned.
 - Check `calibration_version` on a delivered observation. A failed attempt
   can lack a version. When you refit, bump it so older and newer observations
   stay distinguishable. Never edit
@@ -97,43 +102,55 @@ See [the public claims check](./legibility-operations.md#check-a-public-claim).
 4. **Typecheck:** `bunx tsc --noEmit`. Hard gate.
 5. **Lint:** `bun run lint`. Hard gate. The `continue-on-error` escape hatch was
    removed once the repo-wide prettier pass landed. Do not reintroduce it.
-6. **Published facts and unit tests.** Run `bun test scripts/published-facts.test.ts`.
+6. **Quality manual and published accuracy.** `node scripts/check-quality-manual.mjs`
+   fails when [the manual](../docs/QUALITY_MANUAL.md) names a file, command or
+   blocking check that is not there. `node --test scripts/published-accuracy.test.mjs`
+   fails when the README, `public/llms.txt` or the calibrated-confidence answer
+   no longer states the figures in `src/data/calibration.json`. Both run before
+   the format check.
+7. **Published facts and unit tests.** Run `bun test scripts/published-facts.test.ts`.
    CI also runs `bun test scripts/sweep-offline.test.ts` and
    `node --test scripts/production-readers.test.mjs` before a build. Repeat the
    [offline rehearsal](./legibility-operations.md#offline-rehearsal-and-rollback)
-   without live credentials. Run `bunx vitest run --coverage`. The money
-   paths (`stripe-signature.ts`, `meter.ts`) are held at 100 percent line and
-   branch. Those thresholds are a protected path: lowering one to make a run go
-   green is a guardrail trip, not a fix. The same run includes the migration
+   without live credentials. Run `npx vitest run --coverage`. Every
+   file in `src/lib/api/` except `*.functions.ts`, and `api-keys.server.ts`, is
+   held at 100 percent line and branch. Those thresholds are a protected path:
+   lowering one to make a run go green is a guardrail trip, not a fix. The same run includes the migration
    tests in `src/test/db/`: every file in `supabase/migrations/` applied in order
    to an in-process Postgres (PGlite) with Supabase's roles, default grants,
    `auth.users` and the `pg_cron` calls stubbed, so a migration's triggers,
    grants and week arithmetic are tested as SQL with no network or secrets.
-7. **Build:** `bun run build`. Hard gate. It also rewrites `public/sitemap.xml`;
+8. **Build:** `bun run build`. Hard gate. It also rewrites `public/sitemap.xml`;
    revert that file if the only change is a date.
-8. **Database checks:** `bun scripts/sync-calibration.ts --check` and
+9. **Database checks:** `bun scripts/sync-calibration.ts --check` and
    `bun scripts/sync-plans.ts --check`. Hard gates that compare the published
    calibration figures and plan figures with the live tables. They run only
    when the `SUPABASE_SERVICE_ROLE_KEY` secret is present (skipped on forks).
-9. **llms-full.txt:** `bun scripts/build-llms-full.ts --check`. Hard gate: the
-   long form is generated from `public/llms.txt` and the failure-reason
-   content. After editing `llms.txt`, regenerate with
-   `bun scripts/build-llms-full.ts`.
-10. **GEO artifacts:** `bun scripts/check-geo.ts`. Hard gate. Validates robots.txt
+10. **llms-full.txt:** `bun scripts/build-llms-full.ts --check`. Hard gate: the
+    long form is generated from `public/llms.txt` and the failure-reason
+    content. After editing `llms.txt`, regenerate with
+    `bun scripts/build-llms-full.ts`.
+11. **GEO artifacts:** `bun scripts/check-geo.ts`. Hard gate. Validates robots.txt
     group semantics, the sitemap, and that public plan claims match the JSON-LD
     offers.
+
+A pull request also runs two checks owned by `ai-harness`: `font-rule`, which
+refuses a newly added banned font, and `closeout`
+(`.github/workflows/harness-repository-context.yml`).
 
 Get CI green before asking for review.
 
 ## Before you ship (checklist)
 
+- [ ] The entry for the part you changed in [the quality manual](../docs/QUALITY_MANUAL.md)
+      still says what is true.
 - [ ] No em dashes in copy (the CI house-style step passes).
 - [ ] Every new public table has GRANTs and RLS policies in the migration.
 - [ ] Every authed server function chains `requireSupabaseAuth`.
 - [ ] Every new route has its own `head()` with title, description, og:title, og:description.
 - [ ] Public route loaders do NOT call protected server functions.
 - [ ] Logo and favicon still render (smoke check at `/` and the browser tab icon).
-- [ ] Engine change? The eval harness (`worker/test/eval.ts`) was re-run and
+- [ ] Engine change? The eval harness (`test/eval.ts` in the worker repo) was re-run and
       precision, adversarial rejection, GTIN recall, and crash count did not
       regress.
 - [ ] Refit calibration? `calibration_version` was bumped and

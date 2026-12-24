@@ -101,7 +101,7 @@ row is a calibration observation, not just a billable count: it stamps `confiden
 
 ## External worker (the engine)
 
-A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). `worker/src/`:
+A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). In that repo, `src/`:
 
 - **`server.ts`** exposes `POST /extract` (Bearer, the shared worker token, constant-time check,
   fails closed without the token) and `GET /health`.
@@ -111,6 +111,8 @@ A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). `worker/src/`
   served block pages and scored real products at 0) and NEVER throws: a network error, timeout, or
   block returns a sentinel (status 0, empty HTML) so the orchestrator degrades to a clean null
   envelope. A final URL on a different host is flagged `redirected` (soft-redirect trap).
+- **`offer.ts`** refuses an offer with unsafe terms before it becomes a price. See
+  [the observation rules](./legibility-operations.md#check-a-product-observation).
 - **`barcode.ts`** GTIN / barcode lookup against authoritative catalogs.
 - **`render.ts`** headless-render fallback (Browserless), used only when a page exposes no strong
   structured data to a plain fetch (JS-injected JSON-LD). It NEVER force-renders high-anti-bot
@@ -174,14 +176,10 @@ bun run build      # also regenerates routeTree.gen.ts
 bun run lint
 ```
 
-Ship: branch, PR, green CI, squash-merge. CI (`.github/workflows/ci.yml`) is gitleaks
-`secret-scan` plus a `verify` job where every step is a hard gate: install, the em dash check,
-format check, tsc, lint, vitest with coverage (including the PGlite migration tests in
-`src/test/db/`), build, the calibration and plan database checks (when the service-role secret is
-present), the `llms-full.txt` check and the GEO check. `docs-internal/contributing.md` has the
-detail. Vercel deploys `main` automatically. A migration is written in `supabase/migrations/`,
-tested in PGlite, applied to the project named in `supabase/config.toml`, and only then is code
-that reads it merged.
+Ship: branch, PR, green CI, squash-merge. Every CI step is a hard gate and
+[contributing.md](./contributing.md#ci) lists them. Vercel deploys `main` automatically. A
+migration is written in `supabase/migrations/`, tested in PGlite, applied to the project named in
+`supabase/config.toml`, and only then is code that reads it merged.
 
 ---
 

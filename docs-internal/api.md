@@ -296,11 +296,12 @@ Three labels are disputed. With those three set aside, 16 of 48 positives were a
 The raw report lists expected calibration error of 0.1923. The saved row rounds it to 0.19.
 Require a fresh, independently labelled evaluation before using these figures as a target.
 
-**Hold release of offer-dependent automation.** Controlled pages with valid and invalid
-offer terms produced indistinguishable worker results. Include negative amounts, expired
-and future dates and mixed currencies in regression tests. Require the worker to validate
-terms on the same permitted bytes, including on cache writes and hits. A second request
-cannot prove what the first contained. Keep a separate measure of confirmed outcomes.
+**Offer terms.** Since 23 December 2026 the worker returns no product for negative amounts,
+expired or future dates and mixed currencies, on a fresh read and on a cache hit. See
+[the observation rules](./legibility-operations.md#check-a-product-observation) and the
+[controls that passed](./legibility-operations.md#evidence-from-23-december), which used
+synthetic pages. A second request cannot prove what the first contained. Keep a separate
+measure of confirmed outcomes.
 
 ## Webhooks
 

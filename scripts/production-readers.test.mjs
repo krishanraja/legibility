@@ -101,9 +101,12 @@ test("UTC midnight on Monday uses the new target in both records", async () => {
 test("all five urgency labels and previous-week boundary retain their meaning", async () => {
   // The names are the fleet's, fixed on 25 December 2026. The bands that pick a level and
   // the reason a machine reads are unchanged, so they are pinned here beside the names.
+  // One short of a band is a row of its own, so a band cannot move down unseen.
   for (const [current, previous, number, label, distance, reason] of [
     [32, 0, 1, "on pace", "", "32 against 32 this week"],
+    [31, 0, 2, "nearly there", ", 1 to go", "31 against 32 this week"],
     [24, 0, 2, "nearly there", ", 8 to go", "24 against 32 this week"],
+    [23, 0, 3, "part way", ", 9 to go", "23 against 32 this week"],
     [13, 0, 3, "part way", ", 19 to go", "13 against 32 this week"],
     [12, 10, 4, "a long way to go", ", 20 to go", "12 against 32 this week"],
     [12, 9, 5, "needs a new route", ", 20 to go", "under 40% two weeks running"],

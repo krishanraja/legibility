@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { REASON_COPY } from "@/lib/api/readability";
 import { REASON_PAGES, REASON_PAGE_ORDER, REASON_GROUPS } from "@/content/reasons";
 import { APP_ORIGIN } from "@/config/product";
+import { buttonVariants } from "@/components/ui/button";
 import { pageMeta } from "@/lib/seo";
 import { WHY_HUB } from "@/content/hubs";
 import { WHY_MIRROR_PATH } from "@/content/reasons";
@@ -66,50 +67,41 @@ function WhyIndex() {
       <SiteHeader />
 
       <main id="main-content">
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              {WHY_HUB.eyebrow}
-            </p>
-            <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
-              {WHY_HUB.heading}
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{WHY_HUB.intro}</p>
-            <p className="mt-4 text-lg leading-relaxed text-foreground">{WHY_HUB.scope}</p>
+        <section className="band">
+          <div className="wrap">
+            <h1 className="max-w-[16em]">{WHY_HUB.heading}</h1>
+            <p className="label-line mt-5">{WHY_HUB.eyebrow}</p>
+            <p className="lede mt-6 max-w-[38em]">{WHY_HUB.intro}</p>
+            <p className="lede mt-4 max-w-[38em]">{WHY_HUB.scope}</p>
           </div>
         </section>
 
-        <section className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto max-w-[1280px] px-6 py-20">
+        <section className="band band-rule">
+          <div className="wrap">
             {REASON_GROUPS.map(({ title, topics, detail, label, href }) => (
-              <div className="mt-14 first:mt-0" key={title}>
-                <h2 className="font-display text-4xl text-balance">{title}</h2>
-                <div className="mt-6 divide-y divide-hairline border-y border-hairline">
+              <div className="mt-16 first:mt-0" key={title}>
+                <h2>{title}</h2>
+                <div className="rows mt-6">
                   {topics.map((r) => (
                     <Link
                       key={r}
                       to="/why/$reason"
                       params={{ reason: r }}
-                      className="group grid grid-cols-1 gap-3 py-6 sm:grid-cols-[200px_1fr]"
+                      className="group grid grid-cols-1 gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]"
                     >
-                      <div className="font-mono text-xs uppercase tracking-widest text-signal">
-                        {r}
-                      </div>
+                      <code className="text-base">{r}</code>
                       <div>
-                        <div className="font-display text-2xl text-foreground group-hover:underline">
+                        <div className="font-display text-[1.375rem] underline decoration-2 min-[701px]:text-[1.625rem]">
                           {REASON_PAGES[r].title}
                         </div>
-                        <p className="mt-1 text-muted-foreground">{REASON_COPY[r]}</p>
+                        <p className="mt-2 max-w-[46em] text-base">{REASON_COPY[r]}</p>
                       </div>
                     </Link>
                   ))}
                 </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                  <p className="max-w-prose text-sm text-muted-foreground">{detail}</p>
-                  <a
-                    href={href}
-                    className="inline-flex min-h-11 items-center rounded-sm bg-signal px-4 py-2 font-mono text-xs text-background hover:opacity-90"
-                  >
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                  <p className="small-print max-w-[46em]">{detail}</p>
+                  <a href={href} className={buttonVariants()}>
                     {label}
                   </a>
                 </div>

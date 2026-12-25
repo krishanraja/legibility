@@ -10,22 +10,21 @@ import { TOOLS, PROTOCOL_VERSION } from "@/lib/api/mcp-tools";
  * claims nothing past what runs today: x402 settles on Base Sepolia, a testnet.
  */
 
-const pre =
-  "rounded-md border border-hairline bg-surface p-5 font-mono text-sm overflow-x-auto whitespace-pre";
+const pre = "code-block whitespace-pre";
 
 export const MANIFEST_PATH = "/.well-known/mcp.json";
 
 export function McpDocs() {
   return (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">MCP server + x402</h1>
+      <h1 className="max-w-[16em]">MCP server + x402</h1>
       <p className="text-lg text-muted-foreground">
         Legibility serves its product tools over the Model Context Protocol. Discovery is free. A
         tool call needs a Legibility API key or, when payments are switched on, a payment per call
         in USDC over x402 on Base Sepolia, a testnet.
       </p>
 
-      <h2 className="font-display text-2xl mt-6">Endpoint</h2>
+      <h2 className="mt-6">Endpoint</h2>
       <pre role="group" aria-label="MCP endpoint" tabIndex={0} className={pre}>
         {`POST ${MCP_URL}
 Content-Type: application/json
@@ -50,19 +49,19 @@ Accept: application/json, text/event-stream`}
         </a>
       </p>
 
-      <h2 className="font-display text-2xl mt-6">Tools</h2>
+      <h2 className="mt-6">Tools</h2>
       <p className="text-muted-foreground">
         This is the list <span className="font-mono">tools/list</span> returns. Each tool also
         carries an input schema, an output schema and read-only annotations.
       </p>
       <ul className="space-y-4">
         {TOOLS.map((t) => (
-          <li key={t.name} className="rounded-md border border-hairline bg-surface p-5">
+          <li key={t.name} className="band-rule list-none pt-4">
             <p>
               <span className="font-mono">{t.name}</span>{" "}
               <span className="text-muted-foreground">({t.title})</span>
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">{t.description}</p>
+            <p className="mt-2">{t.description}</p>
           </li>
         ))}
       </ul>
@@ -72,7 +71,7 @@ Accept: application/json, text/event-stream`}
         the MCP tool list.
       </p>
 
-      <h2 className="font-display text-2xl mt-6">Authenticate with an API key</h2>
+      <h2 className="mt-6">Authenticate with an API key</h2>
       <p className="text-muted-foreground">
         Create a key in the dashboard at {APP_ORIGIN}. Keys start with{" "}
         <span className="font-mono">lgk_</span> and are shown once. Send it as a bearer token on
@@ -90,7 +89,7 @@ Accept: application/json, text/event-stream`}
 }`}
       </pre>
 
-      <h2 className="font-display text-2xl mt-6">Read a barcode</h2>
+      <h2 className="mt-6">Read a barcode</h2>
       <p>
         After initialisation, send this JSON body with your API key in the Authorization header.
       </p>
@@ -109,7 +108,7 @@ Accept: application/json, text/event-stream`}
         </a>
         .
       </p>
-      <h2 className="font-display text-2xl mt-6">Pay per call (x402)</h2>
+      <h2 className="mt-6">Pay per call (x402)</h2>
       <p className="text-muted-foreground">
         While payments are switched off, a <span className="font-mono">tools/call</span> with no
         valid key returns <span className="font-mono">401 Unauthorized</span> and says where to
@@ -143,7 +142,7 @@ Accept: application/json, text/event-stream`}
 }`}
       </pre>
 
-      <h2 className="font-display text-2xl mt-6">Manifest</h2>
+      <h2 className="mt-6">Manifest</h2>
       <p className="text-muted-foreground">
         The discovery document, built from the same tool list:{" "}
         <a className="underline" href={MANIFEST_PATH}>

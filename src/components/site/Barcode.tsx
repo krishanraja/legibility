@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { code128 } from "@/lib/code128";
 
 /** The quiet zone the standard asks for, in modules, kept inside the drawing on both sides. */
@@ -30,7 +31,12 @@ export function Barcode({
   if (!symbol) return null;
   const width = symbol.modules + 2 * QUIET;
   return (
-    <div className={className ? `barcode ${className}` : "barcode"}>
+    <div
+      className={className ? `barcode ${className}` : "barcode"}
+      // How many modules wide the drawing is, so a stylesheet can tell whether the space it
+      // has leaves each bar wide enough to scan.
+      style={{ "--modules": width } as CSSProperties}
+    >
       <svg
         role="img"
         viewBox={`0 0 ${width} 100`}

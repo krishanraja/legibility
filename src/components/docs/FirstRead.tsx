@@ -9,8 +9,8 @@ export function FirstRead({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">Quickstart</h1>
-      <h2 className="font-display text-2xl">Get an API key</h2>
+      <h1 className="max-w-[16em]">Quickstart</h1>
+      <h2>Get an API key</h2>
       <p>
         {signedIn ? (
           <a href="/dashboard/keys" className="text-signal underline">
@@ -32,7 +32,7 @@ export function FirstRead({ signedIn }: { signedIn: boolean }) {
         Save the key in your secret manager. You can only see it once.
       </p>
       <AuthModal destination="keys" open={open} onOpenChange={setOpen} />
-      <h2 className="font-display text-2xl">Read a barcode</h2>
+      <h2>Read a barcode</h2>
       <p>
         In an interactive Bash or Zsh terminal, type <code>read -rs LEGIBILITY_API_KEY</code> and
         press Enter. Paste your key at the blank prompt and press Enter again. It stays hidden. Run
@@ -40,7 +40,7 @@ export function FirstRead({ signedIn }: { signedIn: boolean }) {
         including a cache hit.
       </p>
       <Command text={demoCurl()} />
-      <h2 className="font-display text-2xl">Check the result</h2>
+      <h2>Check the result</h2>
       <ul className="list-disc pl-5 space-y-3">
         <li>
           Check <code>product.gtin</code> against the barcode. A <code>200</code> with{" "}

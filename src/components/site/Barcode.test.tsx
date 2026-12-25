@@ -31,6 +31,11 @@ describe("the barcode drawing", () => {
     expect(fills).toEqual(new Set(["#FFFFFF", "#0B0B0B"]));
   });
 
+  it("tells the stylesheet how many modules wide it is", () => {
+    const html = renderToStaticMarkup(<Barcode text="legibility.io" />);
+    expect(html).toContain('style="--modules:198"');
+  });
+
   it("names what it reads, for someone who cannot see it", () => {
     const html = renderToStaticMarkup(<Barcode text="legibility.io" />);
     expect(html).toContain('role="img"');

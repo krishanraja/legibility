@@ -6,12 +6,12 @@ import { pageMeta } from "@/lib/seo";
 
 function Section({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
-    <section className="mt-10">
-      <h2 className="font-display text-2xl text-foreground">
-        <span className="mr-3 font-mono text-sm text-muted-foreground">{n}</span>
+    <section className="mt-12">
+      <h2>
+        <span className="mr-3">{n}</span>
         {title}
       </h2>
-      <div className="mt-3 space-y-3 text-muted-foreground">{children}</div>
+      <div className="mt-4 space-y-3">{children}</div>
     </section>
   );
 }
@@ -20,16 +20,16 @@ function Terms() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main id="main-content" className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="font-display text-5xl">Terms of service</h1>
-        <p className="mt-4 text-sm text-muted-foreground">
+      <main id="main-content" className="reading wrap band">
+        <h1 className="max-w-[16em]">Terms of service</h1>
+        <p className="small-print mt-5 text-muted-foreground">
           Interim terms. Final wording requires legal review before paid general availability. This
           is not legal advice.
         </p>
-        <p className="mt-6 text-muted-foreground">
+        <p className="lede mt-6">
           Legibility is operated by Mindmaker LLC, a United States company, and Mindmaker Ltd, a
           United Kingdom company (together, "Mindmaker", "we", "us"). Contact us at{" "}
-          <a href="mailto:founders@legibility.io" className="underline hover:text-foreground">
+          <a href="mailto:founders@legibility.io" className="underline">
             founders@legibility.io
           </a>
           .
@@ -153,7 +153,7 @@ function Terms() {
           </p>
         </Section>
 
-        <p className="mt-12 text-xs text-muted-foreground">
+        <p className="small-print mt-12 text-muted-foreground">
           Interim terms. Revised 22 December 2026. Pending legal review.
         </p>
       </main>

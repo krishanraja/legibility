@@ -15,6 +15,7 @@ import {
   reasonMirrorUrl,
 } from "@/content/reasons";
 import { APP_ORIGIN } from "@/config/product";
+import { buttonVariants } from "@/components/ui/button";
 import { pageMeta } from "@/lib/seo";
 
 function isReason(s: string): s is FailureReason {
@@ -90,45 +91,29 @@ function ReasonPage() {
       <SiteHeader />
 
       <main id="main-content">
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              <Link to="/why" className="hover:underline">
-                {next.title}
-              </Link>{" "}
-              · {reason}
+        <section className="band">
+          <div className="wrap">
+            <h1 className="max-w-[16em]">{page.title}</h1>
+            <p className="label-line mt-5">
+              <Link to="/why">{next.title}</Link> · <code>{reason}</code>
             </p>
-            <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">{page.title}</h1>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{page.summary}</p>
-            <p className="mt-6 border-l-2 border-signal pl-5 text-foreground">
-              {REASON_COPY[reason]}
-            </p>
+            <p className="lede mt-6 max-w-[38em]">{page.summary}</p>
+            <p className="mt-6 max-w-[38em] font-bold">{REASON_COPY[reason]}</p>
           </div>
         </section>
 
-        <Block n="01" heading={REASON_SECTIONS.what} paras={page.what} />
-        <Block n="02" heading={REASON_SECTIONS.impact} paras={page.impact} surface />
+        <Block heading={REASON_SECTIONS.what} paras={page.what} />
+        <Block heading={REASON_SECTIONS.impact} paras={page.impact} />
 
-        <section className="border-b border-hairline">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
-            <div>
-              <p
-                aria-hidden="true"
-                className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground"
-              >
-                §03
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">{REASON_SECTIONS.fix}.</h2>
-            </div>
-            <div className="space-y-6 text-muted-foreground">
-              <p className="text-foreground">{REASON_FIX[reason]}</p>
+        <section className="band band-gold">
+          <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <h2>{REASON_SECTIONS.fix}.</h2>
+            <div className="max-w-[38em] space-y-5">
+              <p className="font-bold">{REASON_FIX[reason]}</p>
               <p>{page.owner}</p>
-              <div className="rounded-md border border-hairline bg-surface p-6">
-                <p className="text-foreground">{next.detail}</p>
-                <a
-                  href={next.href}
-                  className="mt-4 inline-flex min-h-11 items-center rounded-sm bg-signal px-3 py-2 font-mono text-xs text-background hover:opacity-90"
-                >
+              <div className="border-t-[3px] border-ink pt-5">
+                <p>{next.detail}</p>
+                <a href={next.href} className={buttonVariants({ size: "lg", className: "mt-5" })}>
                   {next.label}
                 </a>
               </div>
@@ -136,21 +121,14 @@ function ReasonPage() {
           </div>
         </section>
 
-        <section className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto max-w-[1280px] px-6 py-16">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              The other findings
-            </p>
-            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="band">
+          <div className="wrap">
+            <h2>The other findings</h2>
+            <div className="rows mt-6 grid grid-cols-1 gap-x-11 sm:grid-cols-2 lg:grid-cols-3">
               {others.map((r) => (
-                <Link
-                  key={r}
-                  to="/why/$reason"
-                  params={{ reason: r }}
-                  className="block rounded-md border border-hairline bg-background p-4 hover:border-signal"
-                >
-                  <div className="font-mono text-xs text-signal">{r}</div>
-                  <div className="mt-1 text-sm text-foreground">{REASON_PAGES[r].title}</div>
+                <Link key={r} to="/why/$reason" params={{ reason: r }} className="block">
+                  <code className="text-base">{r}</code>
+                  <div className="mt-1 font-semibold underline">{REASON_PAGES[r].title}</div>
                 </Link>
               ))}
             </div>
@@ -163,30 +141,12 @@ function ReasonPage() {
   );
 }
 
-function Block({
-  n,
-  heading,
-  paras,
-  surface,
-}: {
-  n: string;
-  heading: string;
-  paras: string[];
-  surface?: boolean;
-}) {
+function Block({ heading, paras }: { heading: string; paras: string[] }) {
   return (
-    <section className={`border-b border-hairline${surface ? " bg-surface/40" : ""}`}>
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
-        <div>
-          <p
-            aria-hidden="true"
-            className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground"
-          >
-            §{n}
-          </p>
-          <h2 className="font-display mt-3 text-4xl text-balance">{heading}.</h2>
-        </div>
-        <div className="space-y-5 text-muted-foreground">
+    <section className="band band-rule">
+      <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <h2>{heading}.</h2>
+        <div className="max-w-[38em] space-y-5">
           {paras.map((p) => (
             <p key={p}>{p}</p>
           ))}

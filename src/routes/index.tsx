@@ -183,15 +183,12 @@ function showDomainError(message: HTMLParagraphElement | null) {
 }
 
 /**
- * Whether the result card can draw the checked address as a barcode, and from what width.
- * A symbol is 11 modules a character plus 55 with its margins. Up to 24 characters it scans
- * at any width. Up to 60 it needs a wide screen, and beyond that it is left out. The address
- * and the time are always there as text.
+ * The longest address the result card draws as a barcode. A symbol is 11 modules a character
+ * plus 55 with its margins, so 60 characters is 715 modules, about the most a wide screen can
+ * show with every bar wide enough to scan. The stylesheet hides a shorter one too wherever the
+ * card is too narrow for it (.barcode-result). The address and the time are always there as text.
  */
-function hostBarcode(host: string): "any" | "wide" | null {
-  if (host.length <= 24) return "any";
-  return host.length <= 60 ? "wide" : null;
-}
+const LONGEST_BARCODE = 60;
 
 function DomainChecker({
   initialDomain,
@@ -290,8 +287,6 @@ function DomainChecker({
     }
   }
 
-  const symbol = result && hostBarcode(result.host);
-
   // The reason on the left, the form on the right, and the result full width under both.
   // One feedback region holds all three, so focus can move from the form to the result.
   return (
@@ -353,13 +348,8 @@ function DomainChecker({
 
       {result && (
         <div className="hero-result result-card wrap-anywhere">
-          {symbol && (
-            <Barcode
-              text={result.host}
-              className={
-                symbol === "any" ? "barcode-result mb-4" : "barcode-result barcode-result-long mb-4"
-              }
-            />
+          {result.host.length <= LONGEST_BARCODE && (
+            <Barcode text={result.host} className="barcode-result" />
           )}
           <div className="result-meta">
             <span>{result.host}</span>

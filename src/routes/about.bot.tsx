@@ -59,21 +59,17 @@ function AboutBot() {
       <SiteHeader />
 
       <main id="main-content">
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              Crawler identity
-            </p>
-            <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
-              You found this in your access log.
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
+        <section className="band">
+          <div className="wrap">
+            <h1 className="max-w-[16em]">You found this in your access log.</h1>
+            <p className="label-line mt-5">Crawler identity</p>
+            <p className="mt-6 lede max-w-[38em]">
               You may see a request when someone uses the{" "}
-              <Link to="/" className="text-signal underline underline-offset-4">
+              <Link to="/" className="font-semibold underline">
                 free homepage check
               </Link>
               , when we update our{" "}
-              <Link to="/readability" className="text-signal underline underline-offset-4">
+              <Link to="/readability" className="font-semibold underline">
                 weekly index
               </Link>{" "}
               or when the product API checks access to a page. A request for robots.txt does not
@@ -84,49 +80,41 @@ function AboutBot() {
               role="group"
               aria-label="Crawler user agent"
               tabIndex={0}
-              className="mt-8 overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground"
+              className="mt-8 code-block"
             >
               {`User-Agent: ${BOT_UA}`}
             </pre>
           </div>
         </section>
 
-        <section className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
+        <section className="band band-rule">
+          <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §01 · behaviour
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">What it does.</h2>
+              <h2>What it does.</h2>
             </div>
-            <dl className="divide-y divide-hairline border-y border-hairline">
+            <dl className="rows">
               {BEHAVIOUR.map(([term, detail]) => (
                 <div key={term} className="py-5">
-                  <dt className="font-display text-xl text-foreground">{term}</dt>
-                  <dd className="mt-2 text-muted-foreground">{detail}</dd>
+                  <dt className="font-bold">{term}</dt>
+                  <dd className="mt-1">{detail}</dd>
                 </div>
               ))}
             </dl>
           </div>
         </section>
 
-        <section className="border-b border-hairline">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
+        <section className="band band-rule">
+          <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §02 · how to block it
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">
-                If you would rather it did not.
-              </h2>
+              <h2>If you would rather it did not.</h2>
             </div>
-            <div className="space-y-6 text-muted-foreground">
+            <div className="max-w-[38em] space-y-5">
               <p>To ask LegibilityBot to skip your site, add this group to your robots.txt.</p>
               <pre
                 role="group"
                 aria-label="Robots exclusion example"
                 tabIndex={0}
-                className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed"
+                className="code-block"
               >
                 {`User-agent: ${BOT_TOKEN}\nDisallow: /`}
               </pre>
@@ -137,7 +125,7 @@ function AboutBot() {
               </p>
               <p>
                 To ask us to review a published finding or cached product data,{" "}
-                <Link to="/takedown" className="text-signal underline underline-offset-4">
+                <Link to="/takedown" className="font-semibold underline">
                   file a takedown
                 </Link>
                 . We aim to respond within 24 hours. Each request goes to a person for review.
@@ -146,37 +134,34 @@ function AboutBot() {
           </div>
         </section>
 
-        <section className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
+        <section className="band band-rule">
+          <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §03 · what it records
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">What a finding means.</h2>
+              <h2>What a finding means.</h2>
             </div>
-            <div className="space-y-6 text-muted-foreground">
+            <div className="max-w-[38em] space-y-5">
               <p>
                 For a homepage we look for typed JSON-LD or at least two distinct Open Graph fields
                 with values. That tells us what markup we found, without establishing whether a
                 price or stock level is current. The first six findings below apply to homepage
                 checks. The last two describe individual product lookups.
               </p>
-              <dl className="divide-y divide-hairline border-y border-hairline">
+              <dl className="rows">
                 {FAILURE_REASONS.map((reason) => (
                   <div
                     key={reason}
                     className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-[200px_1fr]"
                   >
-                    <dt className="font-mono text-xs uppercase tracking-widest text-signal">
+                    <dt>
                       <Link
                         to="/why/$reason"
                         params={{ reason }}
-                        className="inline-flex min-h-6 items-center underline underline-offset-4"
+                        className="inline-flex min-h-6 items-center font-semibold underline"
                       >
-                        {reason}
+                        <code className="text-base">{reason}</code>
                       </Link>
                     </dt>
-                    <dd className="text-sm">{REASON_COPY[reason]}</dd>
+                    <dd className="text-base">{REASON_COPY[reason]}</dd>
                   </div>
                 ))}
               </dl>

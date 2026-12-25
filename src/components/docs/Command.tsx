@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 export function Command({ text, label = "command" }: { text: string; label?: string }) {
   const block = useRef<HTMLPreElement>(null);
@@ -23,25 +24,19 @@ export function Command({ text, label = "command" }: { text: string; label?: str
   }
   return (
     <div>
-      <pre
-        role="group"
-        tabIndex={0}
-        ref={block}
-        aria-label={label}
-        className="rounded-md border border-hairline bg-surface p-5 font-mono text-sm overflow-x-auto"
-      >
+      <pre role="group" tabIndex={0} ref={block} aria-label={label} className="code-block">
         {text}
       </pre>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className="min-h-11 rounded-sm bg-signal px-4 text-background"
+          className={buttonVariants()}
           onClick={copy}
           disabled={state === "initial" || state === "copying"}
         >
           Copy {label}
         </button>
-        <span role="status" className="text-sm">
+        <span role="status" className="text-base">
           {state === "done"
             ? label === "command"
               ? "Command copied."

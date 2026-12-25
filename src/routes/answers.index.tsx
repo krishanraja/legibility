@@ -88,40 +88,30 @@ function AnswersIndex() {
       <SiteHeader />
 
       <main id="main-content">
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-16">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              {ANSWERS_HUB.eyebrow}
-            </p>
-            <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
-              {ANSWERS_HUB.heading}
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">{DESCRIPTION}</p>
-            <p className="mt-4 font-mono text-xs text-muted-foreground">
-              <a href={ANSWERS_FEED_PATH} className="hover:text-foreground">
-                RSS feed
-              </a>{" "}
-              ·{" "}
-              <a href="/llms.txt" className="hover:text-foreground">
-                llms.txt
-              </a>
+        <section className="band">
+          <div className="wrap">
+            <h1 className="max-w-[16em]">{ANSWERS_HUB.heading}</h1>
+            <p className="label-line mt-5">{ANSWERS_HUB.eyebrow}</p>
+            <p className="lede mt-6 max-w-[38em]">{DESCRIPTION}</p>
+            <p className="small-print mt-4">
+              <a href={ANSWERS_FEED_PATH}>RSS feed</a> · <a href="/llms.txt">llms.txt</a>
             </p>
           </div>
         </section>
 
-        <section>
-          <ol className="mx-auto max-w-[820px] divide-y divide-hairline px-6 py-6">
+        <section className="pb-16">
+          <ol className="wrap">
             {articles.map((a) => (
-              <li key={a.slug} className="py-8">
-                <h2 className="font-display text-3xl leading-tight">
-                  <Link to="/answers/$slug" params={{ slug: a.slug }} className="hover:text-signal">
+              <li key={a.slug} className="band-rule py-9">
+                <h2 className="max-w-[24em]">
+                  <Link to="/answers/$slug" params={{ slug: a.slug }} className="hover:underline">
                     {a.title}
                   </Link>
                 </h2>
-                <p className="mt-3 text-muted-foreground">
+                <p className="mt-4 max-w-[38em]">
                   <Inline text={a.answer} />
                 </p>
-                <p className="mt-3 font-mono text-xs text-muted-foreground">
+                <p className="small-print mt-3 text-muted-foreground">
                   Updated <time dateTime={a.updated}>{a.updated}</time> · {a.tags.join(", ")}
                 </p>
               </li>

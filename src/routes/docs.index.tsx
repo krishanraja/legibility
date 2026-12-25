@@ -21,7 +21,7 @@ export const Route = createFileRoute("/docs/")({
   }),
   component: () => (
     <article>
-      <h1 className="font-display text-5xl">Legibility docs</h1>
+      <h1 className="max-w-[16em]">Legibility docs</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Send a product URL, barcode or name to the REST API or connect an agent over MCP. Inspect
         the product, source and observation time before using a result.
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/docs/")({
         </a>
         .
       </p>
-      <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="mt-10 grid grid-cols-1 gap-x-11 gap-y-8 sm:grid-cols-2">
         {[
           ["Quickstart", "/docs/quickstart", "Get a key, read a barcode and check the result."],
           ["read_product", "/docs/api/read-product", "URL or GTIN to a product object."],
@@ -58,13 +58,11 @@ export const Route = createFileRoute("/docs/")({
             "Recover from a dropped connection and check a receipt.",
           ],
         ].map(([t, h, d]) => (
-          <a
-            key={t}
-            href={h}
-            className="block rounded-md border border-hairline bg-surface p-5 hover:border-signal"
-          >
-            <div className="font-display text-2xl text-foreground">{t}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{d}</div>
+          <a key={t} href={h} className="band-rule block pt-4 font-normal no-underline">
+            <div className="font-display text-[1.375rem] underline decoration-2 min-[701px]:text-[1.625rem]">
+              {t}
+            </div>
+            <div className="mt-2 text-base">{d}</div>
           </a>
         ))}
       </div>

@@ -13,17 +13,13 @@ export function Inline({ text }: { text: string }) {
   const out: ReactNode[] = tokenizeInline(text).map((t, i) => {
     if (t.kind === "code") {
       return (
-        <code key={i} className="rounded-sm bg-surface px-1 py-0.5 font-mono text-[0.9em]">
+        <code key={i} className="bg-surface px-1 py-0.5 font-mono text-[0.9em]">
           {t.text}
         </code>
       );
     }
     if (t.kind === "strong") {
-      return (
-        <strong key={i} className="font-semibold text-foreground">
-          {t.text}
-        </strong>
-      );
+      return <strong key={i}>{t.text}</strong>;
     }
     if (t.kind === "link") {
       const external = /^https?:\/\//.test(t.href) && !t.href.startsWith("https://legibility.io");
@@ -31,7 +27,7 @@ export function Inline({ text }: { text: string }) {
         <a
           key={i}
           href={t.href}
-          className="text-signal underline underline-offset-2 hover:opacity-80"
+          className="font-semibold underline"
           {...(external ? { rel: "noopener" } : {})}
         >
           {t.text}
@@ -50,13 +46,13 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
         switch (b.type) {
           case "h2":
             return (
-              <h2 key={i} id={b.id} className="font-display mt-12 text-3xl text-foreground">
+              <h2 key={i} id={b.id} className="mt-14">
                 <Inline text={b.text} />
               </h2>
             );
           case "h3":
             return (
-              <h3 key={i} id={b.id} className="mt-8 text-xl font-semibold text-foreground">
+              <h3 key={i} id={b.id} className="mt-9">
                 <Inline text={b.text} />
               </h3>
             );
@@ -67,14 +63,14 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
                 aria-label={b.lang ? `${b.lang} example` : "Code example"}
                 tabIndex={0}
                 key={i}
-                className="mt-5 overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-sm text-foreground"
+                className="code-block mt-5"
               >
                 <code data-lang={b.lang}>{b.code}</code>
               </pre>
             );
           case "ul":
             return (
-              <ul key={i} className="mt-5 list-disc space-y-2 pl-6">
+              <ul key={i} className="mt-5 list-[square] space-y-2 pl-6">
                 {b.items.map((it, j) => (
                   <li key={j}>
                     <Inline text={it} />
@@ -94,7 +90,7 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
             );
           default:
             return (
-              <p key={i} className="mt-5 leading-relaxed">
+              <p key={i} className="mt-5">
                 <Inline text={b.text} />
               </p>
             );

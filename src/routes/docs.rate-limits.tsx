@@ -7,7 +7,7 @@ import {
   RATE_WINDOW_SECONDS,
 } from "@/content/api-reference";
 
-const PRE = "rounded-md border border-hairline bg-surface p-5 font-mono text-sm overflow-x-auto";
+const PRE = "code-block";
 
 export const Route = createFileRoute("/docs/rate-limits")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/docs/rate-limits")({
   }),
   component: () => (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">Rate limits</h1>
+      <h1 className="max-w-[16em]">Rate limits</h1>
       <p className="text-lg text-muted-foreground">
         Keyed calls are limited per account over a sliding {RATE_WINDOW_SECONDS}-second window.
         Recorded calls include cache hits and misses. In-flight calls also reserve room in your
@@ -28,20 +28,18 @@ export const Route = createFileRoute("/docs/rate-limits")({
         <code>402</code> can mean you have used your Free allowance or reached a safety limit.
       </p>
 
-      <table className="w-full text-sm border border-hairline rounded-md overflow-hidden">
-        <thead className="bg-surface font-mono text-xs uppercase tracking-widest text-muted-foreground text-left">
+      <table className="w-full max-w-[38em] border-y-[3px] border-ink text-base">
+        <thead className="label-line border-b border-hairline text-left">
           <tr>
-            <th className="px-4 py-3">Plan</th>
-            <th className="px-4 py-3">Calls per minute</th>
+            <th className="py-3 pr-4">Plan</th>
+            <th className="py-3 pr-4">Calls per minute</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-hairline font-mono text-xs">
+        <tbody className="divide-y divide-hairline">
           {RATE_LIMITS.map((r) => (
             <tr key={r.planId}>
-              <td className="px-4 py-3 text-foreground">{r.plan}</td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {r.perMinute.toLocaleString("en-GB")}
-              </td>
+              <td className="py-3 pr-4">{r.plan}</td>
+              <td className="py-3 pr-4 tabular-nums">{r.perMinute.toLocaleString("en-GB")}</td>
             </tr>
           ))}
         </tbody>
@@ -51,7 +49,7 @@ export const Route = createFileRoute("/docs/rate-limits")({
         minute. <span className="font-mono">report_outcome</span> is not rate limited.
       </p>
 
-      <h2 className="font-display text-2xl mt-8">Response headers</h2>
+      <h2 className="mt-8">Response headers</h2>
       <p className="text-muted-foreground">
         After the rate check, a successful keyed REST response from{" "}
         <span className="font-mono">read_product</span>,{" "}
@@ -69,7 +67,7 @@ x-ratelimit-reset:     ${RATE_WINDOW_SECONDS}`}
         Remaining calls reflect the check before the request. Parallel reads can change that number.
       </p>
 
-      <h2 className="font-display text-2xl mt-8">429 response</h2>
+      <h2 className="mt-8">429 response</h2>
       <pre role="group" aria-label="Rate limit error response" tabIndex={0} className={PRE}>
         {`HTTP/1.1 429
 retry-after: ${RATE_WINDOW_SECONDS}
@@ -83,7 +81,7 @@ retry-after: ${RATE_WINDOW_SECONDS}
         <span className="font-mono">-32099</span> and the same headers.
       </p>
 
-      <h2 className="font-display text-2xl mt-8">x402 calls</h2>
+      <h2 className="mt-8">x402 calls</h2>
       <p className="text-muted-foreground">
         When testnet payment is enabled, x402 calls run outside an account&apos;s quota and
         per-minute budget. Each server instance accepts up to {PAYMENT_ATTEMPTS_PER_MINUTE} payment

@@ -7,6 +7,7 @@ import { REASON_COPY, type FailureReason } from "@/lib/api/readability";
 import { bucket as sum, CHOSEN, DEFECT, INCONCLUSIVE } from "@/lib/api/cohort";
 import { APP_ORIGIN, BOT_TOKEN } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
+import { buttonVariants } from "@/components/ui/button";
 
 // The cohort is fixed, but its findings can change every week. The page and
 // its search metadata only describe the latest complete, verified snapshot.
@@ -47,33 +48,27 @@ function when(iso: string | null) {
 
 function DomainList({ rows }: { rows: DomainRow[] }) {
   return (
-    <dl className="divide-y divide-hairline border-y border-hairline">
+    <dl className="rows">
       {rows.map((d) => {
         const reason = d.failure_reason as FailureReason | null;
         return (
           <div
             key={d.domain}
-            className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[210px_150px_1fr]"
+            className="grid grid-cols-1 gap-x-6 gap-y-1 lg:grid-cols-[minmax(0,18rem)_minmax(0,14rem)_minmax(0,1fr)]"
           >
-            <dt className="font-mono text-sm text-foreground">{d.domain}</dt>
-            <dd className="font-mono text-xs text-signal">
+            <dt className="font-[650]">{d.domain}</dt>
+            <dd>
               {d.readable ? (
-                <span className="text-verified">
-                  {d.method === "jsonld" ? "JSON-LD" : "Open Graph"}
-                </span>
+                <span>{d.method === "jsonld" ? "JSON-LD" : "Open Graph"}</span>
               ) : reason ? (
-                <Link
-                  to="/why/$reason"
-                  params={{ reason }}
-                  className="underline underline-offset-4"
-                >
+                <Link to="/why/$reason" params={{ reason }}>
                   {reason.replaceAll("_", " ")}
                 </Link>
               ) : (
                 "unknown"
               )}
             </dd>
-            <dd className="text-sm text-muted-foreground">
+            <dd className="text-base">
               {d.readable
                 ? "We detected structured markup in the initial HTML."
                 : reason
@@ -144,9 +139,9 @@ function IndexPage() {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <SiteHeader />
-        <main id="main-content" className="mx-auto max-w-[820px] px-6 py-24">
-          <h1 className="font-display text-5xl text-balance">Checking for a newer index</h1>
-          <p role="status" className="mt-6 text-lg text-muted-foreground">
+        <main id="main-content" className="wrap band">
+          <h1 className="max-w-[16em]">Checking for a newer index</h1>
+          <p role="status" className="lede mt-6 max-w-[38em]">
             The previous figures have expired.
           </p>
         </main>
@@ -158,15 +153,15 @@ function IndexPage() {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <SiteHeader />
-        <main id="main-content" className="mx-auto max-w-[820px] px-6 py-24 wrap-anywhere">
-          <h1 className="font-display text-5xl text-balance">
+        <main id="main-content" className="wrap band wrap-anywhere">
+          <h1 className="max-w-[16em]">
             {state === "empty"
               ? "No sweep has been recorded."
               : state === "stale"
                 ? "The index is out of date."
                 : "The index is temporarily unavailable."}
           </h1>
-          <p className="mt-6 text-lg text-muted-foreground">
+          <p className="lede mt-6 max-w-[38em]">
             {state === "empty"
               ? "The first complete check will appear here. We check the same homepages every Monday."
               : state === "stale"
@@ -176,7 +171,7 @@ function IndexPage() {
           {state !== "empty" && (
             <a
               href="/readability"
-              className="mt-5 inline-flex min-h-11 items-center text-signal underline underline-offset-4"
+              className="mt-5 inline-flex min-h-11 items-center font-semibold underline"
             >
               {state === "stale" ? "Check again" : "Try again"}
             </a>
@@ -213,24 +208,24 @@ function IndexPage() {
             variableMeasured: "Presence of supported markup on a site's homepage",
           })}
         </script>
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
-              Machine readability index · checked {when(lastRun?.finished_at ?? null)}
-            </p>
-            <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance">
+        <section className="band">
+          <div className="wrap">
+            <h1 className="max-w-[16em]">
               We detected structured markup on {readable} of {total} homepages.
             </h1>
-            <p className="mt-8 text-lg leading-relaxed text-muted-foreground">
+            <p className="label-line mt-5">
+              Machine readability index · checked {when(lastRun?.finished_at ?? null)}
+            </p>
+            <p className="lede mt-6 max-w-[38em]">
               Each Monday, {BOT_TOKEN} checks the same retail and news homepages for JSON-LD or Open
               Graph. We look at the HTML a crawler receives before JavaScript runs.
             </p>
-            <p className="mt-4 text-lg leading-relaxed text-foreground">
+            <p className="lede mt-4 max-w-[38em]">
               A homepage can pass while individual products are missing or out of date. This check
               cannot verify prices, stock or catalogue coverage.
             </p>
 
-            <dl className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-hairline bg-hairline sm:grid-cols-3">
+            <dl className="mt-12 grid grid-cols-1 gap-x-11 gap-y-8 md:grid-cols-3">
               {[
                 [
                   "Access restricted",
@@ -248,45 +243,38 @@ function IndexPage() {
                   "We could not complete the check. The result says nothing about the markup.",
                 ],
               ].map(([label, n, note]) => (
-                <div key={label as string} className="bg-background p-5">
-                  <dt className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                    {label}
-                  </dt>
-                  <dd className="font-display mt-2 text-4xl text-foreground">
+                <div key={label as string} className="band-rule pt-4">
+                  <dt className="label-line">{label}</dt>
+                  <dd className="figure mt-3">
                     {n as number}
-                    <span className="ml-2 text-base text-muted-foreground">of {total}</span>
+                    <small>of {total}</small>
                   </dd>
-                  <dd className="mt-2 text-sm text-muted-foreground">{note}</dd>
+                  <dd className="mt-3 text-base">{note}</dd>
                 </div>
               ))}
             </dl>
 
-            <p className="mt-6 text-sm text-muted-foreground">
+            <p className="small-print mt-8 max-w-[46em]">
               We withhold the figures if a sweep is incomplete, more than eight days old or
               inconclusive for more than a quarter of the sites.
             </p>
           </div>
         </section>
 
-        <section className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto max-w-[1280px] px-6 py-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              §01 · by cohort
-            </p>
-            <h2 className="font-display mt-3 text-4xl text-balance">
-              How retail and news homepages compare.
-            </h2>
-            <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="band band-ink">
+          <div className="wrap">
+            <h2 className="headline-band max-w-[14em]">How retail and news homepages compare.</h2>
+            <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
               {cohorts.map((c) => (
-                <div key={c.cohort} className="rounded-md border border-hairline bg-background p-6">
-                  <div className="flex items-baseline justify-between font-mono text-xs uppercase tracking-widest">
-                    <span className="text-signal">{c.cohort}</span>
-                    <span className="text-muted-foreground">{c.domains} sites</span>
+                <div key={c.cohort} className="border-t-[3px] border-background pt-4">
+                  <div className="label-line flex items-baseline justify-between gap-4">
+                    <span className="first-letter:uppercase">{c.cohort}</span>
+                    <span>{c.domains} sites</span>
                   </div>
-                  <p className="font-display mt-3 text-3xl">
+                  <p className="headline-row font-display mt-3 text-gold">
                     {c.readable} of {c.observations} with markup
                   </p>
-                  <dl className="mt-4 space-y-1 border-t border-hairline pt-3 font-mono text-xs">
+                  <dl className="mt-5 text-base">
                     {(
                       [
                         ["access restricted", sum(c, CHOSEN)],
@@ -294,9 +282,12 @@ function IndexPage() {
                         ["inconclusive", sum(c, INCONCLUSIVE)],
                       ] as [string, number][]
                     ).map(([k, v]) => (
-                      <div key={k} className="flex justify-between gap-4">
-                        <dt className="text-muted-foreground">{k}</dt>
-                        <dd className="text-foreground">{v}</dd>
+                      <div
+                        key={k}
+                        className="flex justify-between gap-4 border-t border-stone py-2"
+                      >
+                        <dt className="first-letter:uppercase">{k}</dt>
+                        <dd className="font-bold">{v}</dd>
                       </div>
                     ))}
                   </dl>
@@ -306,21 +297,16 @@ function IndexPage() {
           </div>
         </section>
 
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[1280px] px-6 py-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              §02 · every site
-            </p>
-            <h2 className="font-display mt-3 text-4xl text-balance">Results for each homepage.</h2>
-            <p className="mt-4 max-w-2xl text-muted-foreground">
+        <section className="band">
+          <div className="wrap">
+            <h2 className="headline-band">Results for each homepage.</h2>
+            <p className="lede mt-5 max-w-[38em]">
               Follow a finding to see what it means and what to check next.
             </p>
             {cohorts.map((c) => (
               <div key={c.cohort} className="mt-10">
-                <p className="font-mono text-xs uppercase tracking-widest text-signal">
-                  {c.cohort}
-                </p>
-                <div className="mt-3">
+                <h3 className="first-letter:uppercase">{c.cohort}</h3>
+                <div className="mt-4">
                   <DomainList rows={domains.filter((d) => d.cohort === c.cohort)} />
                 </div>
               </div>
@@ -328,15 +314,10 @@ function IndexPage() {
           </div>
         </section>
 
-        <section className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-20 lg:grid-cols-[280px_1fr]">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §03 · method and its limits
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-balance">How this was measured.</h2>
-            </div>
-            <div className="space-y-5 text-muted-foreground">
+        <section className="band band-rule">
+          <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <h2>How this was measured.</h2>
+            <div className="max-w-[38em] space-y-5">
               <p>
                 We identify ourselves as {BOT_TOKEN} and check robots.txt before requesting a page,
                 including after a redirect. We skip disallowed pages. We never use a browser or an
@@ -347,34 +328,27 @@ function IndexPage() {
                 client. If that client cannot confirm the refusal, we mark the check inconclusive. A
                 visible browser challenge can also restrict access.
               </p>
-              <p className="text-foreground">
+              <p>
                 This small, fixed sample cannot represent the wider web. A page can change between
                 checks. The date above shows when we last checked the full set, including sites
                 whose results stayed the same.
               </p>
               <p>
-                <Link to="/why" className="text-signal underline underline-offset-4">
-                  How to interpret a finding
-                </Link>
+                <Link to="/why">How to interpret a finding</Link>
                 {" · "}
-                <Link to="/about/bot" className="text-signal underline underline-offset-4">
-                  What the crawler does
-                </Link>
+                <Link to="/about/bot">What the crawler does</Link>
               </p>
             </div>
           </div>
         </section>
 
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-[820px] px-6 py-16">
-            <p className="text-muted-foreground">
+        <section className="band band-gold">
+          <div className="wrap">
+            <p className="lede max-w-[38em]">
               Check your own homepage for structured markup. Your result stays separate from the
               weekly index.
             </p>
-            <a
-              href="/#check"
-              className="mt-5 inline-block rounded-sm bg-signal px-4 py-2 font-mono text-xs text-background hover:opacity-90"
-            >
+            <a href="/#check" className={buttonVariants({ size: "lg", className: "mt-6" })}>
               Check your homepage
             </a>
           </div>

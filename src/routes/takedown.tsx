@@ -44,7 +44,7 @@ function Takedown() {
   function fieldError(name: Field) {
     if (error?.field !== name) return null;
     return (
-      <p id="request-error" role="alert" className="text-sm text-signal">
+      <p id="request-error" role="alert" className="font-semibold text-destructive">
         {error.message}
       </p>
     );
@@ -109,21 +109,21 @@ function Takedown() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main id="main-content" data-feedback className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="font-display text-5xl">Takedown request</h1>
-        <p className="mt-4 text-muted-foreground">
+      <main id="main-content" data-feedback className="reading wrap band">
+        <h1 className="max-w-[16em]">Takedown request</h1>
+        <p className="lede mt-6">
           Ask us to review a published homepage finding or cached product data. We aim to respond
           within 24 hours. Sending this form does not remove the page.
         </p>
         {receipt ? (
           <div
-            className="mt-8 rounded-md border border-hairline bg-surface p-6"
+            className="mt-8 border-[3px] border-ink p-6"
             role="status"
             tabIndex={-1}
             ref={revealFeedback}
           >
-            <h2 className="font-display text-2xl">Request received</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <h2>Request received</h2>
+            <p className="mt-3">
               We’ll review <strong>{receipt.url}</strong> and reply to{" "}
               <strong>{receipt.email}</strong>.
             </p>
@@ -131,20 +131,14 @@ function Takedown() {
         ) : (
           <form className="mt-8 space-y-5" onSubmit={submit} noValidate>
             <div className="space-y-2">
-              <label className="block text-sm font-medium" htmlFor="takedown-email">
+              <label className="block font-[650]" htmlFor="takedown-email">
                 Your email
               </label>
-              <Input
-                {...control("email")}
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                className="min-h-11 bg-surface"
-              />
+              <Input {...control("email")} type="email" autoComplete="email" maxLength={254} />
               {fieldError("email")}
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium" htmlFor="takedown-url">
+              <label className="block font-[650]" htmlFor="takedown-url">
                 Public page or domain
               </label>
               <Input
@@ -153,12 +147,11 @@ function Takedown() {
                 inputMode="url"
                 spellCheck={false}
                 maxLength={2048}
-                className="min-h-11 bg-surface"
               />
               {fieldError("url")}
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium" htmlFor="takedown-reason">
+              <label className="block font-[650]" htmlFor="takedown-reason">
                 What should we remove and why?
               </label>
               <Textarea
@@ -167,11 +160,10 @@ function Takedown() {
                   error?.field === "reason" ? "reason-hint request-error" : "reason-hint"
                 }
                 maxLength={4000}
-                className="bg-surface"
                 rows={5}
               />
               {fieldError("reason")}
-              <p id="reason-hint" className="text-sm text-muted-foreground">
+              <p id="reason-hint" className="small-print text-muted-foreground">
                 Please leave out passwords, private links and customer details.
               </p>
             </div>
@@ -188,7 +180,7 @@ function Takedown() {
                 tabIndex={-1}
                 ref={revealFeedback}
                 id="request-error"
-                className="text-sm text-signal"
+                className="font-semibold text-destructive"
               >
                 {error.message}
               </p>

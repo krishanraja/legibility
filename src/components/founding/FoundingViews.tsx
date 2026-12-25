@@ -31,7 +31,7 @@ export function Availability({
 }) {
   return (
     <div>
-      <h1 className="font-display text-4xl">Test a product</h1>
+      <h1 className="max-w-[16em]">Test a product</h1>
       <div className="mt-4">
         {state === "unavailable" ? (
           <ReadFailure retry={retry}>
@@ -45,18 +45,18 @@ export function Availability({
           </p>
         )}
       </div>
-      <p className="mt-4 max-w-xl text-muted-foreground">
+      <p className="lede mt-5 max-w-[38em]">
         The Quickstart shows how to read a barcode with an API key. Each trusted result uses one
         read.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-6">
         <a
           href="/docs/quickstart"
-          className="inline-flex min-h-11 items-center text-signal underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-semibold underline"
         >
           Open the Quickstart
         </a>
-        <a href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
+        <a href="/" className="inline-flex min-h-11 items-center underline">
           Check a homepage for free
         </a>
       </div>
@@ -68,9 +68,9 @@ export function Availability({
 export function Intro({ autoTrial = false }: { autoTrial?: boolean }) {
   return (
     <header>
-      <h1 className="font-display text-5xl">{COPY.title}</h1>
+      <h1 className="max-w-[16em]">{COPY.title}</h1>
       <p className="mt-4 text-lg text-foreground">{COPY.lead}</p>
-      <p className="mt-4 text-muted-foreground">{offerText(autoTrial)}</p>
+      <p className="lede mt-5 max-w-[38em]">{offerText(autoTrial)}</p>
       <p className="mt-3 text-sm text-muted-foreground">{COPY.scope}</p>
     </header>
   );
@@ -109,10 +109,7 @@ export function RunForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <label className="block">
-        <span
-          id="product-label"
-          className="font-mono text-xs uppercase tracking-widest text-muted-foreground"
-        >
+        <span id="product-label" className="label-line">
           One product URL or barcode
         </span>
         <Input
@@ -135,7 +132,7 @@ export function RunForm({
             id="reference-error"
             key={inputError.repeat}
             role={inputError.repeat ? "alert" : undefined}
-            className="mt-2 block text-sm text-signal"
+            className="mt-2 block font-semibold text-destructive"
           >
             {inputError.message}
           </span>
@@ -146,9 +143,7 @@ export function RunForm({
         </span>
       </label>
       <label className="block">
-        <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          What you are building (optional)
-        </span>
+        <span className="label-line">What you are building (optional)</span>
         <Input
           readOnly={busy}
           maxLength={2000}
@@ -159,9 +154,7 @@ export function RunForm({
         />
       </label>
       <fieldset disabled={busy}>
-        <legend className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          How you will call it
-        </legend>
+        <legend className="label-line">How you will call it</legend>
         <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
           {(["rest", "mcp"] as const).map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -179,9 +172,7 @@ export function RunForm({
         </div>
       </fieldset>
       <label className="block">
-        <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          Which stores matter to you (optional)
-        </span>
+        <span className="label-line">Which stores matter to you (optional)</span>
         <Input
           readOnly={busy}
           maxLength={500}
@@ -195,12 +186,19 @@ export function RunForm({
       <Button
         type="submit"
         disabled={busy || disabled}
-        className="min-h-11 h-auto bg-signal text-background hover:bg-signal/90"
+        variant="gold"
+        size="lg"
+        className="h-auto whitespace-normal"
       >
         {busy ? "Running the test" : "Run the test"}
       </Button>
       {message && (
-        <p role="alert" ref={revealFeedback} tabIndex={-1} className="text-sm text-signal">
+        <p
+          role="alert"
+          ref={revealFeedback}
+          tabIndex={-1}
+          className="font-semibold text-destructive"
+        >
           {message}
         </p>
       )}
@@ -224,8 +222,8 @@ export function ReportCard({
   focus?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-hairline bg-surface p-5">
-      <h2 ref={focus ? revealFeedback : undefined} tabIndex={-1} className="font-display text-2xl">
+    <div className="border-[3px] border-ink p-5">
+      <h2 ref={focus ? revealFeedback : undefined} tabIndex={-1}>
         {report.title ?? "No product returned"}
       </h2>
       <p className="mt-2 text-sm">
@@ -240,7 +238,7 @@ export function ReportCard({
             <>
               {report.sourcePage ? "Page requested" : "Page tested"} ·{" "}
               <a
-                className="underline underline-offset-4"
+                className="underline"
                 href={report.tested.value}
                 target="_blank"
                 rel="noreferrer noopener"
@@ -256,7 +254,7 @@ export function ReportCard({
             <span className="block">
               Source after redirect ·{" "}
               <a
-                className="underline underline-offset-4"
+                className="underline"
                 href={report.sourcePage}
                 target="_blank"
                 rel="noreferrer noopener"
@@ -273,7 +271,7 @@ export function ReportCard({
           )}
         </p>
       )}
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs text-muted-foreground">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 small-print text-muted-foreground">
         <dt>brand</dt>
         <dd className="text-foreground">{report.brand ?? "none"}</dd>
         <dt>price band</dt>
@@ -385,7 +383,7 @@ export function Welcome({
       )}
       <div className="text-sm">
         {trialUnconfirmed && (
-          <p role="alert" className="mb-2 text-signal">
+          <p role="alert" className="mb-2 font-semibold text-destructive">
             We could not confirm the trial. Check your current allowance before making more reads.
           </p>
         )}
@@ -412,28 +410,19 @@ export function Welcome({
         lgk_your_key in a private MCP configuration.
       </p>
       <div>
-        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          The same read from your terminal
-        </div>
+        <div className="label-line">The same read from your terminal</div>
         <pre
           role="group"
           aria-label="Product read command"
           tabIndex={0}
-          className="mt-2 overflow-x-auto rounded-md border border-hairline bg-surface p-4 font-mono text-xs"
+          className="mt-2 code-block"
         >
           {curlFor(input, "$LEGIBILITY_API_KEY")}
         </pre>
       </div>
       <div>
-        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          Or as an MCP server
-        </div>
-        <pre
-          role="group"
-          aria-label="MCP client settings"
-          tabIndex={0}
-          className="mt-2 overflow-x-auto rounded-md border border-hairline bg-surface p-4 font-mono text-xs"
-        >
+        <div className="label-line">Or as an MCP server</div>
+        <pre role="group" aria-label="MCP client settings" tabIndex={0} className="mt-2 code-block">
           {mcpConfigFor(shown)}
         </pre>
       </div>

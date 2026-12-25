@@ -122,22 +122,14 @@ function AnswerPage() {
       <SiteHeader />
 
       <main id="main-content">
-        <article className="mx-auto max-w-[760px] px-6 py-16">
-          <nav aria-label="Breadcrumb" className="font-mono text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-foreground">
-              Legibility
-            </Link>{" "}
-            /{" "}
-            <Link to="/answers" className="hover:text-foreground">
-              Answers
-            </Link>
+        <article className="wrap band">
+          <nav aria-label="Breadcrumb" className="small-print [&_a]:underline">
+            <Link to="/">Legibility</Link> / <Link to="/answers">Answers</Link>
           </nav>
 
-          <h1 className="font-display mt-6 text-4xl leading-[1.1] text-balance sm:text-5xl">
-            {a.title}
-          </h1>
+          <h1 className="mt-6 max-w-[18em]">{a.title}</h1>
 
-          <p className="mt-4 font-mono text-xs text-muted-foreground">
+          <p className="small-print mt-5 text-muted-foreground">
             By Legibility · Published <time dateTime={a.published}>{a.published}</time>
             {a.updated !== a.published ? (
               <>
@@ -147,72 +139,54 @@ function AnswerPage() {
             ) : null}
           </p>
 
-          <section
-            aria-label="Short answer"
-            className="mt-8 rounded-md border border-hairline border-l-2 border-l-signal bg-surface p-6"
-          >
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">Short answer</p>
-            <p className="mt-3 text-lg leading-relaxed text-foreground">
-              <Inline text={a.answer} />
-            </p>
-          </section>
-
-          <div className="text-muted-foreground">
-            <Blocks blocks={a.body} />
-          </div>
-
-          {a.faq.length ? (
-            <section aria-labelledby="faq" className="mt-14 border-t border-hairline pt-10">
-              <h2 id="faq" className="font-display text-3xl">
-                FAQ
-              </h2>
-              <dl className="mt-6 space-y-6">
-                {a.faq.map((f) => (
-                  <div key={f.q}>
-                    <dt className="font-semibold text-foreground">
-                      <Inline text={f.q} />
-                    </dt>
-                    <dd className="mt-2 text-muted-foreground">
-                      <Inline text={f.a} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-
-          {related.length ? (
-            <section aria-labelledby="related" className="mt-14 border-t border-hairline pt-10">
-              <h2
-                id="related"
-                className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground"
-              >
-                Related answers
-              </h2>
-              <ul className="mt-4 space-y-3">
-                {related.map((r) => (
-                  <li key={r.slug}>
-                    <Link
-                      to="/answers/$slug"
-                      params={{ slug: r.slug }}
-                      className="text-foreground hover:text-signal"
-                    >
-                      {r.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-6 text-sm text-muted-foreground">
-                <Link to="/answers" className="hover:text-foreground">
-                  All answers
-                </Link>{" "}
-                ·{" "}
-                <a href={ANSWERS_FEED_PATH} className="hover:text-foreground">
-                  RSS feed
-                </a>
+          <div className="max-w-[68ch]">
+            <section aria-label="Short answer" className="band-gold mt-9 p-6">
+              <p className="label-line">Short answer</p>
+              <p className="lede mt-2">
+                <Inline text={a.answer} />
               </p>
             </section>
-          ) : null}
+
+            <div>
+              <Blocks blocks={a.body} />
+            </div>
+
+            {a.faq.length ? (
+              <section aria-labelledby="faq" className="band-rule mt-14 pt-10">
+                <h2 id="faq">FAQ</h2>
+                <dl className="mt-6 space-y-6">
+                  {a.faq.map((f) => (
+                    <div key={f.q}>
+                      <dt className="font-bold">
+                        <Inline text={f.q} />
+                      </dt>
+                      <dd className="mt-2">
+                        <Inline text={f.a} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+
+            {related.length ? (
+              <section aria-labelledby="related" className="band-rule mt-14 pt-10">
+                <h2 id="related">Related answers</h2>
+                <ul className="mt-5 space-y-3">
+                  {related.map((r) => (
+                    <li key={r.slug}>
+                      <Link to="/answers/$slug" params={{ slug: r.slug }}>
+                        {r.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="small-print mt-6">
+                  <Link to="/answers">All answers</Link> · <a href={ANSWERS_FEED_PATH}>RSS feed</a>
+                </p>
+              </section>
+            ) : null}
+          </div>
         </article>
       </main>
 

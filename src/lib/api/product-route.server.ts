@@ -16,6 +16,7 @@ import {
   type SingleTool,
 } from "./product-read.server";
 import { reserveRead, UNCERTAIN_USAGE } from "./read-receipt";
+import { sealRead } from "./seal.server";
 import { recordUsage } from "./usage";
 import { comparison } from "./worker-result";
 
@@ -198,8 +199,13 @@ export async function handleProduct(request: Request, tool: Tool) {
   )
     return json(UNCERTAIN_USAGE, 503, headers);
   if (!envelope) return json(readError(error, !!input.name), status, headers);
+  const receipt = await sealRead(envelope, principal.userId);
   return json(
-    tool === "brief_product" ? { ...envelope, brief: composeBrief(envelope) } : envelope,
+    {
+      ...envelope,
+      ...(tool === "brief_product" ? { brief: composeBrief(envelope) } : {}),
+      ...(receipt ? { receipt } : {}),
+    },
     status,
     headers,
   );

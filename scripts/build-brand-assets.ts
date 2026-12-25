@@ -1,78 +1,89 @@
 /**
- * Generate the favicon set, the social cards and the email lockup from one definition of the mark.
+ * Generate the favicon set, the social cards, the email lockup and the black wordmark from one
+ * definition of the mark.
  *
- * The previous public/favicon.png and apple-touch-icon.png were the same 2000x2000 file
- * (52 KB served for a 16 pixel tab icon), and public/og.png still carried the dead "plinth"
- * wordmark and the dead onplinth.io host. Both are generated here instead, so the mark is
- * drawn once and every size is derived from it.
- *
- * The mark is the brand icon in src/assets/legibility-icon-and-favicon.png (three bars on a
- * base), redrawn on a 32 unit grid. The bars are thickened relative to the 2000 pixel
- * original so they survive at 16 pixels, where the original proportions render as a blur.
+ * The mark is three bars on a base with square ends, the same drawing as
+ * src/components/site/Mark.tsx. For an icon it is redrawn on a 32 unit grid with thicker bars,
+ * so it survives at 16 pixels, where the header's proportions render as a blur.
  *
  * Rendering needs a Chromium binary, so this is a maintenance script, not a build or CI step.
  * The outputs are committed. Re-run only when the mark or a card changes:
  *
- *   CHROME=/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell \
- *   FONT_CSS=/path/to/local-google-fonts.css \
+ *   CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-linux/headless_shell \
  *   bun scripts/build-brand-assets.ts
  *
  * Use the headless shell rather than full Chromium: full Chromium in headless mode reserves
  * part of the window for browser chrome, so a 16x16 screenshot comes back clipped.
  *
- * For the site header and footer alone, run bun scripts/build-brand-assets.ts --site.
- * These lossless PNGs are resized directly from the approved art, with no Chromium
- * dependency. Keep the original files for future sizes and email rendering.
+ * The cards are set in Encode Sans, read from the same package the site serves it from, so a
+ * render needs no network.
  *
- * FONT_CSS is optional: a stylesheet with @font-face rules for Instrument Serif and JetBrains
- * Mono pointing at local files, so the render needs no network. Without it the cards fall
- * back to the system serif and monospace.
+ * public/email/legibility-logo.png is the earlier lockup on a cream ground. This script no
+ * longer writes it. It stays until the hosted sign-in emails are switched to
+ * legibility-logo-black.png, because the emails in people's inboxes load it by name.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { code128 } from "../src/lib/code128";
 
 const ROOT = resolve(import.meta.dir, "..");
 const PUBLIC = resolve(ROOT, "public");
+const ASSETS = resolve(ROOT, "src/assets");
 
 // The sRGB render of the oklch tokens in src/styles.css, so the icons and cards match the page.
 // src/test/brand-colours.test.ts fails if a token moves and these do not.
-export const NAVY = "#071725"; // foreground
-export const CREAM = "#F4EDE5"; // background
-export const SIGNAL = "#A74210"; // signal
-export const HAIRLINE = "#D2CDC5"; // hairline
-export const STONE = "#675F54"; // stone
-export const MUTED_FOREGROUND = "#3D4955"; // muted-foreground
+export const INK = "#0B0B0B"; // foreground
+export const PAPER = "#FFFFFF"; // background
+export const GOLD = "#E9B626"; // gold
+export const HAIRLINE = "#C8C8C8"; // hairline
+export const MUTED_FOREGROUND = "#595959"; // muted-foreground
 
-/** The glyph on a 32 unit grid: three bars, the middle one tallest, on a base. */
+/**
+ * The glyph on a 32 unit grid: three square-ended bars, the middle one tallest, on a base.
+ * Every edge sits on an even unit, so at 16 pixels each bar is two whole pixels with no blur.
+ */
 function glyph(fill: string): string {
   return [
-    `<rect x="8.75" y="9.5" width="3.5" height="13.5" rx="1.75" fill="${fill}"/>`,
-    `<rect x="14.25" y="5" width="3.5" height="18" rx="1.75" fill="${fill}"/>`,
-    `<rect x="19.75" y="9.5" width="3.5" height="13.5" rx="1.75" fill="${fill}"/>`,
-    `<rect x="7.5" y="24.5" width="17" height="2.5" rx="1.25" fill="${fill}"/>`,
+    `<rect x="6" y="10" width="4" height="12" fill="${fill}"/>`,
+    `<rect x="14" y="4" width="4" height="18" fill="${fill}"/>`,
+    `<rect x="22" y="8" width="4" height="14" fill="${fill}"/>`,
+    `<rect x="4" y="24" width="24" height="4" fill="${fill}"/>`,
   ].join("");
 }
 
 /**
- * The mark as an SVG.
- *  - "tab": rounded square, for browser tabs (favicon.svg, ico, 16/32 png).
- *  - "full": full-bleed square, for apple-touch and manifest "any" icons (the OS rounds it).
- *  - "maskable": full-bleed with the glyph inside the central safe zone (80 percent).
+ * The mark as an SVG: ink on a white square.
+ *  - "tab": for browser tabs (favicon.svg, ico, 16/32 png).
+ *  - "full": for apple-touch and manifest "any" icons, with a little more margin.
+ *  - "maskable": the glyph inside the central safe zone (80 percent).
  */
 export function markSvg(kind: "tab" | "full" | "maskable"): string {
-  const bg =
-    kind === "tab"
-      ? `<rect width="32" height="32" rx="7" fill="${NAVY}"/>`
-      : `<rect width="32" height="32" fill="${NAVY}"/>`;
+  const bg = `<rect width="32" height="32" fill="${PAPER}"/>`;
   const inner =
     kind === "maskable"
-      ? `<g transform="translate(16 16) scale(0.72) translate(-16 -16)">${glyph(CREAM)}</g>`
+      ? `<g transform="translate(16 16) scale(0.72) translate(-16 -16)">${glyph(INK)}</g>`
       : kind === "full"
-        ? `<g transform="translate(16 16) scale(0.86) translate(-16 -16)">${glyph(CREAM)}</g>`
-        : glyph(CREAM);
+        ? `<g transform="translate(16 16) scale(0.86) translate(-16 -16)">${glyph(INK)}</g>`
+        : glyph(INK);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${bg}${inner}</svg>\n`;
+}
+
+/** The header's mark (Mark.tsx), for the lockups. */
+function lineMark(height: number): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 56" height="${height}" fill="${INK}"><rect x="3" y="14" width="6" height="32"/><rect x="14" y="0" width="6" height="46"/><rect x="25" y="8" width="6" height="38"/><rect x="0" y="50" width="34" height="6"/></svg>`;
+}
+
+/** A Code 128 barcode of the text as an SVG, with its ten module margin inside the drawing. */
+function barcodeSvg(text: string): string {
+  const symbol = code128(text);
+  if (!symbol) throw new Error(`Code 128 set B cannot carry ${JSON.stringify(text)}`);
+  const width = symbol.modules + 20;
+  const bars = symbol.bars
+    .map((b) => `<rect x="${b.x + 10}" y="0" width="${b.w}" height="100" fill="${INK}"/>`)
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 100" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="${width}" height="100" fill="${PAPER}"/>${bars}</svg>`;
 }
 
 /** An ICO container holding PNG payloads (supported by every current browser). */
@@ -100,75 +111,87 @@ export function icoFromPngs(pngs: { size: number; data: Buffer }[]): Buffer {
 
 type Card = {
   file: string;
-  eyebrow: string;
   headline: string;
-  italic: string;
   body: string;
-  chips: string[];
+  notes: string[];
 };
 
 const CARDS: Card[] = [
   {
     file: "og.png",
-    eyebrow: "Machine readability, measured",
-    headline: "Can a machine",
-    italic: "read your website?",
+    headline: "Can a machine read your website?",
     body: "Check what a crawler can read on your homepage. See the evidence and find out what to change.",
-    chips: ["Free site check", "REST + MCP"],
+    notes: ["Free site check", "REST + MCP"],
   },
   {
     file: "og-answers.png",
-    eyebrow: "Answers",
-    headline: "Straight answers",
-    italic: "for agent builders.",
+    headline: "Straight answers for agent builders.",
     body: "How to read a product page, check its sources and use the confidence score before acting on a price.",
-    chips: ["MCP", "Product data", "Source checks"],
+    notes: ["MCP", "Product data", "Source checks"],
   },
 ];
 
-function cardHtml(c: Card, fontCss: string): string {
-  const mark = markSvg("tab").replace("<svg ", '<svg width="64" height="64" ');
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
-${fontCss}
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:1200px;height:630px;background:${CREAM};color:${NAVY}}
-body{padding:58px 72px 54px;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;position:relative}
-body::before{content:"";position:absolute;inset:24px;border:1px solid ${HAIRLINE};border-radius:6px}
-.top{display:flex;align-items:center;gap:20px}
-.word{font-family:"Instrument Serif",Georgia,serif;font-size:52px;letter-spacing:-0.5px}
-.eyebrow{margin-top:34px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:20px;letter-spacing:5px;text-transform:uppercase;color:${SIGNAL}}
-h1{margin-top:14px;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:84px;line-height:0.98;letter-spacing:-1.5px}
-h1 em{display:block;color:${STONE}}
-p{margin-top:20px;max-width:900px;font-size:23px;line-height:1.4;color:${MUTED_FOREGROUND}}
-.foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between}
-.host{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:22px;color:${MUTED_FOREGROUND}}
-.chips{display:flex;gap:12px}
-.chip{background:${NAVY};color:${CREAM};font-family:"JetBrains Mono",ui-monospace,monospace;font-size:19px;padding:10px 18px;border-radius:6px}
-</style></head><body>
-<div class="top">${mark}<span class="word">Legibility</span></div>
-<div class="eyebrow">${c.eyebrow}</div>
-<h1>${c.headline}<em>${c.italic}</em></h1>
-<p>${c.body}</p>
-<div class="foot"><span class="host">legibility.io</span><span class="chips">${c.chips
-    .map((t) => `<span class="chip">${t}</span>`)
-    .join("")}</span></div>
-</body></html>`;
+const HOST = "legibility.io";
+
+/** Encode Sans from the package the site serves, with the width axis the headlines need. */
+function fontCss(): string {
+  const file = resolve(
+    ROOT,
+    "node_modules/@fontsource-variable/encode-sans/files/encode-sans-latin-standard-normal.woff2",
+  );
+  return `@font-face{font-family:"Encode Sans Variable";font-weight:100 900;font-stretch:75% 125%;src:url("file://${file}") format("woff2")}`;
 }
 
 /**
- * The email lockup: the site header's icon (56px) and wordmark (40px), 12px apart, drawn at 2x
- * on the page ground. The auth emails in supabase/templates show it at 206x56, on the same
- * ground, so the image edge never shows.
+ * A social card, 1200 by 630: the site's address as a real barcode across the top, the
+ * headline in one colour, and a gold bar carrying the address in ink. The barcode is 1188
+ * pixels wide, six for each of its 198 modules, so every bar lands on whole pixels.
+ */
+function cardHtml(c: Card): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+${fontCss()}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1200px;height:630px;background:${PAPER};color:${INK}}
+body{display:flex;flex-direction:column;font-family:"Encode Sans Variable",system-ui,sans-serif;font-weight:430}
+.bars{width:1188px;height:150px;margin:0 6px;flex:none}
+.bars svg{display:block;width:100%;height:100%}
+main{flex:1;padding:34px 60px 0}
+h1{max-width:1000px;font-weight:850;font-stretch:125%;font-size:76px;line-height:.96;letter-spacing:-.04em;word-spacing:.06em;text-wrap:balance}
+p{margin-top:24px;max-width:900px;font-size:27px;line-height:1.34;letter-spacing:-.012em}
+.foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:32px;height:92px;padding:0 60px;background:${GOLD};color:${INK}}
+.host{display:flex;align-items:center;gap:18px;font-weight:850;font-stretch:125%;font-size:36px;letter-spacing:-.04em}
+.host svg{display:block}
+.notes{font-size:24px;font-weight:650}
+</style></head><body>
+<div class="bars">${barcodeSvg(HOST)}</div>
+<main><h1>${c.headline}</h1><p>${c.body}</p></main>
+<div class="foot"><span class="host">${lineMark(46)}${HOST}</span><span class="notes">${c.notes.join(", ")}</span></div>
+</body></html>`;
+}
+
+/** The wordmark's letters in ink: the master's alpha channel, filled with one colour. */
+function wordmarkHtml(width: number, height: number, ground: string): string {
+  const master = `file://${resolve(ASSETS, "legibility-wordmark-new.png.png")}`;
+  return `<!doctype html><html><head><style>
+html,body{margin:0;width:${width}px;height:${height}px;overflow:hidden;background:${ground}}
+i{display:block;width:${width}px;height:${height}px;background:${INK};-webkit-mask:url("${master}") center/contain no-repeat;mask:url("${master}") center/contain no-repeat}
+</style></head><body><i></i></body></html>`;
+}
+
+/**
+ * The email lockup: the mark (88px) and the black wordmark (80px tall), drawn at 2x on a white
+ * ground. The auth emails in supabase/templates show it at 206x56, on white, so the image edge
+ * never shows.
  */
 function emailLockupHtml(): string {
-  const asset = (file: string) => `file://${resolve(ROOT, "src/assets", file)}`;
+  const master = `file://${resolve(ASSETS, "legibility-wordmark-new.png.png")}`;
   return `<!doctype html><html><head><style>
-html,body{margin:0;width:413px;height:112px;overflow:hidden;background:${CREAM}}
-body{display:flex;align-items:center;gap:24px}
-img{display:block}
+html,body{margin:0;width:413px;height:112px;overflow:hidden;background:${PAPER}}
+body{display:flex;align-items:center;gap:22px}
+svg{display:block}
+i{display:block;width:277px;height:80px;background:${INK};-webkit-mask:url("${master}") left center/contain no-repeat;mask:url("${master}") left center/contain no-repeat}
 </style></head><body>
-<img src="${asset("legibility-icon-and-favicon.png")}" height="112" alt="">
-<img src="${asset("legibility-wordmark-new.png.png")}" height="80" alt="">
+${lineMark(88)}<i></i>
 </body></html>`;
 }
 
@@ -180,18 +203,18 @@ function main() {
     );
     process.exit(1);
   }
-  const fontCss = process.env.FONT_CSS ? readFileSync(process.env.FONT_CSS, "utf8") : "";
-  const fontBase = process.env.FONT_CSS ? resolve(process.env.FONT_CSS, "..") : "";
   const work = mkdtempSync(join(tmpdir(), "brand-"));
 
   const shoot = (html: string, w: number, h: number, out: string, transparent: boolean) => {
-    const page = join(fontBase || work, `render-${w}x${h}-${Date.now()}.html`);
+    const page = join(work, `render-${w}x${h}-${Date.now()}.html`);
     writeFileSync(page, html);
     execFileSync(chrome, [
       "--no-sandbox",
       "--disable-gpu",
       "--hide-scrollbars",
       "--force-device-scale-factor=1",
+      "--allow-file-access-from-files",
+      "--virtual-time-budget=3000",
       ...(transparent ? ["--default-background-color=00000000"] : []),
       `--window-size=${w},${h}`,
       `--screenshot=${out}`,
@@ -237,16 +260,22 @@ function main() {
   for (const c of CARDS) {
     writeFileSync(
       resolve(PUBLIC, c.file),
-      shoot(cardHtml(c, fontCss), 1200, 630, join(work, c.file), false),
+      shoot(cardHtml(c), 1200, 630, join(work, c.file), false),
     );
   }
 
-  // Email lockup, 413x112.
+  // Email lockup, 413x112, under a new name. The earlier legibility-logo.png is left alone.
   writeFileSync(
-    resolve(PUBLIC, "email/legibility-logo.png"),
+    resolve(PUBLIC, "email/legibility-logo-black.png"),
     shoot(emailLockupHtml(), 413, 112, join(work, "email-logo.png"), false),
   );
-  console.log("Wrote favicon set, manifest icons, social cards and email lockup to public/.");
+
+  // The black wordmark the header and footer draw, 574x166 on a clear ground.
+  writeFileSync(
+    resolve(ASSETS, "legibility-wordmark-black.png"),
+    shoot(wordmarkHtml(574, 166, "transparent"), 574, 166, join(work, "wordmark.png"), true),
+  );
+  console.log("Wrote favicon set, manifest icons, social cards, email lockup and black wordmark.");
 }
 
 // Allow four device pixels for each CSS pixel at the normal type size.

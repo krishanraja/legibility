@@ -11,10 +11,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { APP_ORIGIN, MCP_URL, API_BASE } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
+import { buttonVariants } from "@/components/ui/button";
 
 import appCss from "../styles.css?url";
-import serif from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
-import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import encode from "@fontsource-variable/encode-sans/files/encode-sans-latin-standard-normal.woff2?url";
 import { reportError } from "../lib/error-reporting";
 import { startMeasurement } from "@/lib/measurement";
 import { recordLanding } from "@/lib/attribution-client";
@@ -26,17 +26,12 @@ function NotFoundComponent() {
       id="main-content"
       className="flex min-h-screen items-center justify-center bg-background px-4"
     >
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+      <div className="max-w-xl text-center">
+        <h1 className="font-display text-[clamp(6rem,30vw,11rem)]">404</h1>
+        <h2 className="mt-6">Page not found</h2>
+        <p className="mt-4">The page you're looking for doesn't exist or has been moved.</p>
+        <div className="mt-8">
+          <Link to="/" className={buttonVariants({ size: "lg" })}>
             Go home
           </Link>
         </div>
@@ -56,27 +51,22 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       id="main-content"
       className="flex min-h-screen items-center justify-center bg-background px-4"
     >
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="max-w-xl text-center">
+        <h1 className="text-[2.75rem] max-[700px]:text-[1.8125rem]">This page didn't load</h1>
+        <p className="mt-4">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className={buttonVariants({ size: "lg" })}
           >
             Try again
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
             Go home
           </a>
         </div>
@@ -102,9 +92,9 @@ export const Route = createRootRoute({
       { name: "application-name", content: "Legibility" },
       { name: "apple-mobile-web-app-title", content: "Legibility" },
       { name: "author", content: "Legibility" },
-      // Browser chrome colour, matched to the page background (cream). One tag only: TanStack
+      // Browser chrome colour, matched to the page background (white). One tag only: TanStack
       // keeps a single meta per name, so a light/dark pair would silently lose one half.
-      { name: "theme-color", content: "#F4EDE5" },
+      { name: "theme-color", content: "#FFFFFF" },
     ],
     // JSON-LD structured data: what Google rich results AND AI answer engines consume.
     // Fitting for a product-data company to ship clean structured data about itself.
@@ -209,8 +199,8 @@ export const Route = createRootRoute({
       { rel: "manifest", href: "/site.webmanifest" },
       // Machine-readable summaries for answer engines and agents.
       { rel: "alternate", type: "text/plain", title: "llms.txt", href: "/llms.txt" },
-      { rel: "preload", href: serif, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
-      { rel: "preload", href: inter, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      // One face carries every word. The code face loads only where code is shown.
+      { rel: "preload", href: encode, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   shellComponent: RootShell,
@@ -248,7 +238,7 @@ function RootShell({ children }: { children: ReactNode }) {
         {/* WCAG 2.4.1 Bypass Blocks. Visually hidden until focused by keyboard. */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-foreground focus:px-4 focus:py-2 focus:font-mono focus:text-sm focus:text-background"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-foreground focus:px-4 focus:py-2 focus:font-bold focus:text-background"
         >
           Skip to content
         </a>

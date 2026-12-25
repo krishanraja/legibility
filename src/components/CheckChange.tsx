@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { compareChecks, developerNote, label, type Reading } from "./check-change";
 
 function Note({ text }: { text: string }) {
@@ -15,25 +16,23 @@ function Note({ text }: { text: string }) {
     }
   }
   return (
-    <details className="mt-3 border-t border-hairline">
-      <summary className="cursor-pointer py-3 font-medium text-signal">Developer note</summary>
+    <details className="mt-4 border-t-[3px] border-ink">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold underline">
+        Developer note
+      </summary>
       <textarea
         aria-label="Developer note"
         readOnly
         ref={field}
         value={text}
         rows={7}
-        className="block w-full rounded-sm border border-hairline bg-background p-3 text-base"
+        className="block w-full border-[3px] border-ink bg-background p-3 font-mono text-base"
       />
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={copy}
-          className="min-h-11 rounded-sm bg-signal px-4 py-2 font-medium text-background"
-        >
+        <button type="button" onClick={copy} className={buttonVariants({ variant: "outline" })}>
           Copy note
         </button>
-        <span role="status" className="text-sm">
+        <span role="status" className="text-base">
           {status}
         </span>
       </div>
@@ -46,24 +45,20 @@ export function CheckChange({ before, after }: { before?: Reading; after: Readin
   return (
     <>
       {change && before && (
-        <section
-          aria-label="Check the change"
-          className="mt-5 rounded-md bg-[#102a30] p-4 text-[#fffaf2] sm:p-5"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-[#ffbb8d]">
-            Check the change
-          </p>
-          <h3 className="mt-2 font-display text-2xl">{change}</h3>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <section aria-label="Check the change" className="band-ink mt-6 p-4 sm:p-6">
+          {/* An ink band inside the result: white text, gold for the two readings' names. */}
+          <p className="text-base font-[650]">Check the change</p>
+          <h3 className="mt-2">{change}</h3>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
             {[before, after].map((r, i) => (
-              <div key={r.checked_at} className="min-w-0 border-t border-white/30 pt-3">
-                <p className="font-mono text-xs text-[#ffbb8d]">{i ? "Latest" : "Before"}</p>
-                <time className="text-xs text-[#d7e7e6]" dateTime={r.checked_at}>
+              <div key={r.checked_at} className="min-w-0 border-t-[3px] border-background pt-3">
+                <p className="font-[750] text-gold">{i ? "Latest" : "Before"}</p>
+                <time className="text-base" dateTime={r.checked_at}>
                   {new Date(r.checked_at).toISOString().slice(0, 19).replace("T", " ")} UTC
                 </time>
-                <p className="mt-2 font-semibold">{label(r)}</p>
-                <p className="mt-1 text-sm">{r.detail ?? "No detail recorded"}</p>
-                <p className="mt-2 font-mono text-xs text-[#d7e7e6]">
+                <p className="mt-2 font-bold">{label(r)}</p>
+                <p className="mt-1 text-base">{r.detail ?? "No detail recorded"}</p>
+                <p className="mt-2 text-base">
                   {r.method} · {r.http_status ? "HTTP " + r.http_status : "No status recorded"}
                 </p>
               </div>

@@ -4,24 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+// Square, with a 3px ink border and no shadow. Hover swaps the fill and the text, which reads
+// on white, on gold and on ink alike. The page's own 3px focus outline shows on every button.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap border-[3px] text-base font-[750] leading-none cursor-pointer transition-colors disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        outline:
-          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "border-ink bg-ink text-background hover:bg-background hover:text-ink",
+        // The one main action of a page. Gold is a fill under ink text and nothing else.
+        gold: "border-ink bg-gold text-ink hover:bg-ink hover:text-gold",
+        destructive:
+          "border-destructive bg-destructive text-destructive-foreground hover:bg-background hover:text-destructive",
+        outline: "border-ink bg-transparent text-ink hover:bg-ink hover:text-background",
+        secondary: "border-ink bg-secondary text-ink hover:bg-ink hover:text-background",
+        ghost: "border-transparent text-ink hover:border-ink",
+        link: "border-transparent px-0 text-ink underline underline-offset-4",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9",
+        default: "min-h-11 px-4 py-2",
+        sm: "min-h-11 px-3 py-2",
+        lg: "min-h-14 px-6 pt-[17px] pb-[18px] text-[1.1875rem]",
+        icon: "size-11",
       },
     },
     defaultVariants: {

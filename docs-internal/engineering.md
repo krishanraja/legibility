@@ -9,7 +9,8 @@
   files beside them. Compare decoded bytes and conditional requests using `Accept-Encoding`.
   The `VERCEL` build leaves static delivery to the host. The setting does not compress
   server-rendered pages or private API responses.
-- **Styling:** Tailwind v4 via `src/styles.css`, semantic tokens only (Editorial Warm).
+- **Styling:** Tailwind v4 via `src/styles.css`, semantic tokens only (black, white and gold;
+  see [design.md](./design.md)).
 - **Backend:** Supabase, the project named in `supabase/config.toml` (own project since
   2026-09-23; the earlier one now belongs to CTRL; Lovable has been ejected).
   Postgres 17, RLS on every table, PostgREST, Auth, `pg_cron` for the cache purge and the daily

@@ -10,7 +10,7 @@ import { createHash, randomBytes, verify, X509Certificate } from "node:crypto";
 export const CLOCK_URL = "http://timestamp.digicert.com";
 export const CLOCK_NAME = "DigiCert";
 /** SHA-256 of the public key of DigiCert Trusted Root G4, the root this clock hangs from. */
-const ROOT_KEY = "59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c";
+const DIGICERT_ROOT = "59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c";
 
 const SHA256 = "608648016503040201";
 const SIGNED_DATA = "2a864886f70d010702";
@@ -129,7 +129,7 @@ export function readStamp(reply: Buffer, data: string, nonce?: Buffer): string {
       Date.parse(link.validFrom) <= time && time <= Date.parse(link.validTo),
       "A certificate was not valid at that time.",
     );
-    if (sha256(link.publicKey.export({ type: "spki", format: "der" })) === ROOT_KEY) return at;
+    if (sha256(link.publicKey.export({ type: "spki", format: "der" })) === DIGICERT_ROOT) return at;
     seen.add(link);
     const lower = link;
     const issuer = certificates.find(

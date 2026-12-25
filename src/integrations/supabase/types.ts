@@ -79,28 +79,37 @@ export type Database = {
       };
       kept_rows: {
         Row: {
+          claims: string | null;
           day: string;
           kind: string;
           line: string;
           n: number;
           page: string;
+          said: string | null;
           shop: string;
+          status: number | null;
         };
         Insert: {
+          claims?: string | null;
           day: string;
           kind: string;
           line: string;
           n: number;
           page: string;
+          said?: string | null;
           shop: string;
+          status?: number | null;
         };
         Update: {
+          claims?: string | null;
           day?: string;
           kind?: string;
           line?: string;
           n?: number;
           page?: string;
+          said?: string | null;
           shop?: string;
+          status?: number | null;
         };
         Relationships: [
           {

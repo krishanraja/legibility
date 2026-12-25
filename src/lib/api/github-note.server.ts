@@ -22,6 +22,19 @@ const keySet = z.object({
   keys: z.array(z.looseObject({ kid: z.string(), kty: z.literal("RSA") })),
 });
 
+type Keys = z.infer<typeof keySet>["keys"];
+let held: { keys: Keys; until: number } | null = null;
+/** GitHub's keys, asked for at most once in five minutes however many notes arrive. */
+async function gitHubKeys(now: number): Promise<Keys> {
+  if (held && now < held.until) return held.keys;
+  const response = await fetch(`${ISSUER}/.well-known/jwks`, {
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+  held = { ...keySet.parse(await response.json()), until: now + 300_000 };
+  return held.keys;
+}
+
 /** True only for a note GitHub signed for the record job on main, now. */
 export async function isRecordJob(authorization: string | null, now = Date.now()) {
   const token = /^Bearer ([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(authorization ?? "");
@@ -33,12 +46,7 @@ export async function isRecordJob(authorization: string | null, now = Date.now()
     const said = claims.parse(read(body));
     const seconds = now / 1000;
     if (said.nbf > seconds + 60 || said.exp < seconds) return false;
-    const response = await fetch(`${ISSUER}/.well-known/jwks`, {
-      redirect: "error",
-      signal: AbortSignal.timeout(5000),
-    });
-    const { keys } = keySet.parse(await response.json());
-    const jwk = keys.find((key) => key.kid === kid);
+    const jwk = (await gitHubKeys(now)).find((key) => key.kid === kid);
     return (
       !!jwk &&
       verify(

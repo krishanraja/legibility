@@ -42,6 +42,11 @@ const lamp = (price: number, claims?: string, status = 200) =>
     price,
     ...(claims ? { claims } : {}),
   });
+/** The columns the app writes beside a line, and the line itself. */
+const beside = (line: string) => ({
+  status: JSON.parse(line).status,
+  claims: JSON.parse(line).claims,
+});
 const keep = async (day: string, seal: string, before: string | null, line = lamp(60)) => {
   const [row] = await rows<{ state: string }>(
     `SELECT public.keep_day($1, $2, $3, 'list', 'stamp', '2026-12-25T06:00:00Z', $4, $5) AS state`,
@@ -51,8 +56,22 @@ const keep = async (day: string, seal: string, before: string | null, line = lam
       before,
       JSON.stringify([
         { n: 0, page: "shop.example/terms", shop: "shop.example", kind: "terms", line: "{}" },
-        { n: 1, page: "shop.example/lamp", shop: "shop.example", kind: "product", line },
-        { n: 2, page: "shop.example/lamp", shop: "shop.example", kind: "product", line: lamp(99) },
+        {
+          n: 1,
+          page: "shop.example/lamp",
+          shop: "shop.example",
+          kind: "product",
+          ...beside(line),
+          line,
+        },
+        {
+          n: 2,
+          page: "shop.example/lamp",
+          shop: "shop.example",
+          kind: "product",
+          status: 200,
+          line: lamp(99),
+        },
       ]),
       JSON.stringify([{ id: sha(words), words }]),
     ],
@@ -154,8 +173,8 @@ describe("the record's days", () => {
   it("offers no proof for a day with no list of pages or no outside stamp", async () => {
     await db.query("INSERT INTO public.kept_days (day, seal) VALUES ('2026-12-25', 's')");
     await db.query(
-      `INSERT INTO public.kept_rows (day, n, page, shop, kind, line)
-       VALUES ('2026-12-25', 0, 'shop.example/lamp', 'shop.example', 'product', $1)`,
+      `INSERT INTO public.kept_rows (day, n, page, shop, kind, status, line)
+       VALUES ('2026-12-25', 0, 'shop.example/lamp', 'shop.example', 'product', 200, $1)`,
       [lamp(60)],
     );
     expect(await rows("SELECT sealed FROM public.kept_page('shop.example/lamp')")).toEqual([
@@ -169,8 +188,8 @@ describe("the record's days", () => {
   it("does not hold a day the shop did not answer", async () => {
     await db.query("INSERT INTO public.kept_days (day, seal) VALUES ('2026-12-25', 's')");
     await db.query(
-      `INSERT INTO public.kept_rows (day, n, page, shop, kind, line)
-       VALUES ('2026-12-25', 0, 'shop.example/lamp', 'shop.example', 'product', $1)`,
+      `INSERT INTO public.kept_rows (day, n, page, shop, kind, status, line)
+       VALUES ('2026-12-25', 0, 'shop.example/lamp', 'shop.example', 'product', 403, $1)`,
       [lamp(60, undefined, 403)],
     );
     expect(await rows("SELECT * FROM public.kept_page('shop.example/lamp')")).toEqual([]);
@@ -194,26 +213,66 @@ describe("the record's days", () => {
     await refused(() => db.query("UPDATE public.kept_rows SET line = 'x'"), /never changed/);
   });
 
-  it("counts each answer, and lists a page we do not hold until a day holds it", async () => {
-    const ask = (days: number) =>
-      rows(
-        `SELECT public.note_sale_check('shop.example/lamp', 'https://shop.example/lamp', $1,
-         'rest', 'agent', 'digest')`,
-        [days],
-      );
-    await ask(0);
-    await ask(0);
-    expect(await rows("SELECT page, times FROM public.asked_pages")).toEqual([
-      { page: "shop.example/lamp", times: 2 },
+  it("reads a line that the database would not read as JSON", async () => {
+    const odd = '{"url":"https://shop.example/lamp","status":200,"name":"Lamp \\ud83d \\u0000"}';
+    expect(await keep("2026-12-25", "seal one", null, odd)).toBe("kept");
+    expect(await rows("SELECT line FROM public.kept_page('shop.example/lamp')")).toEqual([
+      { line: odd },
     ]);
+    expect(
+      await rows("SELECT line FROM public.kept_proof('shop.example/lamp', NULL, NULL)"),
+    ).toEqual([{ line: odd }]);
+  });
+
+  const ask = (page: string, days = 0, caller = "digest") =>
+    rows(`SELECT public.note_sale_check($1, 'https://' || $1, $2, 'rest', 'agent', $3)`, [
+      page,
+      days,
+      caller,
+    ]);
+
+  it("lists a page we do not hold, at a shop we read, until a day holds it", async () => {
     await keep("2026-12-25", "seal one", null);
-    await ask(1);
-    expect(await rows("SELECT page FROM public.asked_pages")).toEqual([]);
-    expect(await rows("SELECT days_held FROM public.sale_checks ORDER BY id")).toEqual([
-      { days_held: 0 },
-      { days_held: 0 },
-      { days_held: 1 },
+    await ask("shop.example/vase");
+    await ask("shop.example/vase");
+    await ask("other.example/vase");
+    await ask("shop.example/" + "v".repeat(2000));
+    await ask("shop.example/lamp", 1);
+    expect(await rows("SELECT page, times FROM public.asked_pages")).toEqual([
+      { page: "shop.example/vase", times: 2 },
     ]);
+    expect(
+      await rows("SELECT max(length(page)) AS longest, count(*)::int AS n FROM public.sale_checks"),
+    ).toEqual([{ longest: 300, n: 5 }]);
+    const vase = lamp(20).replace("lamp", "vase");
+    await db.query("UPDATE public.asked_pages SET page = 'shop.example/lamp'");
+    expect(await keep("2026-12-26", "seal two", sha("seal one"), vase)).toBe("kept");
+    expect(await rows("SELECT page FROM public.asked_pages")).toEqual([]);
+  });
+
+  it("writes at most a thousand lines a day for one caller", async () => {
+    await db.exec(`INSERT INTO public.sale_checks (page, days_held, route, caller)
+      SELECT 'p', 0, 'rest', 'busy' FROM generate_series(1, 1000)`);
+    await ask("shop.example/lamp", 1, "busy");
+    await ask("shop.example/lamp", 1, "quiet");
+    expect(
+      await rows(
+        "SELECT caller, count(*)::int AS n FROM public.sale_checks GROUP BY caller ORDER BY caller",
+      ),
+    ).toEqual([
+      { caller: "busy", n: 1000 },
+      { caller: "quiet", n: 1 },
+    ]);
+  });
+
+  it("forgets old questions when a new day is kept", async () => {
+    await db.exec(`INSERT INTO public.sale_checks (page, days_held, route, asked_at) VALUES
+        ('old', 0, 'rest', now() - interval '91 days'), ('new', 0, 'rest', now());
+      INSERT INTO public.asked_pages (page, url, last_asked) VALUES
+        ('old', 'https://old', now() - interval '31 days'), ('new', 'https://new', now());`);
+    await keep("2026-12-25", "seal one", null);
+    expect(await rows("SELECT page FROM public.sale_checks")).toEqual([{ page: "new" }]);
+    expect(await rows("SELECT page FROM public.asked_pages")).toEqual([{ page: "new" }]);
   });
 });
 

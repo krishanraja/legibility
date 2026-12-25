@@ -35,7 +35,10 @@ let days: unknown[], order: Record<string, unknown> | null, saves: unknown[], se
 const written: [string, unknown][] = [];
 const fetched = vi.fn();
 
+let clock = Date.parse("2027-04-03T09:00:00Z");
 beforeEach(() => {
+  // Each test starts a minute later, so one test's visits do not count against the next.
+  vi.useFakeTimers({ toFake: ["Date"], now: (clock += 600_000) });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("LEGIBILITY_LOOKUP", "on");
   vi.stubEnv("STRIPE_SECRET_KEY", "synthetic-key");
@@ -50,6 +53,7 @@ beforeEach(() => {
     cents: 4900,
     session: "cs_test_1",
     paid_at: null,
+    created_at: "2027-04-03T09:00:00+00:00",
   };
   session = {
     id: "cs_test_1",
@@ -78,6 +82,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetched);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -166,7 +171,14 @@ describe("opening a bought page", () => {
 
   it("opens every day it was bought for, without asking Stripe again", async () => {
     order = { ...order, day: null, paid_at: "2027-04-05T00:00:00Z" };
+    days = kept(9);
     expect(await sealedPage(id)).toMatchObject({ state: "paid", days: { length: 3 } });
+    h.rpc.mockResolvedValueOnce({
+      status: 200,
+      data: [proof, { ...proof, day: "2027-04-04" }],
+      error: null,
+    });
+    expect(await proofDays(id, null)).toEqual([proof]);
     expect(fetched).not.toHaveBeenCalled();
   });
 
@@ -183,11 +195,19 @@ describe("opening a bought page", () => {
       { payment_status: "paid", amount_total: 100 },
     ]) {
       session = { ...session, client_reference_id: id, amount_total: 4900, ...change };
+      vi.setSystemTime(Date.now() + 60_000);
       expect(await sealedPage(id)).toEqual({ state: "unpaid", url });
     }
     expect(await proofDays(id, null)).toEqual([]);
     order = { ...order, session: null };
     expect(await sealedPage(id)).toEqual({ state: "unpaid", url });
+  });
+
+  it("asks Stripe about one order a few times a minute, however often its page is opened", async () => {
+    const shown = [];
+    for (let n = 0; n < 8; n++) shown.push((await sealedPage(id))?.state);
+    expect(shown.slice(-2)).toEqual(["checking", "checking"]);
+    expect(fetched).toHaveBeenCalledTimes(6);
   });
 
   it("says it is checking when Stripe does not answer, and finds nothing for another address", async () => {

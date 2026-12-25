@@ -18,6 +18,8 @@ import type { WorkerEnvelope } from "./worker-result";
 
 /** A person presses the button. Nobody presses it thirty times a minute. */
 const perMinute = createLimiter(30, 60_000);
+/** Each seal is kept for good, so one account can make this many in a day. */
+const SEALS_A_DAY = 200;
 const newId = () => randomBytes(16).toString("base64url");
 export const receiptUrl = (id: string) => `${APP_ORIGIN}/receipt/${id}`;
 
@@ -75,6 +77,26 @@ export async function handleSealPage(request: Request): Promise<Response> {
       422,
     );
 
+  const today = await supabaseAdmin
+    .from("page_seals")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", principal.userId)
+    .eq("kind", "page")
+    .gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+  if (today.error || today.count === null)
+    return json({ error: "not_kept", message: "We could not keep the seal. Try again." }, 503, {
+      "retry-after": "5",
+    });
+  if (today.count >= SEALS_A_DAY)
+    return json(
+      {
+        error: "rate_limited",
+        message: `You have sealed ${SEALS_A_DAY} pages in the last day, which is the most for one account. Try again tomorrow.`,
+      },
+      429,
+      { "retry-after": "3600" },
+    );
+
   const id = newId();
   const statement = pageStatement(id, parsed.data, new Date());
   let stamp: Stamp;
@@ -130,7 +152,7 @@ export async function sealRead(
     const { error, status } = await supabaseAdmin
       .from("page_seals")
       .insert({ id, kind: "read", user_id: userId, sha256, ...made })
-      .abortSignal(AbortSignal.timeout(2000));
+      .abortSignal(AbortSignal.timeout(500));
     if (error || status !== 201) throw new Error(error?.code ?? String(status));
   } catch (error) {
     console.error("[seal] read receipt", (error as Error).message);

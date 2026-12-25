@@ -25,6 +25,9 @@ const row = z.object({
   url: z.url(),
   shop: z.string(),
   kind: z.enum(["product", "terms", "returns", "delivery"]),
+  status: z.int().nullish(),
+  claims: z.string().nullish(),
+  said: z.string().nullish(),
 });
 const word = z.object({ id: z.string(), text: z.string() });
 
@@ -70,12 +73,14 @@ export function openDay(raw: unknown) {
     list,
     stamp: reply ? { reply: reply.toString("base64"), at: readStamp(reply, sealText) } : null,
     rows: kept.map((line, n) => {
-      const { url, shop, kind } = row.parse(JSON.parse(line));
-      return { n, page: pageKey(url), shop, kind, line };
+      const { url, ...said } = row.parse(JSON.parse(line));
+      return { n, page: pageKey(url), ...said, line };
     }),
-    words: lines(file(saidFile)!).map((line) => {
+    words: lines(file(saidFile)!).flatMap((line) => {
       const { id, text } = word.parse(JSON.parse(line));
-      return { id, words: text };
+      // Text cut in the middle of an emoji is written the way it was fingerprinted. The database
+      // cannot hold a zero character, and one odd page must not stop the whole day.
+      return text.includes("\0") ? [] : [{ id, words: Buffer.from(text).toString() }];
     }),
   };
 }

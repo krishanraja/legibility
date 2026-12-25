@@ -94,12 +94,30 @@ describe("taking in one sealed day", () => {
           page: "shop.example/lamp",
           shop: "shop.example",
           kind: "product",
+          status: 200,
           line: JSON.stringify(lamp),
         },
       ],
       _words: [{ id: fingerprint("was £80"), words: "was £80" }],
     });
     expect(h.stampOf).toHaveBeenCalledWith(Buffer.from(fixture.reply, "base64"), args._seal);
+  });
+
+  it("takes a day whose text was cut in the middle of an emoji, or holds a zero character", () => {
+    const cut = "was £80 \ud83d";
+    const zero = "was \0 £80";
+    const said = pack([cut, zero].map((text) => ({ id: fingerprint(text), text })));
+    const name = `said/${day}.jsonl.gz`;
+    const { files } = JSON.parse(
+      Buffer.from(sealedDay().files[`seals/${day}.json`], "base64").toString(),
+    );
+    const opened = openDay(
+      sealedDay({
+        seal: { files: { ...files, [name]: fingerprint(said) } },
+        files: { [name]: said },
+      }),
+    );
+    expect(opened.words).toEqual([{ id: fingerprint("was £80 \ufffd"), words: "was £80 \ufffd" }]);
   });
 
   it("takes the first day, which has no seal before it, no page list and maybe no stamp", async () => {

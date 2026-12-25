@@ -25,11 +25,14 @@ search engines to leave them alone.
 | `kept_rows`, `kept_words`  | What one page said that day, as the exact line that was fingerprinted    |
 | `page_seals`, `seal_lists` | Sealed statements, and the daily list that covers many of them at once   |
 | `hidden_shops`             | A shop that asked us to stop. Its days are never shown or sold           |
-| `asked_pages`              | Pages somebody asked about that the record does not read yet             |
-| `sale_checks`              | One line for each sale answer, with a keyed digest of the address        |
+| `asked_pages`              | Pages asked about that we do not read yet, at shops we do. Kept 30 days  |
+| `sale_checks`              | One line a sale answer, with a keyed digest of the address. Kept 90 days |
 | `sealed_orders`            | One order for one sealed day, or for every sealed day of one page        |
 
 Service role only. Triggers refuse a change to a kept day or a sealed statement.
+
+Anybody can cause a line to be written, so each kind has a limit in the database: 1,000 sale
+answers a day for one caller, and 200 page seals a day for one account.
 
 ## How a day arrives
 

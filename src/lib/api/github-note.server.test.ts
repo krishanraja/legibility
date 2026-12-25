@@ -63,9 +63,20 @@ describe("GitHub's signed note", () => {
     expect(await isRecordJob("Bearer a.b", now)).toBe(false);
   });
 
+  it("asks for the keys once in five minutes, however many notes arrive", async () => {
+    const later = now + 200_000;
+    for (let n = 0; n < 5; n++) expect(await isRecordJob(note(), later)).toBe(true);
+    expect(fetched).not.toHaveBeenCalled();
+    const next = now + 300_000;
+    for (let n = 0; n < 5; n++)
+      expect(await isRecordJob(note({ exp: next / 1000 + 300 }), next)).toBe(true);
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses when GitHub's keys cannot be read, and checks against today's clock", async () => {
     fetched.mockRejectedValue(new Error("down"));
-    expect(await isRecordJob(note(), now)).toBe(false);
+    const later = now + 3_600_000;
+    expect(await isRecordJob(note({ exp: later / 1000 + 300 }), later)).toBe(false);
     expect(await isRecordJob(note({ exp: 1 }))).toBe(false);
   });
 });

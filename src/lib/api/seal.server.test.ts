@@ -38,19 +38,21 @@ const send = (body: unknown = good, headers: Record<string, string> = {}) =>
     }),
   );
 const inserted: Record<string, unknown>[] = [];
-let own: unknown, stored: unknown;
+let own: unknown, stored: unknown, today: unknown;
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   inserted.length = 0;
   own = { status: 200, data: [{ account_id: user }], error: null };
   stored = { status: 201, error: null };
+  today = { count: 0, error: null };
   h.principal.mockReset().mockResolvedValue({ userId: user, keyId: "k" });
   h.stamp.mockReset().mockResolvedValue({ reply: "c3RhbXA=", at });
   h.rpc.mockReset();
   h.from.mockReset().mockImplementation((table: string) => {
     if (table === "internal_accounts") return query(own);
     return {
+      select: () => query(today),
       insert: (row: Record<string, unknown>) => {
         inserted.push(row);
         return query(stored);
@@ -83,6 +85,20 @@ describe("sealing a page from the browser button", () => {
     expect(inserted).toEqual([
       expect.objectContaining({ id: body.id, user_id: user, stamp: "c3RhbXA=", stamped_at: at }),
     ]);
+  });
+
+  it("keeps at most 200 seals a day for one account, and asks no clock after that", async () => {
+    today = { count: 199, error: null };
+    expect((await send()).status).toBe(200);
+    today = { count: 200, error: null };
+    const full = await send();
+    expect(full.status).toBe(429);
+    expect((await full.json()).message).toContain("200 pages");
+    today = { count: null, error: {} };
+    expect((await send()).status).toBe(503);
+    today = { count: null, error: null };
+    expect((await send()).status).toBe(503);
+    expect(h.stamp).toHaveBeenCalledTimes(1);
   });
 
   it("asks for a key", async () => {

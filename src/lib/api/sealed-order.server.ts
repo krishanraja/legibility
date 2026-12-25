@@ -7,6 +7,7 @@ import { boundedText } from "./bounded-json";
 import { pageKey } from "./page-key";
 import { proofRows, type ProofRow } from "./proof-file";
 import { isPublicPage, publicReference } from "./public-reference";
+import { createLimiter } from "./rate-limit";
 import { keptDay, type KeptDay } from "./sale-answer";
 import { keptPage } from "./sale-check.server";
 import { EVERY_DAY_CENTS, offersEveryDay, ONE_DAY_CENTS } from "./sealed-order";
@@ -117,6 +118,7 @@ const orders = z
       cents: z.int(),
       session: z.string().nullable(),
       paid_at: z.string().nullable(),
+      created_at: z.string(),
     }),
   )
   .max(1);
@@ -127,6 +129,9 @@ type Found =
   | { state: "unpaid"; url: string }
   | { state: "checking" };
 
+/** Stripe is asked about one unpaid order this often. Billing shares the same allowance. */
+const perMinute = createLimiter(6, 60_000);
+
 /** An order, and what Stripe says about its payment when we have not written that down yet. */
 async function findOrder(id: string): Promise<Found | null> {
   if (!/^[A-Za-z0-9_-]{32}$/.test(id)) return null;
@@ -135,7 +140,7 @@ async function findOrder(id: string): Promise<Found | null> {
     () =>
       supabaseAdmin
         .from("sealed_orders")
-        .select("id,page,url,day,cents,session,paid_at")
+        .select("id,page,url,day,cents,session,paid_at,created_at")
         .eq("id", id),
     orders,
   );
@@ -143,6 +148,7 @@ async function findOrder(id: string): Promise<Found | null> {
   if (order.paid_at) return { state: "paid", order };
   const secret = process.env.STRIPE_SECRET_KEY;
   if (!order.session || !secret) return { state: "unpaid", url: order.url };
+  if (perMinute.take(id)) return { state: "checking" };
   try {
     const paid = await stripe(`/${order.session}`, secret);
     if (
@@ -164,6 +170,10 @@ async function findOrder(id: string): Promise<Found | null> {
   return { state: "paid", order };
 }
 
+/** One day, or every day held up to the day it was bought. Later days are not part of the order. */
+const bought = (order: Order) => (row: { day: string }) =>
+  order.day ? row.day === order.day : row.day <= order.created_at.slice(0, 10);
+
 export type SealedPage =
   | { state: "paid"; url: string; days: KeptDay[] }
   | { state: "unpaid"; url: string }
@@ -173,8 +183,8 @@ export type SealedPage =
 export async function sealedPage(id: string): Promise<SealedPage | null> {
   const found = await findOrder(id);
   if (found?.state !== "paid") return found;
-  const { page, url, day } = found.order;
-  const rows = (await keptPage(page)).filter((row) => row.sealed && (!day || row.day === day));
+  const { page, url } = found.order;
+  const rows = (await keptPage(page)).filter((row) => row.sealed).filter(bought(found.order));
   return { state: "paid", url, days: rows.map(keptDay) };
 }
 
@@ -183,9 +193,10 @@ export async function proofDays(id: string, after: string | null): Promise<Proof
   const found = await findOrder(id);
   if (found?.state !== "paid") return [];
   const { page, day } = found.order;
-  return confirmedLookup(
+  const rows = await confirmedLookup(
     "proof",
     () => supabaseAdmin.rpc("kept_proof", { _page: page, _day: day, _after: after }),
     proofRows,
   );
+  return rows.filter(bought(found.order));
 }

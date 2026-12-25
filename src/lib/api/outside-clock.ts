@@ -133,7 +133,7 @@ export function readStamp(reply: Buffer, data: string, nonce?: Buffer): string {
     seen.add(link);
     const lower = link;
     const issuer = certificates.find(
-      (c) => !seen.has(c) && lower.checkIssued(c) && lower.verify(c.publicKey),
+      (c) => c.ca && !seen.has(c) && lower.checkIssued(c) && lower.verify(c.publicKey),
     );
     must(issuer, "The signature does not lead to the clock's own root.");
     link = issuer;

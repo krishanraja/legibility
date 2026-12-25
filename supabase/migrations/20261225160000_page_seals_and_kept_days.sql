@@ -34,6 +34,7 @@ CREATE TABLE public.page_seals (
 );
 CREATE INDEX page_seals_open ON public.page_seals (created_at, id)
   WHERE stamp IS NULL AND list_id IS NULL;
+CREATE INDEX page_seals_made ON public.page_seals (user_id, created_at) WHERE kind = 'page';
 
 CREATE TABLE public.kept_days (
   day date PRIMARY KEY,
@@ -45,12 +46,17 @@ CREATE TABLE public.kept_days (
   CHECK ((stamp IS NULL) = (stamped_at IS NULL))
 );
 
+-- line is the exact text that was fingerprinted. What the queries need from it stands beside it,
+-- because a line can hold text that the database will not read as JSON.
 CREATE TABLE public.kept_rows (
   day date NOT NULL REFERENCES public.kept_days(day),
   n integer NOT NULL CHECK (n >= 0),
   page text NOT NULL,
   shop text NOT NULL,
   kind text NOT NULL,
+  status integer,
+  claims text,
+  said text,
   line text NOT NULL,
   PRIMARY KEY (day, n)
 );
@@ -85,6 +91,7 @@ CREATE TABLE public.sale_checks (
   caller text
 );
 CREATE INDEX sale_checks_when ON public.sale_checks (asked_at);
+CREATE INDEX sale_checks_caller ON public.sale_checks (caller, asked_at);
 
 CREATE TABLE public.sealed_orders (
   id text PRIMARY KEY CHECK (id ~ '^[A-Za-z0-9_-]{32}$'),
@@ -166,10 +173,13 @@ BEGIN
   INSERT INTO public.kept_words (id, words)
   SELECT w.id, w.words FROM jsonb_to_recordset(_words) AS w(id text, words text)
   ON CONFLICT (id) DO NOTHING;
-  INSERT INTO public.kept_rows (day, n, page, shop, kind, line)
-  SELECT _day, r.n, r.page, r.shop, r.kind, r.line
-  FROM jsonb_to_recordset(_rows) AS r(n integer, page text, shop text, kind text, line text);
+  INSERT INTO public.kept_rows (day, n, page, shop, kind, status, claims, said, line)
+  SELECT _day, r.n, r.page, r.shop, r.kind, r.status, r.claims, r.said, r.line
+  FROM jsonb_to_recordset(_rows) AS r(n integer, page text, shop text, kind text, status integer,
+                                      claims text, said text, line text);
   DELETE FROM public.asked_pages a USING public.kept_rows k WHERE k.day = _day AND k.page = a.page;
+  DELETE FROM public.asked_pages a WHERE a.last_asked < now() - interval '30 days';
+  DELETE FROM public.sale_checks c WHERE c.asked_at < now() - interval '90 days';
   RETURN 'kept';
 END;
 $$;
@@ -183,8 +193,8 @@ AS $$
   SELECT DISTINCT ON (r.day) r.day, r.n, r.shop, r.line, w.words,
     d.row_list IS NOT NULL AND d.stamp IS NOT NULL
   FROM public.kept_rows r JOIN public.kept_days d ON d.day = r.day
-  LEFT JOIN public.kept_words w ON w.id = (r.line::jsonb ->> 'claims')
-  WHERE r.page = _page AND r.kind = 'product' AND r.line::jsonb ->> 'status' = '200'
+  LEFT JOIN public.kept_words w ON w.id = r.claims
+  WHERE r.page = _page AND r.kind = 'product' AND r.status = 200
     AND NOT EXISTS (SELECT 1 FROM public.hidden_shops h WHERE h.shop = r.shop)
   ORDER BY r.day, r.n
 $$;
@@ -200,10 +210,10 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $$
   SELECT DISTINCT ON (r.day) r.day, r.n, r.shop, r.line,
     (SELECT coalesce(jsonb_agg(w.words ORDER BY w.id), '[]'::jsonb) FROM public.kept_words w
-     WHERE w.id IN (r.line::jsonb ->> 'claims', r.line::jsonb ->> 'said')),
+     WHERE w.id IN (r.claims, r.said)),
     d.row_list, d.seal, d.stamp, d.stamped_at
   FROM public.kept_rows r JOIN public.kept_days d ON d.day = r.day
-  WHERE r.page = _page AND r.kind = 'product' AND r.line::jsonb ->> 'status' = '200'
+  WHERE r.page = _page AND r.kind = 'product' AND r.status = 200
     AND (_day IS NULL OR r.day = _day) AND (_after IS NULL OR r.day > _after)
     AND d.row_list IS NOT NULL AND d.stamp IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM public.hidden_shops h WHERE h.shop = r.shop)
@@ -211,16 +221,27 @@ AS $$
   LIMIT 20
 $$;
 
--- One answer given. A page we do not hold joins the waiting list in the same step.
+-- One answer given. A page we do not hold, at a shop the record already reads, joins the waiting
+-- list in the same step. Anybody can ask, so one caller writes at most a thousand lines a day.
 CREATE FUNCTION public.note_sale_check(
   _page text, _url text, _days integer, _route text, _client text, _caller text
 ) RETURNS void
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = ''
 AS $$
+DECLARE
+  asker text := coalesce(_caller, 'unknown');
 BEGIN
+  IF (SELECT count(*) FROM (SELECT 1 FROM public.sale_checks c WHERE c.caller = asker
+      AND c.asked_at > now() - interval '1 day' LIMIT 1000) recent) >= 1000 THEN
+    RETURN;
+  END IF;
   INSERT INTO public.sale_checks (page, days_held, route, client, caller)
-  VALUES (_page, _days, _route, _client, _caller);
-  IF _days = 0 THEN
+  VALUES (left(_page, 300), _days, _route, _client, asker);
+  IF _days = 0 AND length(_url) <= 1000 AND EXISTS (
+    SELECT 1 FROM public.kept_rows k
+    WHERE k.day = (SELECT max(d.day) FROM public.kept_days d)
+      AND k.shop = split_part(_page, '/', 1)
+  ) THEN
     INSERT INTO public.asked_pages AS a (page, url) VALUES (_page, _url)
     ON CONFLICT (page) DO UPDATE SET times = a.times + 1, last_asked = now();
   END IF;

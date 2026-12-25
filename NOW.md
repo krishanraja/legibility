@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- Built and switched off: keeping each finished day of the shop record, a free answer to whether a sale is a real saving, a sealed receipt with every read, sealing a page sent from a person's own browser, and a page to look up a past day and buy it sealed. No public part is open. This moves no outside read yet; the free sale answer is the part meant to bring outside agents, and it needs his yes by 31 January. (2026-12-25)
 - The homepage checker and the weekly sweep no longer pass a page about one product whose price or stock a machine cannot use. It stops broken product JSON, a missing or unusable price, a highPrice below the lowPrice, a missing stock status, and a price that disagrees with the page's own price tag. A list of products is left alone. Asked for by Krish on 25 December. (2026-12-25)
 - The production reader now names the five urgency levels in the North Star state line with the fleet's new words: on pace, nearly there, part way, a long way to go, needs a new route. Below the week's target it also says how many agents are still to go. The levels, their bands, the target and the JSON a machine reads are unchanged. The state line itself changes at the reader's next scheduled run. (2026-12-25)
 - The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
@@ -77,7 +78,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-25): On 22 January read what the private daily record says about faults that come back, before building a product-page check.
+- Next (2026-12-25): Krish says yes or no to adding the new tables to the live database, and to letting the daily job send its finished day to Legibility. Until then nothing is stored.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.

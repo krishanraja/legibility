@@ -5,9 +5,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   PROTOCOL_VERSION as PROTOCOL,
   SERVER_INFO,
-  TOOLS,
+  CHECK_SALE,
+  listedTools,
   toolCallResult,
 } from "@/lib/api/mcp-tools";
+import { isOn } from "@/lib/api/switches";
 import { APP_ORIGIN } from "@/config/product";
 import { clientIp, createLimiter, PAYMENT_ATTEMPTS_PER_MINUTE } from "@/lib/api/rate-limit";
 import { TRIAL_USED_UP_MESSAGE } from "@/lib/api/trial";
@@ -200,10 +202,25 @@ export const Route = createFileRoute("/api/mcp")({
           case "ping":
             return rpc(id, {});
           case "tools/list":
-            return rpc(id, { tools: TOOLS });
+            return rpc(id, { tools: listedTools(isOn("saleAnswer")) });
           case "tools/call": {
             const name = params?.name;
             const args = params?.arguments;
+            if (name === CHECK_SALE.name && isOn("saleAnswer")) {
+              const { answerSale } = await import("@/lib/api/sale-check.server");
+              const wait = paymentCalls.take(`sale:${clientIp(request)}`);
+              if (wait)
+                return httpError(id, 429, -32099, "Rate limit exceeded.", {
+                  "retry-after": String(wait.seconds),
+                });
+              try {
+                const sale = await answerSale(args, "mcp", request);
+                return toolResult(id, JSON.stringify(sale.body), sale.status !== 200);
+              } catch (e) {
+                if (e instanceof LookupUnavailable) return unavailable(id);
+                throw e;
+              }
+            }
             if (name !== "read_product" && name !== "resolve_product") {
               return rpcError(id, -32602, "Unknown tool. Use tools/list to see available tools.");
             }
@@ -450,9 +467,14 @@ export const Route = createFileRoute("/api/mcp")({
                 JSON.stringify(readError("invalid_worker_result", !!payload.name)),
                 true,
               );
+            const { sealRead } = await import("@/lib/api/seal.server");
+            const receipt =
+              answer.envelope && (await sealRead(answer.envelope, principal?.userId ?? null));
             return rpc(
               id,
-              result,
+              receipt
+                ? toolCallResult(JSON.stringify({ ...answer.envelope, receipt }), status)
+                : result,
               xPaymentResponse ? { "x-payment-response": xPaymentResponse } : undefined,
             );
           }

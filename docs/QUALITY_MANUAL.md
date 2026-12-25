@@ -127,6 +127,17 @@
 - **Raise it.** File one test request against a page we own, and time it from the form to a second read that is refused.
 - **Stop when.** The test request is answered within 24 hours and the page stays unread after a purge.
 
+### Shop record, seals and receipts
+
+- **Bar.** A sealed page says what a page said and when, and a stranger can prove the date with DigiCert's certificate and no help from us. An answer about a sale gives days and prices and never calls a sale false. Each public part stays shut until Krish opens it ([the record](../docs-internal/shop-record.md)).
+- **Good.** 25 December: a page sealed on a local build was checked with `openssl ts -verify` and DigiCert's own root certificate. The answer was "Verification: OK".
+- **Bad.** 25 December: the first version of the kept-day rules crashed whenever any row was changed, because one database trigger read a column only one table has. The database test caught it before release.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/outside-clock.test.ts src/lib/api/seal.server.test.ts src/lib/api/seal-parts.test.ts src/lib/api/saved-page.test.ts src/lib/api/kept-day.server.test.ts src/lib/api/sale-answer.test.ts src/lib/api/proof-file.test.ts src/lib/api/sealed-order.server.test.ts src/routes/api/shop-record.test.ts src/test/db/page-seals.test.ts`. They use made-up pages and one real reply from the clock. They cannot tell whether a kept price is the price a person saw that day.
+- **Judge.** A person who opens ten kept pages by hand and compares each price, then a stranger who checks one sealed file from its READ-ME alone.
+- **Last result.** Neither has been done. Nothing here is open to the public.
+- **Raise it.** Hand check ten pages on the day they are read. Nine must match before any part opens.
+- **Stop when.** Nine of ten match, and a stranger proves one date without asking a question.
+
 ### Daily readings and alarms
 
 - **Bar.** Twice a day the reader publishes exact counts to [NOW.md](../NOW.md), or changes nothing and fails. An unavailable count is never shown as zero ([guide](../docs-internal/legibility-operations.md)).

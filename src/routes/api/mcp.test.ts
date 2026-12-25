@@ -1,5 +1,5 @@
 import { cacheReply, sampleRead, sampleCode } from "@/test/worker-response";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LookupUnavailable } from "@/lib/api/unavailable";
 
@@ -34,6 +34,7 @@ const h = vi.hoisted(() => ({
   recordKeyClient: vi.fn(),
   rateCheck: vi.fn(),
   entitlementCheck: vi.fn(),
+  sealRead: vi.fn(),
   verifyPayment: vi.fn(),
   settlePayment: vi.fn(),
   rpc: vi.fn(
@@ -52,6 +53,8 @@ const h = vi.hoisted(() => ({
   ),
   inserts: [] as Record<string, unknown>[],
 }));
+
+vi.mock("@/lib/api/seal.server", () => ({ sealRead: h.sealRead }));
 
 vi.mock("@/lib/api/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/rate-limit")>();
@@ -223,6 +226,52 @@ describe("MCP: JSON-RPC conformance", () => {
     const res = await call(null, {}, "GET");
     expect(res.status).toBe(405);
     expect(res.headers.get("allow")).toBe("POST");
+  });
+});
+
+describe("MCP: the free sale answer", () => {
+  const ask = (args: object, ip = "198.51.100.20") =>
+    call(
+      {
+        jsonrpc: "2.0",
+        id: 7,
+        method: "tools/call",
+        params: { name: "check_sale", arguments: args },
+      },
+      { "x-forwarded-for": ip },
+    );
+  const names = async () =>
+    (await (await call({ jsonrpc: "2.0", id: 1, method: "tools/list" })).json()).result.tools.map(
+      (tool: { name: string }) => tool.name,
+    );
+  const url = "https://shop.example/lamp";
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is not offered or answered while its switch is off", async () => {
+    expect(await names()).toEqual(["read_product", "resolve_product"]);
+    expect((await (await ask({ url })).json()).error).toBeTruthy();
+  });
+
+  it("answers without a key once it is on", async () => {
+    vi.stubEnv("LEGIBILITY_SALE_ANSWER", "on");
+    expect(await names()).toContain("check_sale");
+    h.rpc.mockResolvedValueOnce({ status: 200, data: [], error: null });
+    const { result } = await (await ask({ url })).json();
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.content[0].text)).toMatchObject({ page: url, days_held: 0 });
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+    expect((await (await ask({ url: "nonsense" })).json()).result.isError).toBe(true);
+  });
+
+  it("slows a caller down, and says when it could not look", async () => {
+    vi.stubEnv("LEGIBILITY_SALE_ANSWER", "on");
+    h.paymentLimit.mockReturnValueOnce({ reason: "rate", seconds: 9 });
+    const slow = await ask({ url });
+    expect(slow.status).toBe(429);
+    expect(slow.headers.get("retry-after")).toBe("9");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.rpc.mockResolvedValueOnce({ status: 500, data: null, error: {} });
+    expect((await ask({ url })).status).toBe(503);
   });
 });
 
@@ -496,6 +545,21 @@ describe("MCP: keyed calls are metered", () => {
     await call(READ, AUTH);
     expect(h.inserts).toHaveLength(1);
     expect(h.inserts[0]).toMatchObject({ user_id: "user-1", endpoint: "/api/mcp" });
+  });
+
+  it("gives the sealed receipt with the read when there is one", async () => {
+    const receipt = {
+      id: "r",
+      url: "https://legibility.io/receipt/r",
+      sha256: "s",
+      statement: "{}",
+    };
+    h.sealRead.mockResolvedValueOnce(receipt);
+    stubWorker(ENVELOPE);
+    const { result } = await (await call(READ, AUTH)).json();
+    expect(JSON.parse(result.content[0].text)).toMatchObject({ receipt });
+    expect(result.structuredContent).toMatchObject({ receipt });
+    expect(h.sealRead).toHaveBeenCalledWith(expect.anything(), "user-1");
   });
 
   it("applies the quota gate to keyed calls", async () => {

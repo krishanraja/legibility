@@ -10,6 +10,10 @@ Set by Krish on 18 October 2026. It is not reached yet. It is what every session
 
 Its weekly measure stays the trusted-reads North Star metric in [`docs/KILL-CRITERIA.md`](KILL-CRITERIA.md).
 
+Serves: the goal "A dynasty that lasts" in Krish's goals (ai-harness `state/goals.yaml`), and through it the Ikigai's "What the company is worth, sold or held".
+
+Job: sell trusted product data to AI agents by the call, with no asks to Krish.
+
 ## The number
 
 **Production agents making trusted reads this week**: 1,000 by 29 March 2027, on a front-loaded weekly ladder. Checkpoints: 16 Nov 2026: 9; 14 Dec 2026: 32; 11 Jan 2027: 95; 8 Feb 2027: 242; 29 Mar 2027: 1,000.

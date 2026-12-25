@@ -10,9 +10,9 @@ Set by Krish on 18 October 2026. It is not reached yet. It is what every session
 
 Its weekly measure stays the trusted-reads North Star metric in [`docs/KILL-CRITERIA.md`](KILL-CRITERIA.md).
 
-Serves: the goal "A dynasty that lasts" in Krish's goals (ai-harness `state/goals.yaml`), and through it the Ikigai's "What the company is worth, sold or held".
+Serves: the goal "He owns a group of companies built to last for generations", which is one of Krish's goals (they are kept in ai-harness `state/goals.yaml`). Legibility, a service that gives AI tools product facts they can trust, is one of Krish's four smaller products, which have to run by themselves. The goal comes from this line of his Ikigai, which is his written purpose, in his own words: "What the company is worth, sold or held."
 
-Job: sell trusted product data to AI agents by the call, with no asks to Krish.
+Job: sell product facts to AI tools, with a small charge for each question asked, without asking Krish for anything.
 
 ## The number
 

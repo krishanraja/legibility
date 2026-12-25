@@ -57,6 +57,11 @@ letter-spacing -0.04em, line-height 0.96, balanced. Sizes, desktop then phone:
 | Homepage and band headlines | 70/37 | 84/41 | 44/29 |
 | Inner pages and docs        | 70/37 | 44/29 | 26/22 |
 
+The fonts load with `font-display: swap`, with no size-adjusted fallback face. With the font
+held back 1.5 seconds, the homepage's layout shift measured 0.003 at 1440 wide and 0.029 at 390,
+and a docs page under 0.01 (25 December 2026). Measure again before adding a fallback: one
+adjustment cannot fit both the body width and the 125% headline width.
+
 Body text is weight 430 at 19px (17px at 700px wide and below), line-height 1.45. A lede is
 23px, or 21px beside the check form. Small print is 16px. Nothing is set below 14px:
 `text-xs` is 14px and `text-sm` is 16px in this theme.

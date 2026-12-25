@@ -11,6 +11,31 @@ export const JSON_ISSUES = {
 } as const;
 export type MarkupIssue = (typeof JSON_ISSUES)[keyof typeof JSON_ISSUES];
 
+// A page about one product can have readable markup and still leave a machine
+// without a dependable price or stock status. That is a failed check.
+export const PRODUCT_ISSUES = {
+  broken:
+    "The JSON-LD Product contains invalid JSON, so its price and stock are lost. Check the quotes, brackets and commas.",
+  price: "The JSON-LD Product has no usable price. Add price and priceCurrency to its offer.",
+  range: "The JSON-LD Product has a highPrice below its lowPrice. Correct the range.",
+  conflict:
+    "The JSON-LD Product price differs from the price in the page’s own price tag. Give both the price a shopper pays.",
+  stock:
+    "The JSON-LD Product has no stock status. Add availability to its offer, spelled in lower case.",
+} as const;
+export type ProductIssue = (typeof PRODUCT_ISSUES)[keyof typeof PRODUCT_ISSUES];
+const productFindings: string[] = Object.values(PRODUCT_ISSUES);
+
+export const isProductIssue = (evidence: string) => productFindings.includes(evidence);
+// The verified detail can also have a trailing redirect destination.
+export function hasProductIssue(detail?: string | null) {
+  return !!detail && productFindings.some((issue) => detail.startsWith(issue));
+}
+export const PRODUCT_COPY =
+  "This page describes a product, but its markup gives a machine no dependable price or stock status.";
+export const PRODUCT_FIX =
+  "Ask your developer to correct the product data named above. Compare it with what a shopper sees, then check again.";
+
 const findings = Object.values(JSON_ISSUES);
 export const ISSUE_SEPARATOR = " passed. ";
 export function withIssue(count: string, issue: MarkupIssue | null) {

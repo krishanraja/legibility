@@ -1,4 +1,5 @@
 import { JSON_ISSUES, type MarkupIssue } from "./markup-evidence";
+import { amount, claimsProduct, mainProducts, productIssue } from "./product-markup";
 import { Parser } from "htmlparser2";
 
 // JSON.parse keeps the last value when names repeat. JSON-LD 1.1 requires
@@ -34,15 +35,17 @@ function typeName(value: unknown): boolean {
   );
 }
 
+function parsed(source: string): { root: unknown } | null {
+  try {
+    return { root: JSON.parse(source) };
+  } catch {
+    return null;
+  }
+}
+
 // A typed node is evidence of markup only. This check never fetches a remote
 // context, evaluates a script or asserts that the values are true.
-function blockIssue(source: string): MarkupIssue | null {
-  let root: unknown;
-  try {
-    root = JSON.parse(source);
-  } catch {
-    return JSON_ISSUES.invalid;
-  }
+function blockIssue(source: string, root: unknown): MarkupIssue | null {
   // Use a stack so adversarially deep JSON cannot exhaust the call stack.
   const next = [root];
   while (next.length) {
@@ -84,6 +87,7 @@ function childContext(parent: Context, name: string, attrs: Record<string, strin
 
 const inactive = new Set(["template", "style", "noscript"]);
 const fields = /^og:(title|type|url|image|description|site_name|locale|audio|video)$/;
+const priceTags = /^(?:product|og):(?:sale_)?price:(amount|currency)$/;
 
 export function initialMarkup(html: string) {
   const contexts: Context[] = ["html"];
@@ -96,6 +100,9 @@ export function initialMarkup(html: string) {
   let typed = 0;
   let issue: MarkupIssue | null = null;
   let challenge = false;
+  let brokenProduct = false;
+  const products: ReturnType<typeof mainProducts> = [];
+  const tag: { amounts: number[]; currency: string | null } = { amounts: [], currency: null };
   const properties = new Set<string>();
   const text: string[] = [];
   const parser = new Parser({
@@ -126,6 +133,9 @@ export function initialMarkup(html: string) {
       if (name === "meta" && attrs.content?.trim()) {
         const prop = attrs.property?.trim().toLowerCase();
         if (fields.test(prop)) properties.add(prop);
+        const price = priceTags.exec(prop);
+        if (price?.[1] === "currency") tag.currency ??= attrs.content.trim();
+        else if (price) tag.amounts.push(amount(attrs.content) ?? 0);
       }
       if (attrs.id === "cf-browser-verification" || attrs.id === "px-captcha") challenge = true;
     },
@@ -145,9 +155,16 @@ export function initialMarkup(html: string) {
       if (ignored) return;
       if (name === "script") {
         if (json !== null) {
-          const problem = implied ? JSON_ISSUES.unclosed : blockIssue(json);
+          const block = parsed(json);
+          const problem = implied
+            ? JSON_ISSUES.unclosed
+            : block
+              ? blockIssue(json, block.root)
+              : JSON_ISSUES.invalid;
           if (problem) issue ??= problem;
           else typed++;
+          if (block) products.push(...mainProducts(block.root));
+          else if (claimsProduct(json)) brokenProduct = true;
         }
         script = false;
         json = null;
@@ -166,6 +183,7 @@ export function initialMarkup(html: string) {
     blocks,
     issue,
     ogTags: properties.size,
+    product: productIssue(products, tag, brokenProduct),
     challenge,
     textLength: text.join(" ").replace(/\s+/g, " ").trim().length,
   };

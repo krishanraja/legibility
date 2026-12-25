@@ -37,7 +37,7 @@ export const REASON_PAGES: Record<FailureReason, ReasonPage> = {
     title: "The markup didn’t pass this check",
     summary: "See which fields the checker could use before adding a second copy of your data.",
     what: [
-      "The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. It can miss other formats.",
+      "The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. A page that describes one product also needs a usable price and a stock status. It can miss other formats.",
       "A block can be present but invalid. Check for malformed JSON, duplicate keys or a missing type. Two copies of og:title count as one field. An empty og:description adds nothing.",
     ],
     impact: [

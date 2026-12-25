@@ -1,4 +1,4 @@
-import { hasMarkupIssue } from "./markup-evidence";
+import { hasMarkupIssue, hasProductIssue } from "./markup-evidence";
 import { FAILURE_REASONS, type FailureReason } from "./readability";
 
 /**
@@ -113,6 +113,7 @@ export function verdictHeadline(
   if (!reason || INCONCLUSIVE.includes(reason)) return `The check for ${subject} was inconclusive.`;
   if (CHOSEN.includes(reason)) return `Access to ${subject} was restricted.`;
   if (reason === "js_shell") return `We found very little text on ${subject}.`;
+  if (hasProductIssue(detail)) return `The product data on ${subject} needs a correction.`;
   return `We found no usable markup on ${subject}.`;
 }
 
@@ -138,5 +139,6 @@ export function verdictLabel(
   if (readable) return "Markup found";
   if (!reason || INCONCLUSIVE.includes(reason)) return "Inconclusive";
   if (CHOSEN.includes(reason)) return "Access restricted";
+  if (hasProductIssue(detail)) return "Product data needs a correction";
   return "No usable markup";
 }

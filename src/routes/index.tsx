@@ -80,7 +80,7 @@ export const Route = createFileRoute("/")({
 const FAQ: [string, string][] = [
   [
     "What does the check cover?",
-    "LegibilityBot requests your homepage and looks for markup in the HTML before scripts run. We look for typed JSON-LD or at least two different Open Graph fields with values. We do not run the page’s JavaScript.",
+    "LegibilityBot requests your homepage and looks for markup in the HTML before scripts run. We look for typed JSON-LD or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. We do not run the page’s JavaScript.",
   ],
   [
     "Will an AI assistant recommend my products?",

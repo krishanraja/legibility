@@ -99,12 +99,14 @@ test("UTC midnight on Monday uses the new target in both records", async () => {
 });
 
 test("all five urgency labels and previous-week boundary retain their meaning", async () => {
-  for (const [current, previous, number, label] of [
-    [32, 0, 1, "on pace"],
-    [24, 0, 2, "behind"],
-    [13, 0, 3, "well behind"],
-    [12, 10, 4, "far behind"],
-    [12, 9, 5, "stalled"],
+  // The names are the fleet's, fixed on 25 December 2026. The bands that pick a level and
+  // the reason a machine reads are unchanged, so they are pinned here beside the names.
+  for (const [current, previous, number, label, distance, reason] of [
+    [32, 0, 1, "on pace", "", "32 against 32 this week"],
+    [24, 0, 2, "nearly there", ", 8 to go", "24 against 32 this week"],
+    [13, 0, 3, "part way", ", 19 to go", "13 against 32 this week"],
+    [12, 10, 4, "a long way to go", ", 20 to go", "12 against 32 this week"],
+    [12, 9, 5, "needs a new route", ", 20 to go", "under 40% two weeks running"],
   ]) {
     const next = await measure(
       query({
@@ -114,8 +116,20 @@ test("all five urgency labels and previous-week boundary retain their meaning", 
       }),
     );
     assert.ok(next.includes("North Star number: U" + number + ", " + label + "."));
-    assert.ok(next.includes('"urgency":' + number));
+    assert.ok(next.includes(": " + current + " against 32" + distance + " (external keys"));
+    const state = JSON.parse(next.match(/north-star-state (\{.*?\})/)[1]);
+    assert.equal(state.urgency, number);
+    assert.equal(state.urgency_reason, reason);
+    assert.equal(state.current, current);
+    assert.equal(state.week_target, 32);
+    // No retired grade word in the sentence people read.
+    const sentence = next.match(/^<!-- north-star-state .*? --> (.*)$/m)[1];
+    assert.doesNotMatch(sentence, /behind|stalled|failing|recovery/i);
   }
+  // Above the week's target there is nothing left to go, so no distance is printed.
+  const above = await measure(query({ current_keys: 40, trusted_reads_30d: 41 }));
+  assert.ok(above.includes("U1, on pace.** Production agents"));
+  assert.ok(above.includes(": 40 against 32 (external keys"));
 });
 
 test("a complete zero reading still has an unmeasured cache share", async () => {

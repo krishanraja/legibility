@@ -1,4 +1,0 @@
-Status: The homepage checker and the weekly sweep no longer pass a page about one product whose price or stock a machine cannot use. It stops broken product JSON, a missing or unusable price, a highPrice below the lowPrice, a missing stock status, and a price that disagrees with the page's own price tag. A list of products is left alone. Asked for by Krish on 25 December.
-Changed: Run over 590 saved pages from public shops, the rule stopped 43, all on five shops whose faults had been confirmed by hand, and raised no other alarm. None of the 9 index homepages that answered a plain request changed. The public box still takes a domain and reads its homepage, so product pages are not checked for visitors yet. The rule cannot see markup a script adds later, or a stock message only a shopper sees.
-Next: On 22 January read what the private daily record says about faults that come back, before building a product-page check.
-North Star check (2026-12-25): holds.

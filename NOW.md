@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The homepage checker and the weekly sweep no longer pass a page about one product whose price or stock a machine cannot use. It stops broken product JSON, a missing or unusable price, a highPrice below the lowPrice, a missing stock status, and a price that disagrees with the page's own price tag. A list of products is left alone. Asked for by Krish on 25 December. (2026-12-25)
 - The production reader now names the five urgency levels in the North Star state line with the fleet's new words: on pace, nearly there, part way, a long way to go, needs a new route. Below the week's target it also says how many agents are still to go. The levels, their bands, the target and the JSON a machine reads are unchanged. The state line itself changes at the reader's next scheduled run. (2026-12-25)
 - The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
 - `docs/QUALITY_MANUAL.md` sets the bar, the check, the judge and the next step for each live part. CI checks its paths and commands on every pull request, and fails when the README, `public/llms.txt` or the confidence answer no longer states the stored evaluation's figures. (2026-12-24)
@@ -62,6 +63,7 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-25 Run over 590 saved pages from public shops, the rule stopped 43, all on five shops whose faults had been confirmed by hand, and raised no other alarm. None of the 9 index homepages that answered a plain request changed. The public box still takes a domain and reads its homepage, so product pages are not checked for visitors yet. The rule cannot see markup a script adds later, or a stock message only a shopper sees.
 - 2026-12-25 The state line no longer grades the number. It gives the level, the reading against this week's target and the distance to it. Only the reader and its test changed (`scripts/production-readers.mjs`).
 - 2026-12-24 The current documents were checked against the code and corrected. The worker's refusal of unsafe offers and its one-hour limit on cached prices are described in one place, `docs-internal/legibility-operations.md`, and migration 20261222010000 is recorded as applied. The 500-character rule of the homepage check now has a test on both sides of the line.
 - 2026-12-23 A pull request that adds a font Krish banned now fails CI (`05356e2`, #116). "The list, the exception test and the check live in ai-harness; this calls it." A banned font already in use stays until its replacement is approved, so no look changes. Ruling (Krish, 2026-12-23): the commonplace AI fonts are banned in every repository unless used in a way that does not look cliched.
@@ -75,7 +77,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-25): The founder owns the public index incident in docs-internal/legibility-operations.md. Verify source permission and reconcile the next complete sweep before publishing figures.
+- Next (2026-12-25): On 22 January read what the private daily record says about faults that come back, before building a product-page check.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.

@@ -15,7 +15,7 @@ A site may deny access, load product details only after JavaScript runs, or publ
 
 ## What readable means here
 
-The free homepage check and the index inspect the HTML before scripts run. They look for a typed JSON-LD block or at least two different Open Graph fields with values. LegibilityBot checks robots.txt on the way. A positive result says that markup exists. It cannot predict a recommendation or validate a catalogue.
+The free homepage check and the index inspect the HTML before scripts run. They look for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. LegibilityBot checks robots.txt on the way. A positive result says that markup exists. It cannot predict a recommendation or validate a catalogue.
 
 ## Six possible homepage findings
 

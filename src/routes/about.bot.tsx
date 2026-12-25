@@ -157,7 +157,8 @@ function AboutBot() {
             <div className="space-y-6 text-muted-foreground">
               <p>
                 For a homepage we look for typed JSON-LD or at least two distinct Open Graph fields
-                with values. That tells us what markup we found, without establishing whether a
+                with values. A homepage that describes one product also needs a usable price and a
+                stock status. That tells us what markup we found, without establishing whether a
                 price or stock level is current. The first six findings below apply to homepage
                 checks. The last two describe individual product lookups.
               </p>

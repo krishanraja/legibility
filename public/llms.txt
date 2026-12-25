@@ -6,7 +6,7 @@ Legibility helps a catalogue owner check what a crawler can read on a homepage. 
 
 Enter a public domain at https://legibility.io without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
 
-The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
+The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
 
 A visitor can ask to save the result and request a copy by email. Saving a result and delivering an email are separate steps. Use the same verified address to see saved checks in the dashboard. See https://legibility.io/privacy for storage and account details.
 

@@ -70,7 +70,7 @@ export async function installSweepSources(
     if (fixture === "mixed-markup" && u.href === first)
       return new Response(
         '<script type="application/ld+json">{"@type":"Organization"}</script>' +
-          '<script type="application/ld+json">{"@type":"Product",}</script>',
+          '<script type="application/ld+json">{"@type":"Organization",}</script>',
         { headers: { "content-type": "text/html" } },
       );
     if (fixture === "markup") {
@@ -78,12 +78,12 @@ export async function installSweepSources(
         .flatMap((c) => c.sites)
         .findIndex((site) => site.target === u.href);
       const block =
-        '<script type="application/ld+json">{"@type":"Product","name":"Workshop"}</script>';
+        '<script type="application/ld+json">{"@type":"Organization","name":"Workshop"}</script>';
       const external = block.replace("<script ", '<script src="" ');
       const examples = [
         external,
-        block.replace('"Product"', '"Product","@type":"Thing"'),
-        block.replace('"Product"', '[null,"Product"]'),
+        block.replace('"Organization"', '"Organization","@type":"Thing"'),
+        block.replace('"Organization"', '[null,"Organization"]'),
         block + "<div>".repeat(1025),
         external +
           '<meta property=" og:title " content="Workshop"><meta property="og:type" content="website">',
@@ -94,7 +94,8 @@ export async function installSweepSources(
     }
     if (fixture === "oversized" && u.href === first)
       return new Response(
-        '<script type="application/ld+json">{"@type":"Product"}</script>' + " ".repeat(2_000_001),
+        '<script type="application/ld+json">{"@type":"Organization"}</script>' +
+          " ".repeat(2_000_001),
         { headers: { "content-type": "text/html" } },
       );
     fetched++;
@@ -105,7 +106,7 @@ export async function installSweepSources(
     )
       throw new DOMException("timed out", "TimeoutError");
     return new Response(
-      '<script type="application/ld+json">{"@type":"Product","name":"Fixture"}</script>',
+      '<script type="application/ld+json">{"@type":"Organization","name":"Fixture"}</script>',
       { headers: { "content-type": "text/html" } },
     );
   };

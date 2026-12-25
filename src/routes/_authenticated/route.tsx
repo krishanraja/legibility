@@ -4,6 +4,7 @@ import { signInDestination } from "@/components/auth/destination";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { browserClient } from "@/integrations/supabase/client";
 import { signOutState } from "@/integrations/supabase/sign-out";
+import { buttonVariants } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -41,25 +42,25 @@ function SessionGuard() {
   if (!problem) return <Outlet />;
   if (problem === "leaving") return <p role="status">Signing out…</p>;
   return (
-    <main id="main-content" className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="font-display text-4xl">
+    <main id="main-content" className="wrap band">
+      <h1 className="max-w-[16em]">
         {problem === "link"
           ? "This sign-in link no longer works."
           : "We could not verify your session."}
       </h1>
-      <p role="alert" className="mt-4 text-muted-foreground">
+      <p role="alert" className="lede mt-5 max-w-[34em]">
         {problem === "link"
           ? "Request a fresh link and open the latest email."
           : "Check your connection and try again. Your account details are hidden."}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-6">
         <button
-          className="min-h-11 rounded-sm bg-signal px-4 text-background"
+          className={buttonVariants()}
           onClick={() => (problem === "link" ? setOpen(true) : void router.invalidate())}
         >
           {problem === "link" ? "Request a new link" : "Try again"}
         </button>
-        <Link to="/" className="underline">
+        <Link to="/" className="font-semibold underline">
           Go home
         </Link>
       </div>

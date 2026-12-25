@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { adminButton } from "./PageControls";
+import { adminButton } from "./controls";
 
 const focusCancel = (button: HTMLButtonElement | null) => button?.focus();
 
@@ -46,7 +46,7 @@ export function ConfirmAction({
       </button>
       {open && (
         <fieldset
-          className="min-w-0 basis-full text-sm"
+          className="min-w-0 basis-full"
           onKeyDown={(e) => {
             if (e.key === "Escape" && !busy) cancel();
           }}

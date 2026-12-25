@@ -39,17 +39,13 @@ export function ReferenceTable({ label, kind, columns, rows }: ReferenceTablePro
                       key={columns[i]}
                       scope="row"
                       role="rowheader"
-                      className="py-3 pr-4 font-mono font-medium"
+                      className={"py-3 pr-4 " + (errors ? "font-mono font-medium" : "font-[650]")}
                     >
                       {value}
                     </th>
                   );
                 }
-                const className = !errors
-                  ? "font-mono text-sm tabular-nums"
-                  : i === 0
-                    ? "font-mono font-medium"
-                    : "";
+                const className = !errors ? "tabular-nums" : i === 0 ? "font-mono font-medium" : "";
                 return (
                   <td role="cell" className={"py-3 pr-4 " + className} key={columns[i]}>
                     {(!errors || i === 0) && (

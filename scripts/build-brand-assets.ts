@@ -278,20 +278,4 @@ function main() {
   console.log("Wrote favicon set, manifest icons, social cards, email lockup and black wordmark.");
 }
 
-// Allow four device pixels for each CSS pixel at the normal type size.
-async function siteImages() {
-  const assets = resolve(ROOT, "src/assets");
-  for (const [original, name, width] of [
-    ["legibility-icon-and-favicon.png", "icon", 256],
-    ["legibility-wordmark-new.png.png", "wordmark", 574],
-  ] as const) {
-    const source = Bun.file(resolve(assets, original));
-    const target = resolve(assets, `legibility-${name}-site.png`);
-    await new Bun.Image(source).resize(width).png().write(target);
-  }
-}
-
-if (import.meta.main) {
-  if (process.argv.includes("--site")) await siteImages();
-  else main();
-}
+if (import.meta.main) main();

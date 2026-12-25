@@ -143,20 +143,32 @@ mobile.
 
 ### Dashboard
 
-As of 25 December 2026 the signed-in pages carry the new tokens, type and square corners, and
-the shared button, field and dialog. They have not yet had the hand pass the public pages had:
-some still use small capital labels, bordered boxes and the earlier gradient wordmark
-(`legibility-wordmark-site.png`). Use the same look more quietly there: white, ink, 44px page
-titles, no gold band, and gold only on the one main action of a page.
+The signed-in pages use the same look more quietly: white, ink and square, with no bands.
+`.account-shell` in `src/styles.css` sets them: page titles are 44px (32px on a phone), section
+headings 26px (22px), text 16px. The header is the mark and the black wordmark over a 3px ink
+rule, with the address and an outline sign out button.
+
+- Gold is only the one main action of a page: Create API key, Check a site when there are no
+  saved checks, and the plan a visitor chose before signing in. Every other button is ink or
+  outline.
+- A frame (3px ink) goes only around a saved check, a new key and an admin form. Lists are
+  `rows`: a 3px ink rule, then hairlines between rows. A measured count is `account-figures`:
+  a rule, its name in `label-line`, then the figure.
+- A key or a command is in Sometype Mono. An address, an account ID, a date and a count are not.
+- An error or a refusal has a 3px `--destructive` border, as `ReadFailure` does.
 
 `/dashboard` (`dashboard.tsx`) is a navigation shell over seven routes: Overview,
 API keys, Usage, Billing, Webhooks, Metrics and Waitlist. Metrics and Waitlist
 are labelled as admin tabs. Other members see an "admins only" message on each page. Waitlist holds two views, the waitlist itself and Trials (A8),
-where an admin grants or ends a 30-day trial. The current route has a visible underline and a tinted
-background. Navigation wraps above the content under 64rem. Keep the sign-out
+where an admin grants or ends a 30-day trial. Every link in the navigation is underlined and the
+current route is bold, as in the docs. Navigation wraps above the content under 64rem. Keep the sign-out
 button visible even with a long address. Check the example calls in the
 dashboard and docs with a disposable key before shipping. Never point a sample at a domain
 that does not resolve.
+
+No page can be opened without a session, so look at them with a mocked one: seed the Supabase
+session in `localStorage`, answer the browser's calls to the Supabase host and to `/_serverFn/`
+from a script, and use invented rows. Never publish those screenshots.
 
 ### Metrics (admin only)
 

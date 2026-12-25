@@ -1,10 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-
-export const adminButton =
-  "min-h-11 max-w-full rounded-sm border border-hairline px-3 py-1 font-mono text-xs text-foreground hover:border-signal hover:text-signal disabled:opacity-50";
-
-export const adminField =
-  "min-h-11 w-full min-w-0 rounded-sm border border-input bg-background px-2 py-1.5 font-mono text-base text-foreground placeholder:text-muted-foreground sm:text-sm";
+import { adminButton } from "./controls";
 
 type Page = { page: number; page_size: number; count: number };
 
@@ -34,7 +29,7 @@ export function PageControls({
   }, [page, focusOnLoad]);
   if (page.count <= page.page_size) return null;
   return (
-    <nav aria-label={name} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <nav aria-label={name} className="flex flex-wrap items-center justify-between gap-2">
       <p ref={summary} tabIndex={-1}>
         Showing {first + 1}
         {last > first + 1 ? ` to ${last}` : ""} of {page.count} {name}

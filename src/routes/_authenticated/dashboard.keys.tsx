@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { measuredRows } from "@/lib/api/internal-accounts";
 import { browserClient } from "@/integrations/supabase/client";
 import { createApiKey, revokeApiKey } from "@/lib/api/keys.functions";
+import { buttonVariants } from "@/components/ui/button";
 
 // A focused status and a simultaneous live update can announce the same
 // message twice. Keep live delivery when focus has moved elsewhere.
@@ -124,7 +125,7 @@ function KeysPage() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl text-foreground">API keys</h1>
+      <h1>API keys</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">
         Your secret key (<span className="font-mono">lgk_…</span>) authenticates calls to
         read_product. It is shown once at creation. Store it safely.
@@ -143,12 +144,7 @@ function KeysPage() {
         </div>
       )}
 
-      <p
-        role="status"
-        tabIndex={-1}
-        ref={notice ? revealKeyNotice : undefined}
-        className="mt-2 text-sm"
-      >
+      <p role="status" tabIndex={-1} ref={notice ? revealKeyNotice : undefined} className="mt-2">
         {notice}
       </p>
       {error && (
@@ -156,7 +152,7 @@ function KeysPage() {
           role="alert"
           tabIndex={-1}
           ref={revealFeedback}
-          className="mt-6 rounded-md border border-signal bg-surface p-4 text-sm text-signal"
+          className="mt-6 border-[3px] border-destructive p-4"
         >
           We could not confirm {error === "creation" ? "key creation" : "revocation"}.{" "}
           {!keys
@@ -173,7 +169,7 @@ function KeysPage() {
         <button
           onClick={onCreate}
           disabled={busy || !keys || active.length >= 1}
-          className="min-h-11 rounded-sm bg-signal px-4 py-2 font-mono text-sm text-background disabled:opacity-50"
+          className={buttonVariants({ variant: "gold" })}
         >
           {loading
             ? "Checking for an active key…"
@@ -186,35 +182,30 @@ function KeysPage() {
       </div>
 
       {!fresh && !error && active.length === 1 && (
-        <p className="mt-4 max-w-2xl text-sm">
+        <p className="mt-4 max-w-2xl">
           Stored your key safely?{" "}
-          <Link to="/docs/quickstart" className="underline text-signal">
+          <Link to="/docs/quickstart" className="underline">
             Run the Quickstart command
           </Link>{" "}
           to check a barcode. A trusted result uses one read.
         </p>
       )}
 
-      <div className="mt-8 space-y-3">
+      <div className="rows mt-8">
         {loading ? (
           <div role="status">Loading your keys…</div>
         ) : !keys ? (
           <ReadFailure retry={reload}>We could not load your keys.</ReadFailure>
         ) : keys.length === 0 ? (
-          <div className="rounded-md border border-dashed border-hairline bg-surface p-8 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            No keys yet. Create one to start.
-          </div>
+          <div className="text-muted-foreground">No keys yet. Create one to start.</div>
         ) : (
           keys.map((k) => (
-            <div
-              key={k.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-hairline bg-surface px-5 py-4"
-            >
+            <div key={k.id} className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="font-mono text-sm text-foreground">
+                <div className="font-mono font-medium">
                   {k.prefix}…{k.last_four}
                 </div>
-                <div className="mt-1 font-mono text-xs text-muted-foreground">
+                <div className="mt-1 text-muted-foreground">
                   {k.name} · created {new Date(k.created_at).toLocaleDateString()} ·{" "}
                   {k.last_used_at
                     ? `last used ${new Date(k.last_used_at).toLocaleDateString()}`
@@ -227,7 +218,7 @@ function KeysPage() {
                   <div
                     role="group"
                     aria-label="Confirm revocation"
-                    className="flex flex-wrap items-center gap-3 text-sm"
+                    className="flex flex-wrap items-center gap-3"
                     onKeyDown={(event) => {
                       if (event.key === "Escape" && !busy) {
                         event.preventDefault();
@@ -238,7 +229,7 @@ function KeysPage() {
                     <p id="revoke-warning">Calls using this key will stop immediately.</p>
                     <button
                       type="button"
-                      className="min-h-11 px-2 underline"
+                      className="min-h-11 px-2 font-semibold underline"
                       disabled={busy}
                       ref={revealFeedback}
                       aria-describedby="revoke-warning"
@@ -248,7 +239,7 @@ function KeysPage() {
                     </button>
                     <button
                       type="button"
-                      className="min-h-11 rounded-sm bg-signal px-3 text-background"
+                      className={buttonVariants({ size: "sm" })}
                       aria-disabled={busy}
                       aria-busy={busy}
                       aria-describedby="revoke-warning"
@@ -269,7 +260,11 @@ function KeysPage() {
                     }}
                     onClick={() => setConfirmId(k.id)}
                     disabled={busy}
-                    className="min-h-11 shrink-0 rounded-sm border border-hairline px-3 py-1.5 font-mono text-xs text-muted-foreground hover:border-signal hover:text-foreground disabled:opacity-50"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                      className: "shrink-0",
+                    })}
                   >
                     revoke
                   </button>

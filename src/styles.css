@@ -708,13 +708,45 @@ aside li > a {
   }
 }
 
-/* Text enlargement can leave less space than a viewport breakpoint suggests. */
+/*
+ * The signed-in pages: the same look, quieter. White, ink and square, with smaller
+ * headlines, 16px text and no bands. Gold is only the one main action of a page.
+ * Text enlargement can leave less space than a viewport breakpoint suggests, so the
+ * layout follows its own width.
+ */
 .account-shell {
   container: account / inline-size;
   overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+@layer base {
+  /* A link in quiet grey text stays ink. */
+  .account-shell :where(p, li, dd, div) > a {
+    color: var(--ink);
+  }
+}
+.account-shell h1 {
+  font-size: 2rem;
+}
+.account-shell h2 {
+  font-size: 1.375rem;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.5625rem;
+}
+.account-bar .site-brand {
+  margin-inline-end: 0;
 }
 .account-location {
   display: none;
+  margin-inline-start: 0.25rem;
 }
 .account-holder {
   order: 1;
@@ -733,12 +765,69 @@ aside li > a {
 .account-layout > nav a {
   max-width: 100%;
 }
+/* A measured count on an account page: a rule, its name, then the figure. */
+.account-figures {
+  display: grid;
+  gap: 1.5rem;
+}
+.account-figures > * {
+  min-width: 0;
+  border-top: 3px solid var(--ink);
+  padding-top: 0.75rem;
+}
+.account-figure {
+  margin-top: 0.375rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-stretch: 125%;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+/* One row to a plan: name, price, what it includes, then its action. */
+.account-plans {
+  border-bottom: 3px solid var(--ink);
+}
+.account-plan {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 3px solid var(--ink);
+  padding-block: 1.25rem;
+}
+.account-plan .account-figure {
+  margin-top: 0;
+}
+.account-figure small {
+  font-size: 1rem;
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0;
+}
 @container account (min-width: 28rem) {
   .account-location {
     display: inline;
   }
 }
 @container account (min-width: 44rem) {
+  .account-shell h1 {
+    font-size: 2.75rem;
+  }
+  .account-shell h2 {
+    font-size: 1.625rem;
+  }
+  .account-bar {
+    min-height: 5rem;
+  }
+  .account-bar .site-brand {
+    gap: 0.875rem;
+  }
+  .account-bar .site-brand svg {
+    height: 2.75rem;
+  }
+  .account-bar .site-brand img {
+    flex-basis: 8.625rem;
+    width: 8.625rem;
+  }
   .account-holder {
     order: 0;
     flex: 1 1 0;
@@ -746,6 +835,17 @@ aside li > a {
   }
   .account-email {
     margin-inline-start: auto;
+  }
+  .account-figures {
+    grid-template-columns: repeat(var(--figures, 3), minmax(0, 1fr));
+  }
+  .account-figure {
+    font-size: 2.75rem;
+  }
+  .account-plan {
+    grid-template-columns: 9rem 12.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem;
   }
 }
 @container account (min-width: 64rem) {

@@ -37,9 +37,11 @@ export function CheckEvidence({ readable, reason, method, detail, guidanceId }: 
         </div>
       </dl>
       {!readable && reason && (
-        <p id={guidanceId} className="mt-4 max-w-[38em] border-t-[3px] border-ink pt-4">
-          {REASON_FIX[reason]}
-        </p>
+        <div className="mt-4 border-t-[3px] border-ink pt-4">
+          <p id={guidanceId} className="max-w-[38em]">
+            {REASON_FIX[reason]}
+          </p>
+        </div>
       )}
     </div>
   );

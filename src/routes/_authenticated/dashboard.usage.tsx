@@ -5,7 +5,7 @@ import { getMyUsage } from "@/lib/api/account.functions";
 
 function UsagePage() {
   const { data, loading, reload } = useDashboardRead(getMyUsage);
-  const heading = <h1 className="font-display text-4xl">Usage</h1>;
+  const heading = <h1>Usage</h1>;
   if (loading) return <p role="status">Loading usage…</p>;
   if (!data)
     return (
@@ -25,17 +25,15 @@ function UsagePage() {
   return (
     <div>
       {heading}
-      <p className="mt-3 text-muted-foreground">
+      <p className="mt-3 max-w-2xl text-muted-foreground">
         {trial ? "Since the start of your trial." : "This calendar month, UTC."} Each trusted read
         uses one unit, including a cached result.
       </p>
-      <dl className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <dl className="account-figures mt-8">
         {cells.map(([k, v]) => (
-          <div key={k} className="rounded-md border border-hairline bg-surface p-5">
-            <dt className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              {k}
-            </dt>
-            <dd className="mt-2 font-display text-3xl">{v}</dd>
+          <div key={k}>
+            <dt className="label-line">{k}</dt>
+            <dd className="account-figure">{v}</dd>
           </div>
         ))}
       </dl>
@@ -54,7 +52,7 @@ function UsagePage() {
         </p>
       )}
       {!grant.allowed && (
-        <p role="status" className="mt-5 text-sm">
+        <p role="status" className="mt-5">
           {grant.reason === "cost_fuse"
             ? "Your free usage safety limit has been reached."
             : trial
@@ -65,16 +63,16 @@ function UsagePage() {
           </Link>
         </p>
       )}
-      <h2 className="mt-8 font-display text-2xl">All calls this month</h2>
-      <p className="mt-2 text-muted-foreground">
+      <h2 className="band-rule mt-10 pt-5">All calls this month</h2>
+      <p className="mt-3">
         {month.calls.toLocaleString("en-US")} total, {month.cached_calls.toLocaleString("en-US")}{" "}
         with a recorded cache hit and {month.live_calls.toLocaleString("en-US")} without one.
       </p>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+      <p className="mt-2 max-w-2xl text-muted-foreground">
         A comparison counts once and can include both cached and fresh items. These totals include
         failed calls and other calls that used no allowance.
       </p>
-      <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+      <p className="mt-3 max-w-2xl text-muted-foreground">
         Legibility’s reported processing cost was ${month.cost_usd.toFixed(6)} USD. Your plan sets
         the price you pay.{" "}
         <Link className="underline" to="/dashboard/billing">

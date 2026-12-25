@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-24
-head: 05356e2
+as_of: 2026-12-25
+head: feacc58
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-24)
+## Where it is right now (as of 2026-12-25)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-24","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-24 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
@@ -45,11 +45,8 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 Live and recorded as verified:
 
 - `docs/QUALITY_MANUAL.md` sets the bar, the check, the judge and the next step for each live part. CI checks its paths and commands on every pull request, and fails when the README, `public/llms.txt` or the confidence answer no longer states the stored evaluation's figures. (2026-12-24)
-- App #115 and worker #15 are live with all 51 migrations. Health and access checks passed. The reader refreshed counts but withheld the inconsistent homepage index. The recovery sweep stopped on an unverified robots policy without writing. (2026-12-23)
-- Candidate only. Local checks covered recovery, sandbox activation, source restrictions, expiry and replay. Owners can compare dated homepage readings and copy a developer note. The signed-in walkthrough passed in Chromium, Firefox and WebKit. All four local database scenarios and the paired offer replay passed. No production migration or deployment. (2026-12-23)
 - Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
 - **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
-- The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`); the answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages are checked by tests against the code (`README.md`; `346c1c3`).
 - The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback). Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
 

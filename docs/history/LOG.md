@@ -4,6 +4,13 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-25
+
+- reconciled at `feacc58`: NOW.md re-stamped (head, as_of). Audit fix `where_too_many`: three bullets rolled here from "Where it is right now".
+- rolled from NOW.md: App #115 and worker #15 are live with all 51 migrations. Health and access checks passed. The reader refreshed counts but withheld the inconsistent homepage index. The recovery sweep stopped on an unverified robots policy without writing. (2026-12-23)
+- rolled from NOW.md: Candidate only. Local checks covered recovery, sandbox activation, source restrictions, expiry and replay. Owners can compare dated homepage readings and copy a developer note. The signed-in walkthrough passed in Chromium, Firefox and WebKit. All four local database scenarios and the paired offer replay passed. No production migration or deployment. (2026-12-23)
+- rolled from NOW.md: The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
+
 ## 2026-12-22
 
 - reconciled at `4beb01f`: NOW.md re-stamped (head, as_of). Audit fix `where_too_many`: "Where it is right now" cut by merging neighbours and rolling three bullets here.

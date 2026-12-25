@@ -1,0 +1,4 @@
+Status: The production reader now names the five urgency levels in the North Star state line with the fleet's new words: on pace, nearly there, part way, a long way to go, needs a new route. Below the week's target it also says how many agents are still to go. The levels, their bands, the target and the JSON a machine reads are unchanged. The state line itself changes at the reader's next scheduled run.
+Changed: The state line no longer grades the number. It gives the level, the reading against this week's target and the distance to it. Only the reader and its test changed (`scripts/production-readers.mjs`).
+Next: The founder owns the public index incident in docs-internal/legibility-operations.md. Verify source permission and reconcile the next complete sweep before publishing figures.
+North Star check (2026-12-25): holds.

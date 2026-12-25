@@ -26,7 +26,7 @@ function Note({ text }: { text: string }) {
         ref={field}
         value={text}
         rows={7}
-        className="block w-full border-[3px] border-ink bg-background p-3 font-mono text-base"
+        className="block w-full border-[3px] border-ink bg-background p-3 text-base"
       />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" onClick={copy} className={buttonVariants({ variant: "outline" })}>

@@ -103,8 +103,14 @@ function AnswersIndex() {
           <ol className="wrap">
             {articles.map((a) => (
               <li key={a.slug} className="band-rule py-9">
-                <h2 className="max-w-[24em]">
-                  <Link to="/answers/$slug" params={{ slug: a.slug }} className="hover:underline">
+                {/* A title is a link, so it keeps its underline. Looser lines keep the rule of
+                    one line clear of the letters on the next. */}
+                <h2 className="max-w-[24em] leading-[1.18]">
+                  <Link
+                    to="/answers/$slug"
+                    params={{ slug: a.slug }}
+                    className="underline decoration-[3px] underline-offset-[0.12em]"
+                  >
                     {a.title}
                   </Link>
                 </h2>

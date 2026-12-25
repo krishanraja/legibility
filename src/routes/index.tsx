@@ -714,7 +714,7 @@ function Index() {
               Developers can look up individual products by URL, barcode or name. Each plan includes
               confidence scores by field.
             </p>
-            <div>
+            <div className="plan-rows">
               {plansData.plans.map((p) => (
                 <PlanRow
                   key={p.id}

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // Square, with a 3px ink border and no shadow. Hover swaps the fill and the text, which reads
 // on white, on gold and on ink alike. The page's own 3px focus outline shows on every button.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap border-[3px] text-base font-[750] leading-none cursor-pointer transition-colors disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex max-w-full items-center justify-center gap-2 border-[3px] text-center text-base font-[750] leading-none cursor-pointer transition-colors disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

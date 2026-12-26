@@ -108,7 +108,7 @@ export function renderVerdictEmail(v: VerdictEmailInput, origin: string): Render
 <title>${escapeHtml(verdictLine)}</title></head>
 <body style="margin:0;padding:24px 16px;background:#FFFFFF;font:16px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#0B0B0B">
 <div style="max-width:560px;margin:0 auto;${wrap}">
-<p style="font-size:20px;font-weight:800;margin:0 0 20px">Legibility</p>
+<p style="margin:0 0 28px"><img src="${escapeHtml(origin)}/email/legibility-logo-black.png" width="206" height="56" alt="Legibility" style="display:block;border:0;width:206px;height:56px"></p>
 <h1 style="font-size:28px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0 0 16px;${wrap}">${escapeHtml(verdictLine)}</h1>
 <p style="margin:0 0 16px">${escapeHtml(explanation)}</p>
 ${fix && guide ? `<p style="margin:0 0 16px"><strong>What to check next.</strong> ${escapeHtml(fix)}<br>${link(guide, "Guide to this finding")}</p>` : ""}

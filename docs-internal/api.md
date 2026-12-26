@@ -189,7 +189,9 @@ REST requires an API key. MCP also supports a separate, optional testnet path.
 
 ### x402 (agent micropayment)
 
-- MCP `initialize`, `tools/list`, `ping` are free. While `X402_RECIPIENT` is unset or zero,
+- MCP serves the 2026-07-28 revision and the older handshake at one address (`src/lib/api/mcp-modern.ts`).
+  In 2026-07-28 our own error codes move up by 80, because that revision reserves -32020 to -32099.
+- MCP `server/discover`, `initialize`, `tools/list`, `ping` are free. While `X402_RECIPIENT` is unset or zero,
   `tools/call` with no key returns **HTTP 401** (`-32096`) and says where to get a free key; no
   payment quote is sent. Once it is set, the answer is **HTTP 402** with a body: `{ x402Version: 1, error, accepts: [PaymentRequirements] }`.
 - `PaymentRequirements`: `scheme: "exact"`, `network: "base-sepolia"`, `maxAmountRequired` (atomic

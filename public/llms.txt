@@ -54,8 +54,8 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 
 ## For agents: discovery and payment
 
-- MCP endpoint: https://legibility.io/api/mcp (JSON-RPC 2.0 over HTTP POST, protocol 2025-06-18). initialize, tools/list and ping are free and need no key.
-- Use a fresh string or safe integer id for each JSON-RPC request. Send notifications/initialized without an id and use the negotiated MCP-Protocol-Version header after initialize. An invalid request id or unsupported version header returns HTTP 400 before a charge. The id does not deduplicate a retry.
+- MCP endpoint: https://legibility.io/api/mcp (JSON-RPC 2.0 over HTTP POST, protocol 2026-07-28; clients that open with initialize are served in 2025-11-25, 2025-06-18 or 2025-03-26). server/discover, initialize, tools/list and ping are free and need no key.
+- Use a fresh string or safe integer id for each JSON-RPC request. In 2026-07-28 there is no handshake: send MCP-Protocol-Version, Mcp-Method and, for tools/call, Mcp-Name headers, and the same version in params._meta. An older client sends initialize, then notifications/initialized without an id, then the agreed version header. An invalid request id, an unsupported version or a header that disagrees with the body returns HTTP 400 before a charge. The id does not deduplicate a retry.
 - MCP discovery document: https://legibility.io/.well-known/mcp.json states the endpoint, transport, auth methods and tool list in one fetch.
 - MCP tools are read_product and resolve_product. A successful result includes structuredContent and text. Missing or invalid credentials return HTTP 401 when pay per call is disabled.
 - REST uses POST https://legibility.io/api/v1/<tool>. Both interfaces accept Authorization: Bearer lgk_... on keyed calls.

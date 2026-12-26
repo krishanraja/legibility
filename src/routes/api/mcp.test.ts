@@ -937,7 +937,7 @@ describe("MCP: correlate a request before any charge", () => {
       method: "initialize",
       params: { protocolVersion: "2099-01-01" },
     });
-    expect(await res.json()).toMatchObject({ id: 0, result: { protocolVersion: "2025-06-18" } });
+    expect(await res.json()).toMatchObject({ id: 0, result: { protocolVersion: "2025-11-25" } });
   });
 
   it("rejects malformed negotiation before recording the client", async () => {
@@ -1004,7 +1004,10 @@ describe("MCP: correlate a request before any charge", () => {
       { ...AUTH, "MCP-Protocol-Version": "2099-01-01" },
     );
     expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ id: "client-1", error: { code: -32600 } });
+    expect(await res.json()).toMatchObject({
+      id: "client-1",
+      error: { code: -32022, data: { requested: "2099-01-01" } },
+    });
     expect(h.validateApiKey).not.toHaveBeenCalled();
   });
 
@@ -1146,5 +1149,155 @@ describe("MCP: keyed requests when state changes mid-call", () => {
     expect(h.reserve).toHaveBeenLastCalledWith(expect.objectContaining({ _delivery_id: null }));
     expect(fetch).toHaveBeenCalledOnce();
     expect(h.inserts).toHaveLength(2);
+  });
+});
+
+describe("MCP: the revision of 28 July 2026, which has no handshake", () => {
+  const V = "2026-07-28";
+  const META = {
+    "io.modelcontextprotocol/protocolVersion": V,
+    "io.modelcontextprotocol/clientInfo": { name: "Buying Agent", version: "2.1" },
+    "io.modelcontextprotocol/clientCapabilities": {},
+  };
+  const modern = (
+    method: string,
+    params: Record<string, unknown> = {},
+    headers: Record<string, string> = {},
+  ) =>
+    call(
+      { jsonrpc: "2.0", id: "m-1", method, params: { _meta: META, ...params } },
+      { "MCP-Protocol-Version": V, "Mcp-Method": method, ...headers },
+    );
+  const READ = { name: "read_product", arguments: sampleCode };
+
+  it("says what it supports before anything else is asked", async () => {
+    const res = await modern("server/discover");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      id: "m-1",
+      result: {
+        resultType: "complete",
+        supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"],
+        capabilities: { tools: {} },
+        cacheScope: "public",
+        ttlMs: 3_600_000,
+        _meta: { "io.modelcontextprotocol/serverInfo": { name: "legibility-mcp" } },
+      },
+    });
+  });
+
+  it("lists the tools with how long the list may be kept", async () => {
+    const { result } = await (await modern("tools/list")).json();
+    expect(result.tools.map((t: { name: string }) => t.name)).toEqual([
+      "read_product",
+      "resolve_product",
+    ]);
+    expect(result).toMatchObject({ resultType: "complete", cacheScope: "public" });
+  });
+
+  it("reads a product, charges it once and notes which client asked", async () => {
+    stubWorker(ENVELOPE);
+    const res = await modern("tools/call", READ, { ...AUTH, "Mcp-Name": "read_product" });
+    const { result } = await res.json();
+    expect(result).toMatchObject({ resultType: "complete", isError: false });
+    expect(result.structuredContent.product).toBeTruthy();
+    expect(h.inserts).toHaveLength(1);
+    expect(h.validateApiKey).toHaveBeenCalledWith("lgk_valid", { client: "Buying Agent" });
+  });
+
+  it("lists the tools for a client that keeps its name to itself", async () => {
+    const { "io.modelcontextprotocol/clientInfo": _, ...unnamed } = META;
+    expect((await modern("tools/list", { _meta: unnamed })).status).toBe(200);
+  });
+
+  it("accepts a tool name sent in the encoded form", async () => {
+    stubWorker(ENVELOPE);
+    const name = `=?base64?${Buffer.from("read_product").toString("base64")}?=`;
+    const res = await modern("tools/call", READ, { ...AUTH, "Mcp-Name": name });
+    expect((await res.json()).result.isError).toBe(false);
+  });
+
+  it.each([
+    ["no version in the body", "tools/list", { _meta: {} }, {}, -32602],
+    ["no information at all", "tools/list", { _meta: undefined }, {}, -32602],
+    [
+      "a version that is not text",
+      "tools/list",
+      { _meta: { ...META, "io.modelcontextprotocol/protocolVersion": 7 } },
+      {},
+      -32602,
+    ],
+    [
+      "no capabilities",
+      "tools/list",
+      { _meta: { "io.modelcontextprotocol/protocolVersion": V } },
+      {},
+      -32602,
+    ],
+    [
+      "a version we do not serve",
+      "tools/list",
+      { _meta: { ...META, "io.modelcontextprotocol/protocolVersion": "1900-01-01" } },
+      { "MCP-Protocol-Version": "1900-01-01" },
+      -32022,
+    ],
+    [
+      "a different header version",
+      "tools/list",
+      {},
+      { "MCP-Protocol-Version": "2025-11-25" },
+      -32020,
+    ],
+    ["a different method header", "tools/list", {}, { "Mcp-Method": "tools/call" }, -32020],
+    ["a different tool header", "tools/call", READ, { "Mcp-Name": "resolve_product" }, -32020],
+    ["no tool header", "tools/call", READ, {}, -32020],
+  ])("refuses %s before any lookup or charge", async (_, method, params, headers, code) => {
+    const res = await modern(method, params, { ...AUTH, ...headers } as Record<string, string>);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe(code);
+    expect(h.validateApiKey).not.toHaveBeenCalled();
+    expect(h.inserts).toHaveLength(0);
+  });
+
+  it("answers an unknown or removed method with 404 and an unknown tool with 400", async () => {
+    for (const name of ["resources/list", "initialize", "ping"]) {
+      const method = await modern(name);
+      expect([method.status, (await method.json()).error.code]).toEqual([404, -32601]);
+    }
+    const tool = await modern("tools/call", { name: "nothing" }, { "Mcp-Name": "nothing" });
+    expect([tool.status, (await tool.json()).error.code]).toEqual([400, -32602]);
+  });
+
+  it("moves our own error codes out of the range the revision keeps for itself", async () => {
+    delete process.env.X402_RECIPIENT;
+    h.validateApiKey.mockResolvedValue(null);
+    const res = await modern("tools/call", READ, { "Mcp-Name": "read_product" });
+    expect([res.status, (await res.json()).error.code]).toEqual([401, -32016]);
+    expect(res.headers.get("www-authenticate")).toContain("Bearer");
+  });
+
+  it("passes a payment quote through untouched", async () => {
+    h.validateApiKey.mockResolvedValue(null);
+    const res = await modern("tools/call", READ, { "Mcp-Name": "read_product" });
+    expect(res.status).toBe(402);
+    const quote = await res.json();
+    expect(quote.accepts).toHaveLength(1);
+    expect(quote).not.toHaveProperty("_meta");
+  });
+
+  it("serves an older version named in the body by the older rules", async () => {
+    const old = { ...META, "io.modelcontextprotocol/protocolVersion": "2025-11-25" };
+    const res = await modern("ping", { _meta: old }, { "MCP-Protocol-Version": "2025-11-25" });
+    expect((await res.json()).result).toEqual({});
+  });
+
+  it("still opens a handshake and accepts a notification under the new header alone", async () => {
+    const hello = await modern("initialize", { _meta: undefined, protocolVersion: V });
+    expect((await hello.json()).result.protocolVersion).toBe("2025-11-25");
+    const note = await call(
+      { jsonrpc: "2.0", method: "notifications/cancelled" },
+      { "MCP-Protocol-Version": V },
+    );
+    expect(note.status).toBe(202);
   });
 });

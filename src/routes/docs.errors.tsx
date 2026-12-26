@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pageMeta } from "@/lib/seo";
-import { MCP_ERRORS, REST_ERRORS } from "@/content/api-reference";
+import { MCP_CODE_SHIFT, MCP_ERRORS, REST_ERRORS } from "@/content/api-reference";
 import { ReferenceTable } from "@/components/ReferenceTable";
 
 export const Route = createFileRoute("/docs/errors")({
@@ -84,7 +84,7 @@ export const Route = createFileRoute("/docs/errors")({
         refusal. For an unconfirmed payment, check the code below before retrying. Check for tool
         failures even on HTTP 200. Invalid arguments or an unverified product can return{" "}
         <span className="font-mono">isError: true</span>. Read the error in the text content.
-        Protocol and account errors use the JSON-RPC codes below.
+        Protocol and account errors use the JSON-RPC codes below. {MCP_CODE_SHIFT}
       </p>
       <ReferenceTable
         label="MCP error codes"

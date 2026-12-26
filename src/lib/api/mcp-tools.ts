@@ -8,7 +8,16 @@
 // testnet. OVERCLAIMS is the lint that keeps it that way.
 import { APP_ORIGIN, MCP_URL } from "@/config/product";
 
-export const PROTOCOL_VERSION = "2025-06-18";
+/** The newest version we serve. It has no handshake; see mcp-modern.ts. */
+export const PROTOCOL_VERSION = "2026-07-28";
+/** The version offered to a client that still opens with initialize. */
+export const HANDSHAKE_VERSION = "2025-11-25";
+export const SUPPORTED_VERSIONS = [
+  PROTOCOL_VERSION,
+  HANDSHAKE_VERSION,
+  "2025-06-18",
+  "2025-03-26",
+] as const;
 
 /** The server's name and version, as initialize reports them and server.json publishes them. */
 export const SERVER_INFO = {
@@ -16,6 +25,10 @@ export const SERVER_INFO = {
   title: "Legibility",
   version: "0.4.0",
 } as const;
+
+/** Guidance a client may hand its model, from server/discover. */
+export const INSTRUCTIONS =
+  "Read one product from a public page address, a barcode or a name. Check the match, the source and the time of the reading. A null product means nothing was safe to return. Confirm price and stock with the seller before buying.";
 
 /** The MCP Registry name: reverse DNS of the domain Krish verifies when he publishes. */
 export const REGISTRY_NAME = "io.legibility/mcp";

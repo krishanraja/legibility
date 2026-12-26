@@ -148,6 +148,10 @@ export const REST_ERRORS: ErrorRow[] = [
   },
 ].sort((a, b) => a.status - b.status);
 
+/** Our own codes move in the version of 28 July 2026, which keeps the older numbers for itself. */
+export const MCP_CODE_SHIFT =
+  "In protocol version 2026-07-28, add 80 to every code from -32099 to -32090: -32099 becomes -32019 and -32090 becomes -32010. The meaning is the same.";
+
 /** JSON-RPC errors from POST /api/mcp, with the HTTP status that carries them. */
 export type McpErrorRow = { status: number | string; code: number; when: string };
 
@@ -156,13 +160,23 @@ export const MCP_ERRORS: McpErrorRow[] = [
   {
     status: 400,
     code: -32600,
-    when: "Invalid JSON-RPC message or unsupported MCP-Protocol-Version header. Use a string or safe integer ID on requests. Omit it on notifications. No read was charged.",
+    when: "Invalid JSON-RPC message. Use a string or safe integer ID on requests. Omit it on notifications. No read was charged.",
   },
-  { status: 200, code: -32601, when: "Unknown JSON-RPC method." },
   {
-    status: 200,
+    status: 400,
+    code: -32020,
+    when: "The MCP-Protocol-Version, Mcp-Method or Mcp-Name header is missing or disagrees with the body. No read was charged.",
+  },
+  {
+    status: 400,
+    code: -32022,
+    when: "Unsupported protocol version. error.data.supported lists the versions you can use. No read was charged.",
+  },
+  { status: "200, or 404 in 2026-07-28", code: -32601, when: "Unknown JSON-RPC method." },
+  {
+    status: "200, or 400 in 2026-07-28",
     code: -32602,
-    when: "Unknown tool name or malformed protocol version in initialize.",
+    when: "Unknown tool name, malformed protocol version, or missing version or capabilities in params._meta.",
   },
   {
     status: 402,

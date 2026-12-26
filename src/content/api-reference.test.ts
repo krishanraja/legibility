@@ -93,7 +93,11 @@ describe("errors match the API", () => {
   });
 
   it("MCP JSON-RPC codes match the server both ways", () => {
-    const emitted = new Set([...mcp.matchAll(/-32\d{3}/g)].map((m) => Number(m[0])));
+    const modern = read("src/lib/api/mcp-modern.ts").matchAll(/^const \w+ = (-32\d{3});$/gm);
+    const emitted = new Set([
+      ...[...mcp.matchAll(/-32\d{3}/g)].map((m) => Number(m[0])),
+      ...[...modern].map((m) => Number(m[1])),
+    ]);
     expect([...emitted].sort()).toEqual(MCP_ERRORS.map((r) => r.code).sort());
   });
 });

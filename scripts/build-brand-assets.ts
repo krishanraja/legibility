@@ -3,8 +3,9 @@
  * definition of the mark.
  *
  * The mark is three bars on a base with square ends, the same drawing as
- * src/components/site/Mark.tsx. For an icon it is redrawn on a 32 unit grid with thicker bars,
- * so it survives at 16 pixels, where the header's proportions render as a blur.
+ * src/components/site/Mark.tsx. The home-screen icons are that drawing itself. For a browser tab
+ * it is redrawn on a 32 unit grid with thicker bars, so it survives at 16 pixels, where the
+ * header's proportions render as a blur.
  *
  * Rendering needs a Chromium binary, so this is a maintenance script, not a build or CI step.
  * The outputs are committed. Re-run only when the mark or a card changes:
@@ -40,39 +41,42 @@ export const GOLD = "#E9B626"; // gold
 export const HAIRLINE = "#C8C8C8"; // hairline
 export const MUTED_FOREGROUND = "#595959"; // muted-foreground
 
+/** The bars of the header's mark, exactly as Mark.tsx draws them, on a 34 by 56 ground. */
+const MARK_BARS =
+  '<rect x="3" y="14" width="6" height="32"/><rect x="14" y="0" width="6" height="46"/><rect x="25" y="8" width="6" height="38"/><rect x="0" y="50" width="34" height="6"/>';
+
 /**
- * The glyph on a 32 unit grid: three square-ended bars, the middle one tallest, on a base.
- * Every edge sits on an even unit, so at 16 pixels each bar is two whole pixels with no blur.
+ * The tab glyph on a 32 unit grid: the mark's tall, narrow shape and its three heights, with
+ * bars as thick as 16 pixels allows. Every edge sits on an even unit, so at 16 pixels each bar
+ * is two whole pixels with no blur.
  */
 function glyph(fill: string): string {
   return [
-    `<rect x="6" y="10" width="4" height="12" fill="${fill}"/>`,
-    `<rect x="14" y="4" width="4" height="18" fill="${fill}"/>`,
-    `<rect x="22" y="8" width="4" height="14" fill="${fill}"/>`,
-    `<rect x="4" y="24" width="24" height="4" fill="${fill}"/>`,
+    `<rect x="8" y="8" width="4" height="16" fill="${fill}"/>`,
+    `<rect x="14" y="2" width="4" height="22" fill="${fill}"/>`,
+    `<rect x="20" y="6" width="4" height="18" fill="${fill}"/>`,
+    `<rect x="6" y="26" width="20" height="4" fill="${fill}"/>`,
   ].join("");
 }
 
 /**
  * The mark as an SVG: ink on a white square.
  *  - "tab": for browser tabs (favicon.svg, ico, 16/32 png).
- *  - "full": for apple-touch and manifest "any" icons, with a little more margin.
+ *  - "full": for apple-touch and manifest "any" icons, the header's own drawing.
  *  - "maskable": the glyph inside the central safe zone (80 percent).
  */
 export function markSvg(kind: "tab" | "full" | "maskable"): string {
   const bg = `<rect width="32" height="32" fill="${PAPER}"/>`;
-  const inner =
-    kind === "maskable"
-      ? `<g transform="translate(16 16) scale(0.72) translate(-16 -16)">${glyph(INK)}</g>`
-      : kind === "full"
-        ? `<g transform="translate(16 16) scale(0.86) translate(-16 -16)">${glyph(INK)}</g>`
-        : glyph(INK);
+  // The header's drawing, 34 by 56, centred and scaled to stand this many units tall.
+  const drawn = (tall: number) =>
+    `<g fill="${INK}" transform="translate(16 16) scale(${tall / 56}) translate(-17 -28)">${MARK_BARS}</g>`;
+  const inner = kind === "maskable" ? drawn(17) : kind === "full" ? drawn(21) : glyph(INK);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${bg}${inner}</svg>\n`;
 }
 
 /** The header's mark (Mark.tsx), for the lockups. */
 function lineMark(height: number): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 56" height="${height}" fill="${INK}"><rect x="3" y="14" width="6" height="32"/><rect x="14" y="0" width="6" height="46"/><rect x="25" y="8" width="6" height="38"/><rect x="0" y="50" width="34" height="6"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 56" height="${height}" fill="${INK}">${MARK_BARS}</svg>`;
 }
 
 /** A Code 128 barcode of the text as an SVG, with its ten module margin inside the drawing. */

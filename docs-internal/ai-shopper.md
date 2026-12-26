@@ -11,15 +11,18 @@ own figures. Agents ask for the same record free. It is a test, and Krish has no
 
 ## What is built
 
-| Part                                                   | Where                                                              | State                                          |
-| ------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------- |
-| The shopper                                            | `legibility-worker`, `src/shopper/`, on branch `claude/ai-shopper` | Run once by hand on 26 December 2026. No timer |
-| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                        | Built                                          |
-| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                 | Shut until `LEGIBILITY_VISITS` says `on`       |
-| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                        | Answers only the worker's own job              |
-| The table and its two functions                        | `supabase/migrations/20261226190000_shop_visits.sql`               | Written, not applied                           |
+| Part                                                   | Where                                                                                  | State                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The shopper                                            | `legibility-worker`, `src/shopper/`, on branch `claude/ai-shopper`                     | Run once by hand on 26 December 2026. No timer                                    |
+| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                                            | Built                                                                             |
+| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                                     | Shut until `LEGIBILITY_VISITS` says `on`                                          |
+| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                                            | Answers only the worker's own job                                                 |
+| The front page Krish approved on 26 December 2026      | `src/components/shopper/`, `src/lib/shopper-view.ts`, loaded by `src/routes/index.tsx` | Shows only while `LEGIBILITY_VISITS` is on. Until then the older front page shows |
+| The table and its three functions                      | `supabase/migrations/20261226190000_shop_visits.sql`                                   | Written, not applied                                                              |
 
 Nothing here is linked from the site, listed in `public/llms.txt` or offered to an agent.
+
+No shop's name is written in this repository. The page reads its visits from the database, and its tests use made-up shops. The new front page has its own bar and footer, as drawn, so it carries no link to the docs, the prices or sign-in yet.
 
 ## What the answer says
 
@@ -50,7 +53,7 @@ in one product that sells honesty. Which way to settle that is Krish's decision.
 
 ## Before any of it opens
 
-1. Krish approves the idea and the front page drawn for it.
+1. Krish approved the idea, the drawn front page and the shopper's presses on 26 December 2026.
 2. Krish says yes to the database change, and it is applied to the one project.
 3. A person opens every page a run called shut and agrees with at least 19 in 20.
 4. A lawyer reads the plan to publish results about named shops.

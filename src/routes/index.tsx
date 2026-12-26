@@ -26,6 +26,8 @@ import { AuthModal } from "@/components/auth/AuthModal";
 import { useAuth } from "@/lib/auth";
 import { useCheckout } from "@/hooks/use-checkout";
 import { pageMeta } from "@/lib/seo";
+import { frontPageData } from "@/lib/api/visits.functions";
+import { ShopperPage } from "@/components/shopper/ShopperPage";
 
 /**
  * The front page argues one position: a lot of the web cannot be read by a machine, and
@@ -42,7 +44,47 @@ import { pageMeta } from "@/lib/seo";
  */
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  // The record of where our own AI shopper stopped, or null while that page is switched off
+  // (LEGIBILITY_VISITS) and the older front page below shows. If the record cannot be fetched
+  // the older page shows too, so the front door never opens on an error.
+  loader: async () => {
+    try {
+      return await frontPageData();
+    } catch {
+      return null;
+    }
+  },
+  // The record changes when the shopper next goes out, not while somebody reads it. Without this
+  // every link to a part of the page, and every shop looked up, would fetch the whole record again.
+  staleTime: 10 * 60_000,
+  head: ({ loaderData }) => {
+    if (loaderData) {
+      // Counted from the record, like every figure on the page itself.
+      const shops = loaderData.answers.filter((a) => a.visited).length;
+      return {
+        meta: pageMeta({
+          title: "Legibility · Where an AI shopper stopped at online shops",
+          description: shops
+            ? `An AI shopper went to ${shops} online ${shops === 1 ? "shop" : "shops"}. Read where it stopped at each one, step by step, with the limits of the trial and the count by step.`
+            : "Legibility sends an AI shopper to online shops and records, step by step, where it could and could not get on with buying.",
+          path: "/",
+        }),
+      };
+    }
+    return oldHead();
+  },
+  component: FrontPage,
+});
+
+/** The front page: the shopper's record when there is one to draw, the older page when not. */
+function FrontPage() {
+  const data = Route.useLoaderData();
+  return data ? <ShopperPage answers={data.answers} limits={data.limits} /> : <Index />;
+}
+
+/** The head of the older front page, with its FAQ for answer engines. */
+function oldHead() {
+  return {
     meta: pageMeta({
       title: "Legibility · Can a machine read your website?",
       description:
@@ -67,9 +109,8 @@ export const Route = createFileRoute("/")({
         }),
       },
     ],
-  }),
-  component: Index,
-});
+  };
+}
 
 /**
  * The FAQ, defined once and rendered twice: as the visible list and as the JSON-LD above.

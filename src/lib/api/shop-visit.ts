@@ -186,7 +186,7 @@ export function recordLimits(answers: BuyAnswer[]): string[] {
     "One visit to one product page at each shop, on the day shown beside it.",
     "The shopper gave its real name and obeyed each shop's rules for robots. It never types, signs in or pays.",
     pressed
-      ? "Where a step before it was open, the shopper answered the cookie box, chose a first size and pressed the button that puts the product in the basket. It stopped at the first page of the checkout."
+      ? "Where the shop's rules allowed it, the shopper answered a cookie box and pressed the button that puts the product in the basket. It goes no further than the first page of the checkout."
       : "The shopper pressed nothing: it did not answer cookie boxes, choose a size or press a buy button. The last two steps, the basket and the checkout, were not tried.",
     "These shops were chosen because they let a named reader in, so they are friendlier to machines than shops in general.",
     "Shut is said only where the shop's own rules say no or the shop refused. Where the shopper could not find a thing, or something stood in the way, it says unclear. Unclear is not a fault.",

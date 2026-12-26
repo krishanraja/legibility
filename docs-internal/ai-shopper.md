@@ -7,7 +7,7 @@ with buying. This page says what is built for that, what is switched off, and wh
 world where one company's AI agent deals with another's. Three rounds of rival ideas were studied
 and judged that day. The idea chosen to test is this one: a shop pays to see where AI shoppers stop
 on its own site beside its rivals, because a shopper that is stopped appears nowhere in the shop's
-own figures. Agents ask for the same record free. It is a test, and Krish has not approved it yet.
+own figures. Agents ask for the same record free. It is a test. On 26 December 2026 Krish said yes to three things: building the drawn front page on this branch, the shopper's presses at the listed shops, and dropping the older reader's disguise. He has not ruled on the business itself, its buyer, its price or his goal for Legibility.
 
 ## What is built
 
@@ -43,17 +43,18 @@ unclear or not tried, with the reason in plain words.
 
 ## What the shopper will not do
 
-It gives its real name, reads the shop's rules for robots first, opens each page once and treats a
-refusal as the result. It uses no disguise, no unblocking service and no puzzle solver. It presses
-nothing until Krish says yes to that. The whole list is in the worker's `docs/SHOPPER.md`.
+It gives its real name, reads the shop's rules for robots and its terms first, and treats a refusal
+as the result. It uses no disguise, no unblocking service and no puzzle solver. Krish said yes on
+26 December 2026 to a short list of presses: a cookie box, a first size, the buy button, and taking
+the item back out. It never types, signs in, sends a form or pays. The whole list is in the worker's
+`docs/SHOPPER.md`.
 
-The reader behind `read_product` is different today: it sends a browser's name and can pay an
-unblocking service to get past a refusal, under a ruling of 15 November 2026. The two do not belong
-in one product that sells honesty. Which way to settle that is Krish's decision.
+The reader behind `read_product` used to send a browser's name and could pay an unblocking service
+to get past a refusal. Krish ended both on 26 December 2026, and the change is in production.
 
 ## Before any of it opens
 
-1. Krish approved the idea, the drawn front page and the shopper's presses on 26 December 2026.
+1. Krish rules on the business itself: its buyer, its price and his goal. His yes of 26 December 2026 covered the drawn front page, the shopper's presses and the older reader's disguise, and no more.
 2. Krish says yes to the database change, and it is applied to the one project.
 3. A person opens every page a run called shut and agrees with at least 19 in 20.
 4. A lawyer reads the plan to publish results about named shops.

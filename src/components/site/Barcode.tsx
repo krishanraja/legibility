@@ -16,15 +16,20 @@ export const QUIET = 10;
  * `letters` spells the text underneath in equal columns across the bars. That row is for the
  * eye only. The drawing's title already names what it reads.
  *
+ * `decorative` hides the drawing from a screen reader, for a place where the same address is
+ * text right beside it and the drawing can shrink to nothing.
+ *
  * Returns nothing for text the symbol cannot carry (empty, or outside printable ASCII).
  */
 export function Barcode({
   text,
   letters = false,
+  decorative = false,
   className,
 }: {
   text: string;
   letters?: boolean;
+  decorative?: boolean;
   className?: string;
 }) {
   const symbol = code128(text);
@@ -38,12 +43,12 @@ export function Barcode({
       style={{ "--modules": width } as CSSProperties}
     >
       <svg
-        role="img"
+        {...(decorative ? { "aria-hidden": true } : { role: "img" })}
         viewBox={`0 0 ${width} 100`}
         preserveAspectRatio="none"
         shapeRendering="crispEdges"
       >
-        <title>{`Barcode that reads ${text}`}</title>
+        {!decorative && <title>{`Barcode that reads ${text}`}</title>}
         <rect width={width} height="100" fill="#FFFFFF" />
         {symbol.bars.map((bar) => (
           <rect key={bar.x} x={bar.x + QUIET} y="0" width={bar.w} height="100" fill="#0B0B0B" />

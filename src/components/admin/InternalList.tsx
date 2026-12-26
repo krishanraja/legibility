@@ -104,7 +104,7 @@ export function InternalList({ onChange }: { onChange: () => Promise<void> }) {
           Class
           <select
             disabled={lock}
-            className={adminField}
+            className={`${adminField} select-field`}
             value={cls}
             onChange={(e) => setCls(e.target.value as InternalClass)}
           >
@@ -214,7 +214,7 @@ function KeyRow({ item, disabled, save }: { item: InternalKey; disabled: boolean
         Key class<span className="sr-only"> for {masked}</span>
         {value !== (item.class ?? "") && <span> · saved as {item.class ?? "account class"}</span>}
         <select
-          className={adminField}
+          className={`${adminField} select-field`}
           disabled={disabled}
           value={value}
           onChange={(e) => setValue(e.target.value)}

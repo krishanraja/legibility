@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { CheckChange } from "@/components/CheckChange";
 import { fromHistory } from "@/components/check-change";
 import { usedTagCount, verdictHeadline, verdictLabel } from "@/lib/api/cohort";
@@ -66,7 +67,7 @@ function Verdict({
       {usedTagCount(check) ? (
         <>
           <h2 className="mt-4">Earlier check</h2>
-          <p className="mt-3 max-w-prose text-muted-foreground">
+          <p className="mt-3 max-w-[40rem] text-muted-foreground">
             The old checker counted tags without checking their contents. Run a new check before
             acting on this result.
           </p>
@@ -193,9 +194,12 @@ function Overview() {
         <div key={g.host} className="space-y-3">
           <Verdict earlier={g.earlier[0]} check={g.latest} onRepeat={repeat} />
           {g.earlier.length > 0 && (
-            <details className="border-b-[3px] border-ink">
-              <summary className="label-line min-h-11 cursor-pointer py-3">
-                {g.earlier.length} earlier check{g.earlier.length === 1 ? "" : "s"}
+            <details className="disclosure !border-t-0 border-b-[3px] border-ink">
+              <summary>
+                <span>
+                  {g.earlier.length} earlier check{g.earlier.length === 1 ? "" : "s"}
+                </span>
+                <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
               </summary>
               <ul className="divide-y divide-hairline border-t border-hairline">
                 {g.earlier.map((c) => (
@@ -237,7 +241,7 @@ function Overview() {
           role="group"
           aria-label="REST product read command"
           tabIndex={0}
-          className="code-block mt-4 whitespace-pre"
+          className="command code-block mt-4 whitespace-pre"
         >
           {demoCurl()}
         </pre>

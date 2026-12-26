@@ -6,8 +6,9 @@ import { cn } from "@/lib/utils";
 
 // Square, with a 3px ink border and no shadow. Hover swaps the fill and the text, which reads
 // on white, on gold and on ink alike. The page's own 3px focus outline shows on every button.
+// A disabled or busy button is flat grey with readable grey text, never a faded copy of itself.
 const buttonVariants = cva(
-  "inline-flex max-w-full items-center justify-center gap-2 border-[3px] text-center text-base font-[750] leading-none cursor-pointer transition-colors disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex max-w-full items-center justify-center gap-2 border-[3px] text-center text-base font-[750] leading-none cursor-pointer transition-colors disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-hairline disabled:bg-surface disabled:text-stone [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -18,8 +19,9 @@ const buttonVariants = cva(
           "border-destructive bg-destructive text-destructive-foreground hover:bg-background hover:text-destructive",
         outline: "border-ink bg-transparent text-ink hover:bg-ink hover:text-background",
         secondary: "border-ink bg-secondary text-ink hover:bg-ink hover:text-background",
-        ghost: "border-transparent text-ink hover:border-ink",
-        link: "border-transparent px-0 text-ink underline underline-offset-4",
+        ghost:
+          "border-transparent text-ink hover:border-ink disabled:border-transparent disabled:bg-transparent",
+        link: "border-transparent px-0 text-ink underline underline-offset-4 disabled:border-transparent disabled:bg-transparent",
       },
       size: {
         default: "min-h-11 px-4 py-2",

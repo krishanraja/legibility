@@ -41,7 +41,7 @@ function DashboardLayout() {
             onClick={signOut}
             className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
           >
-            sign out
+            Sign out
           </button>
         </div>
       </header>

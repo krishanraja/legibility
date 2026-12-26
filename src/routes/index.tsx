@@ -132,9 +132,10 @@ function MatchContext({ sample }: { sample: { products: number; accepted: number
         Precision among accepted matches was {percent(calibration.precision_at_gate)}. This test
         cannot establish accuracy for your catalogue today.
       </p>
-      <details className="group mt-3">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-gold underline">
+      <details className="disclosure mt-5">
+        <summary>
           See which results counted
+          <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
         </summary>
         {sample && (
           <p className="mt-2">
@@ -146,7 +147,7 @@ function MatchContext({ sample }: { sample: { products: number; accepted: number
         <p className="mt-2">
           The Wilson lower bound for precision was {percent(calibration.precision_wilson_low)}.
           Expected calibration error across all scores was {percent(calibration.ece)}. The version
-          tested was <code className="break-words">{calibration.calibration_version}</code>.
+          tested was <code className="inline-block">{calibration.calibration_version}</code>.
         </p>
       </details>
     </>
@@ -349,7 +350,7 @@ function DomainChecker({
       {result && (
         <div className="hero-result result-card wrap-anywhere">
           {result.host.length <= LONGEST_BARCODE && (
-            <Barcode text={result.host} className="barcode-result" />
+            <Barcode text={result.host} className="barcode-result" decorative />
           )}
           <div className="result-meta">
             <span>{result.host}</span>
@@ -645,7 +646,8 @@ function Index() {
           {/* The site's own address as a Code 128 barcode. A scanner reads it back. */}
           <Barcode text="legibility.io" letters className="barcode-hero" />
           <div className="check-intro wrap">
-            <h1>See what a crawler can read on your homepage.</h1>
+            {/* The no-break space keeps the last line from being one word on a phone. */}
+            <h1>See what a crawler can read on your{"\u00a0"}homepage.</h1>
 
             <DomainChecker
               key={initialDomain ? "saved" : "visitor"}
@@ -664,7 +666,10 @@ function Index() {
               </p>
               <p className="small-print mt-2">
                 The weekly index covers twenty retail and news homepages.{" "}
-                <Link to="/readability">View the latest check</Link>.
+                <Link to="/readability" className="inline-block">
+                  View the latest check
+                </Link>
+                .
               </p>
             </DomainChecker>
           </div>

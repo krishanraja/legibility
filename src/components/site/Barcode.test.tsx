@@ -42,6 +42,13 @@ describe("the barcode drawing", () => {
     expect(html).toContain("<title>Barcode that reads legibility.io</title>");
   });
 
+  it("stays silent where the same address is text beside it", () => {
+    const html = renderToStaticMarkup(<Barcode text="legibility.io" decorative />);
+    expect(html).toContain('<svg aria-hidden="true"');
+    expect(html).not.toContain("role=");
+    expect(html).not.toContain("<title>");
+  });
+
   it("spells the text underneath for the eye only, one equal column a character", () => {
     const html = renderToStaticMarkup(<Barcode text="legibility.io" letters />);
     const row = /<div aria-hidden="true" class="barcode-letters"[^>]*>(.*?)<\/div>/.exec(html);

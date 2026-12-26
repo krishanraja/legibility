@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { compareChecks, developerNote, label, type Reading } from "./check-change";
@@ -16,9 +17,10 @@ function Note({ text }: { text: string }) {
     }
   }
   return (
-    <details className="mt-4 border-t-[3px] border-ink">
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold underline">
+    <details className="disclosure mt-4">
+      <summary>
         Developer note
+        <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
       </summary>
       <textarea
         aria-label="Developer note"

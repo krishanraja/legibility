@@ -61,7 +61,11 @@ function DomainList({ rows }: { rows: DomainRow[] }) {
               {d.readable ? (
                 <span>{d.method === "jsonld" ? "JSON-LD" : "Open Graph"}</span>
               ) : reason ? (
-                <Link to="/why/$reason" params={{ reason }}>
+                <Link
+                  to="/why/$reason"
+                  params={{ reason }}
+                  className="inline-flex min-h-11 items-center lg:min-h-0"
+                >
                   {reason.replaceAll("_", " ")}
                 </Link>
               ) : (
@@ -210,11 +214,12 @@ function IndexPage() {
         </script>
         <section className="band">
           <div className="wrap">
-            <h1 className="max-w-[16em]">
-              We detected structured markup on {readable} of {total} homepages.
+            <h1 className="max-w-[18em]">
+              We detected structured {`markup\u00a0on ${readable}\u00a0of\u00a0${total}`} homepages.
             </h1>
             <p className="label-line mt-5">
-              Machine readability index · checked {when(lastRun?.finished_at ?? null)}
+              Machine readability index · checked{" "}
+              <span className="whitespace-nowrap">{when(lastRun?.finished_at ?? null)}</span>
             </p>
             <p className="lede mt-6 max-w-[38em]">
               Each Monday, {BOT_TOKEN} checks the same retail and news homepages for JSON-LD or Open
@@ -271,7 +276,7 @@ function IndexPage() {
                     <span className="first-letter:uppercase">{c.cohort}</span>
                     <span>{c.domains} sites</span>
                   </div>
-                  <p className="headline-row font-display mt-3 text-gold">
+                  <p className="headline-row font-display mt-3 text-balance text-gold">
                     {c.readable} of {c.observations} with markup
                   </p>
                   <dl className="mt-5 text-base">

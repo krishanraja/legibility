@@ -5,6 +5,7 @@ import { Inline } from "@/components/answers/Prose";
 import { ANSWERS_FEED_PATH, ANSWERS_MIRROR_PATH, ANSWERS_PATH, answerUrl } from "@/lib/answers";
 import { ANSWERS_OG_IMAGE, absoluteUrl, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { APP_ORIGIN } from "@/config/product";
+import { curly } from "@/lib/curly";
 import { ANSWERS_HUB } from "@/content/hubs";
 
 /**
@@ -111,7 +112,7 @@ function AnswersIndex() {
                     params={{ slug: a.slug }}
                     className="underline decoration-[3px] underline-offset-[0.12em]"
                   >
-                    {a.title}
+                    {curly(a.title)}
                   </Link>
                 </h2>
                 <p className="mt-4 max-w-[38em]">

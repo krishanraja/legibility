@@ -28,7 +28,7 @@ function Terms() {
         </p>
         <p className="lede mt-6">
           Legibility is operated by Mindmaker LLC, a United States company, and Mindmaker Ltd, a
-          United Kingdom company (together, "Mindmaker", "we", "us"). Contact us at{" "}
+          United Kingdom company (together, “Mindmaker”, “we”, “us”). Contact us at{" "}
           <a href="mailto:founders@legibility.io" className="underline">
             founders@legibility.io
           </a>
@@ -60,14 +60,14 @@ function Terms() {
 
         <Section n="03" title="Acceptable use">
           <p>You agree not to:</p>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>exceed your plan's rate limits or share a key to circumvent them;</li>
+          <ul className="list-[square] space-y-1 pl-5">
+            <li>exceed your plan’s rate limits or share a key to circumvent them;</li>
             <li>
               use Legibility to bypass authentication, paywalls, CAPTCHAs, or anti-bot controls on
               any source;
             </li>
             <li>resell or redistribute the raw cache as a bulk dataset;</li>
-            <li>use the service for unlawful purposes or in violation of a source site's terms.</li>
+            <li>use the service for unlawful purposes or in violation of a source site’s terms.</li>
           </ul>
           <p>You are responsible for ensuring your downstream use complies with applicable law.</p>
         </Section>
@@ -138,7 +138,7 @@ function Terms() {
 
         <Section n="09" title="Warranty, liability, and indemnity">
           <p>
-            The service is provided "as is" without warranties of any kind. To the maximum extent
+            The service is provided “as is” without warranties of any kind. To the maximum extent
             permitted by law, Legibility is not liable for indirect or consequential damages, and
             total liability is limited to the fees you paid in the prior three months. You agree to
             indemnify Legibility for claims arising from your downstream use of the data.

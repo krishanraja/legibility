@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { tokenizeInline, type Block } from "@/lib/answers";
+import { curly } from "@/lib/curly";
 
 /**
  * Renders the answer-hub Markdown subset as React elements.
@@ -13,13 +14,13 @@ export function Inline({ text }: { text: string }) {
   const out: ReactNode[] = tokenizeInline(text).map((t, i) => {
     if (t.kind === "code") {
       return (
-        <code key={i} className="bg-surface px-1 py-0.5 font-mono text-[0.9em]">
+        <code key={i} className="bg-surface px-[0.15em] py-0.5 font-mono text-[0.9em]">
           {t.text}
         </code>
       );
     }
     if (t.kind === "strong") {
-      return <strong key={i}>{t.text}</strong>;
+      return <strong key={i}>{curly(t.text)}</strong>;
     }
     if (t.kind === "link") {
       const external = /^https?:\/\//.test(t.href) && !t.href.startsWith("https://legibility.io");
@@ -30,11 +31,11 @@ export function Inline({ text }: { text: string }) {
           className="font-semibold underline"
           {...(external ? { rel: "noopener" } : {})}
         >
-          {t.text}
+          {curly(t.text)}
         </a>
       );
     }
-    return t.text;
+    return curly(t.text);
   });
   return <>{out}</>;
 }

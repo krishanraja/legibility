@@ -11,6 +11,7 @@ import {
 } from "@/lib/answers";
 import { ANSWERS_OG_IMAGE, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { APP_ORIGIN } from "@/config/product";
+import { curly } from "@/lib/curly";
 
 /**
  * One answer page per file in src/content/answers.
@@ -127,7 +128,7 @@ function AnswerPage() {
             <Link to="/">Legibility</Link> / <Link to="/answers">Answers</Link>
           </nav>
 
-          <h1 className="mt-6 max-w-[18em]">{a.title}</h1>
+          <h1 className="mt-6 max-w-[18em]">{curly(a.title)}</h1>
 
           <p className="small-print mt-5 text-muted-foreground">
             By Legibility · Published <time dateTime={a.published}>{a.published}</time>
@@ -139,7 +140,7 @@ function AnswerPage() {
             ) : null}
           </p>
 
-          <div className="max-w-[68ch]">
+          <div className="max-w-[43.5rem]">
             <section aria-label="Short answer" className="band-gold mt-9 p-6">
               <p className="label-line">Short answer</p>
               <p className="lede mt-2">
@@ -176,7 +177,7 @@ function AnswerPage() {
                   {related.map((r) => (
                     <li key={r.slug}>
                       <Link to="/answers/$slug" params={{ slug: r.slug }}>
-                        {r.title}
+                        {curly(r.title)}
                       </Link>
                     </li>
                   ))}

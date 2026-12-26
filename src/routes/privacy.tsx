@@ -27,7 +27,7 @@ function Privacy() {
         </p>
         <p className="lede mt-6">
           Legibility is operated by Mindmaker LLC, a United States company, and Mindmaker Ltd, a
-          United Kingdom company (together, "Mindmaker", "we", "us"). Mindmaker LLC and Mindmaker
+          United Kingdom company (together, “Mindmaker”, “we”, “us”). Mindmaker LLC and Mindmaker
           Ltd are responsible for the personal information described in this policy. Contact us at{" "}
           <a href="mailto:founders@legibility.io" className="underline">
             founders@legibility.io
@@ -36,7 +36,7 @@ function Privacy() {
         </p>
 
         <Section n="01" title="What we collect">
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-[square] space-y-1 pl-5">
             <li>
               We use your email address to send sign-in links. Your profile can include a name and
               company.
@@ -130,7 +130,7 @@ function Privacy() {
         </Section>
 
         <Section n="06" title="Service providers">
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-[square] space-y-1 pl-5">
             <li>
               Supabase provides the database and sign-in service. Vercel hosts the application.
             </li>

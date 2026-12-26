@@ -1,3 +1,5 @@
+import { curly } from "@/lib/curly";
+
 type ReferenceTableProps = {
   label: string;
   kind: "errors" | "metrics";
@@ -53,7 +55,7 @@ export function ReferenceTable({ label, kind, columns, rows }: ReferenceTablePro
                         {columns[i]}{" "}
                       </span>
                     )}
-                    <span>{value}</span>
+                    <span>{!errors || i === 0 ? value : curly(value)}</span>
                   </td>
                 );
               })}

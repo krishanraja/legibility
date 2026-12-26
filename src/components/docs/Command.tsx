@@ -24,13 +24,19 @@ export function Command({ text, label = "command" }: { text: string; label?: str
   }
   return (
     <div>
-      <pre role="group" tabIndex={0} ref={block} aria-label={label} className="code-block">
+      <pre role="group" tabIndex={0} ref={block} aria-label={label} className="code-block command">
         {text}
       </pre>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className={buttonVariants()}
+          className={buttonVariants({
+            // Ready a moment after the page is: it does not flash grey on every load.
+            className:
+              state === "initial"
+                ? "[@media(scripting:enabled)]:disabled:border-ink [@media(scripting:enabled)]:disabled:bg-ink [@media(scripting:enabled)]:disabled:text-background"
+                : undefined,
+          })}
           onClick={copy}
           disabled={state === "initial" || state === "copying"}
         >

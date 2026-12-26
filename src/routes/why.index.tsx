@@ -91,7 +91,7 @@ function WhyIndex() {
                     >
                       <code className="text-base">{r}</code>
                       <div>
-                        <div className="font-display text-[1.375rem] underline decoration-2 min-[701px]:text-[1.625rem]">
+                        <div className="font-display text-[1.375rem] leading-[1.18] text-balance underline decoration-2 min-[701px]:text-[1.625rem]">
                           {REASON_PAGES[r].title}
                         </div>
                         <p className="mt-2 max-w-[46em] text-base">{REASON_COPY[r]}</p>

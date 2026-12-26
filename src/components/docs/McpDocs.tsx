@@ -25,7 +25,7 @@ export function McpDocs() {
       </p>
 
       <h2 className="mt-6">Endpoint</h2>
-      <pre role="group" aria-label="MCP endpoint" tabIndex={0} className={pre}>
+      <pre role="group" aria-label="MCP endpoint" tabIndex={0} className={`${pre} command`}>
         {`POST ${MCP_URL}
 Content-Type: application/json
 Accept: application/json, text/event-stream`}
@@ -54,7 +54,7 @@ Accept: application/json, text/event-stream`}
         This is the list <span className="font-mono">tools/list</span> returns. Each tool also
         carries an input schema, an output schema and read-only annotations.
       </p>
-      <ul className="space-y-4">
+      <ul className="space-y-4 !pl-0">
         {TOOLS.map((t) => (
           <li key={t.name} className="band-rule list-none pt-4">
             <p>

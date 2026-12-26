@@ -38,7 +38,8 @@ export function Availability({
             We could not confirm whether the product test is available.
           </ReadFailure>
         ) : (
-          <p role="status">
+          // Small, so the longer of the two lines fits a phone and the page holds still.
+          <p role="status" className="small-print tracking-[-0.012em]">
             {state === "paused"
               ? "The product test is paused."
               : "Checking whether the product test is available…"}

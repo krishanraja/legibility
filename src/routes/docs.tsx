@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -84,7 +85,7 @@ function DocsLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <div className="docs-shell mx-auto max-w-[100rem]">
+      <div className="docs-shell mx-auto max-w-[112rem]">
         <div className="docs-layout">
           <aside className="min-w-0 text-base">
             <details
@@ -107,9 +108,12 @@ function DocsLayout() {
                 event.currentTarget.open = false;
                 event.currentTarget.querySelector("summary")?.focus();
               }}
-              className="docs-compact border-b-[3px] border-ink open:pb-4"
+              className="docs-compact disclosure !border-t-0 border-b-[3px] border-ink open:pb-4"
             >
-              <summary className="min-h-11 py-3 font-bold">Docs menu</summary>
+              <summary>
+                Docs menu
+                <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
+              </summary>
               <Contents />
             </details>
             <div className="docs-desktop">

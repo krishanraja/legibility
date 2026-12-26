@@ -80,7 +80,7 @@ function AboutBot() {
               role="group"
               aria-label="Crawler user agent"
               tabIndex={0}
-              className="mt-8 code-block"
+              className="command mt-8 code-block"
             >
               {`User-Agent: ${BOT_UA}`}
             </pre>
@@ -151,13 +151,13 @@ function AboutBot() {
                 {FAILURE_REASONS.map((reason) => (
                   <div
                     key={reason}
-                    className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-[200px_1fr]"
+                    className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 sm:grid-cols-[200px_1fr] sm:items-baseline"
                   >
                     <dt>
                       <Link
                         to="/why/$reason"
                         params={{ reason }}
-                        className="inline-flex min-h-6 items-center font-semibold underline"
+                        className="font-semibold underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
                       >
                         <code className="text-base">{reason}</code>
                       </Link>

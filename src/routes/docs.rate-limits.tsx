@@ -68,7 +68,12 @@ x-ratelimit-reset:     ${RATE_WINDOW_SECONDS}`}
       </p>
 
       <h2 className="mt-8">429 response</h2>
-      <pre role="group" aria-label="Rate limit error response" tabIndex={0} className={PRE}>
+      <pre
+        role="group"
+        aria-label="Rate limit error response"
+        tabIndex={0}
+        className={`${PRE} command`}
+      >
         {`HTTP/1.1 429
 retry-after: ${RATE_WINDOW_SECONDS}
 

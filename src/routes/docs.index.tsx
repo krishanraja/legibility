@@ -59,7 +59,7 @@ export const Route = createFileRoute("/docs/")({
           ],
         ].map(([t, h, d]) => (
           <a key={t} href={h} className="band-rule block pt-4 font-normal no-underline">
-            <div className="font-display text-[1.375rem] underline decoration-2 min-[701px]:text-[1.625rem]">
+            <div className="font-display text-[1.375rem] leading-[1.18] text-balance underline decoration-2 min-[701px]:text-[1.625rem]">
               {t}
             </div>
             <div className="mt-2 text-base">{d}</div>

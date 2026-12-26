@@ -20,7 +20,7 @@ export function FirstRead({ signedIn }: { signedIn: boolean }) {
           <button
             type="button"
             disabled={!ready}
-            className="text-signal underline"
+            className="!min-h-0 text-signal underline"
             onClick={() => setOpen(true)}
           >
             Sign in

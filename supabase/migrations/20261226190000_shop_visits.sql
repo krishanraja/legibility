@@ -1,5 +1,5 @@
 -- What our own AI shopper found at each shop it visited (legibility-worker, docs/SHOPPER.md).
--- One row a shop a visit. Nothing reads or writes it but the service role, through two functions.
+-- One row a shop a visit. Nothing reads or writes it but the service role, through three functions.
 -- Not applied yet: Krish says yes to each database change first.
 
 CREATE TABLE public.shop_visits (
@@ -31,6 +31,18 @@ AS $$
    LIMIT 1);
 $$;
 
+-- The latest visit to every shop that has not asked to be left out, for the front page.
+CREATE FUNCTION public.shop_visits_latest()
+RETURNS TABLE (visit jsonb)
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
+AS $$
+  SELECT DISTINCT ON (v.shop) v.visit
+  FROM public.shop_visits v
+  WHERE NOT EXISTS (SELECT 1 FROM public.hidden_shops h WHERE h.shop = v.shop)
+  ORDER BY v.shop, v.at DESC
+  LIMIT 600;
+$$;
+
 -- Keeps a batch of visits whole. A visit sent again replaces the one held for that shop and time, so a
 -- verdict that a better rule corrects does not stay wrong. Returns how many were kept.
 CREATE FUNCTION public.keep_shop_visits(_rows jsonb)
@@ -51,5 +63,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.shop_visit(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.keep_shop_visits(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.shop_visits_latest() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.shop_visit(text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.keep_shop_visits(jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.shop_visits_latest() TO service_role;

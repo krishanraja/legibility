@@ -4,7 +4,14 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { boundedText } from "./bounded-json";
 import { createLimiter, limitPublicRequest } from "./rate-limit";
-import { buyAnswer, hiddenAnswer, shopOf, visitRow, type BuyAnswer } from "./shop-visit";
+import {
+  buyAnswer,
+  hiddenAnswer,
+  recordLimits,
+  shopOf,
+  visitRow,
+  type BuyAnswer,
+} from "./shop-visit";
 import { isOn } from "./switches";
 import { confirmedLookup } from "./unavailable";
 
@@ -38,6 +45,31 @@ export async function answerCanBuy(
   const row = rows[0];
   if (row?.hidden) return { status: 200, body: hiddenAnswer(shop) };
   return { status: 200, body: buyAnswer(shop, row?.visit ?? null, now) };
+}
+
+export interface FrontPage {
+  answers: BuyAnswer[];
+  limits: string[];
+}
+/** The most shops the front page shows. The database function stops at the same number. */
+const MOST_SHOPS = 600;
+const latest = z.array(z.object({ visit: visitRow })).max(MOST_SHOPS);
+
+/**
+ * The record the front page is drawn from: the latest visit to every shop, or null while the page
+ * is not open. No shop's name is written in this repository. They come from the database.
+ */
+export async function frontPage(now = Date.now()): Promise<FrontPage | null> {
+  if (!isOn("visits")) return null;
+  const rows = await confirmedLookup(
+    "shop visits",
+    () => supabaseAdmin.rpc("shop_visits_latest"),
+    latest,
+  );
+  const answers = rows
+    .map(({ visit }) => buyAnswer(visit.shop, visit, now))
+    .sort((a, b) => a.shop.localeCompare(b.shop));
+  return { answers, limits: recordLimits(answers) };
 }
 
 const perMinute = createLimiter(60, 60_000);

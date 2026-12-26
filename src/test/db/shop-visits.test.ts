@@ -53,6 +53,20 @@ describe("the shopper's visits in the database", () => {
     expect(await latest("shop.example")).toEqual([{ visit: null, hidden: true }]);
   });
 
+  it("lists the latest visit to every shop but one that asked to be left out", async () => {
+    await keep([
+      row("b.example", "2026-12-26T10:00:00Z", 1),
+      row("b.example", "2026-12-27T10:00:00Z", 2),
+      row("a.example", "2026-12-26T10:00:00Z", 3),
+      row("c.example", "2026-12-26T10:00:00Z", 4),
+    ]);
+    await db.query("INSERT INTO public.hidden_shops (shop, why) VALUES ('c.example', 'asked')");
+    expect(await rows("SELECT * FROM public.shop_visits_latest()")).toEqual([
+      { visit: { n: 3 } },
+      { visit: { n: 2 } },
+    ]);
+  });
+
   it("is closed to everybody but the service", async () => {
     for (const role of ["anon", "authenticated"]) {
       await db.exec(`SAVEPOINT s; SET LOCAL ROLE ${role};`);

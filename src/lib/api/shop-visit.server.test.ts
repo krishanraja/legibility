@@ -4,7 +4,7 @@ import { visit } from "./shop-visit.test";
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: h.rpc } }));
-import { answerCanBuy, handleCanBuy, keepVisits } from "./shop-visit.server";
+import { answerCanBuy, frontPage, handleCanBuy, keepVisits } from "./shop-visit.server";
 
 const five = visit(["open", "open", "open", "open", "open"]);
 const ask = (query: string, ip = "198.51.100.9") =>
@@ -148,5 +148,41 @@ describe("POST the shopper's visits", () => {
     expect((await hand(JSON.stringify({ visits: [five] }))).status).toBe(503);
     h.rpc.mockResolvedValue({ data: "odd", error: null });
     expect((await hand(JSON.stringify({ visits: [five] }))).status).toBe(503);
+  });
+});
+
+describe("the record the front page is drawn from", () => {
+  it("is nothing while the page is not open, and nothing is looked up", async () => {
+    vi.stubEnv("LEGIBILITY_VISITS", "");
+    expect(await frontPage()).toBeNull();
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("is the latest visit to every shop, by name, with the limits of the record", async () => {
+    const other = visit(["open", "shut"], {
+      shop: "a-shop.example",
+      url: "https://a-shop.example/p",
+    });
+    h.rpc.mockResolvedValue({
+      status: 200,
+      data: [{ visit: five }, { visit: other }],
+      error: null,
+    });
+    const page = await frontPage(Date.parse("2026-12-27T00:00:00Z"));
+    expect(h.rpc).toHaveBeenCalledWith("shop_visits_latest");
+    expect(page!.answers.map((a) => [a.shop, a.can_buy])).toEqual([
+      ["a-shop.example", "no"],
+      ["shop.example", "not_known"],
+    ]);
+    expect(page!.limits).toHaveLength(5);
+  });
+
+  it("waits when the database holds a visit it cannot trust", async () => {
+    h.rpc.mockResolvedValue({
+      status: 200,
+      data: [{ visit: { ...five, stopped: "price" } }],
+      error: null,
+    });
+    await expect(frontPage()).rejects.toBeInstanceOf(LookupUnavailable);
   });
 });

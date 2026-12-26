@@ -1990,6 +1990,10 @@ export type Database = {
         Args: { _shop: string };
         Returns: { hidden: boolean; visit: Json | null }[];
       };
+      shop_visits_latest: {
+        Args: never;
+        Returns: { visit: Json }[];
+      };
       verify_product_source: {
         Args: { _cache_key: string; _snapshot: Json | null };
         Returns: Json;

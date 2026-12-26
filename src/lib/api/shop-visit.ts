@@ -56,7 +56,17 @@ export const visitRow = z
     agent: z.string().min(3).max(120),
     doors: z.array(door).length(STEPS.length),
     stopped: z.enum(STEPS).nullable(),
-    facts: z.object({ agentDoor: z.boolean(), cookieBox: z.boolean() }),
+    facts: z.object({
+      agentDoor: z.boolean(),
+      cookieBox: z.boolean(),
+      /** The product the shopper went for, as the page named it. */
+      name: z.string().max(300).optional(),
+    }),
+    /** What the shop's rules say to each named AI agent about the basket: false where they keep it out. */
+    named: z
+      .array(z.object({ name: z.string().min(1).max(60), basket: z.boolean().nullable() }))
+      .max(40)
+      .optional(),
   })
   .refine((v) => shopOf(v.url) === v.shop, "The page is not on the shop's own site.")
   .refine((v) => v.doors.every((d, i) => d.step === STEPS[i]), "The steps are out of order.")
@@ -89,6 +99,10 @@ export interface BuyAnswer {
   /** The shop publishes a door made for agents, a shopping profile at /.well-known/ucp. */
   agent_door?: boolean;
   cookie_box?: boolean;
+  /** The product the shopper went for. */
+  product?: string;
+  /** The named AI agents the shop's rules keep out of the basket. */
+  kept_out?: string[];
   limits: string;
 }
 
@@ -155,6 +169,26 @@ export function buyAnswer(shop: string, visit: VisitRow | null, now = Date.now()
     steps: visit.doors.map((d) => ({ step: STEP_WORDS[d.step], state: d.state, why: d.why })),
     agent_door: visit.facts.agentDoor,
     cookie_box: visit.facts.cookieBox,
+    ...(visit.facts.name ? { product: visit.facts.name } : {}),
+    ...(visit.named
+      ? { kept_out: visit.named.filter((n) => n.basket === false).map((n) => n.name) }
+      : {}),
     limits: VISIT_LIMITS,
   };
+}
+
+/** What a reader of the whole record must know before the results, in the order they matter. */
+export function recordLimits(answers: BuyAnswer[]): string[] {
+  const pressed = answers.some((a) =>
+    a.steps?.some((s) => s.step === STEP_WORDS.basket && s.state !== "not_tried"),
+  );
+  return [
+    "One visit to one product page at each shop, on the day shown beside it.",
+    "The shopper gave its real name and obeyed each shop's rules for robots. It never types, signs in or pays.",
+    pressed
+      ? "Where a step before it was open, the shopper answered the cookie box, chose a first size and pressed the button that puts the product in the basket. It stopped at the first page of the checkout."
+      : "The shopper pressed nothing: it did not answer cookie boxes, choose a size or press a buy button. The last two steps, the basket and the checkout, were not tried.",
+    "These shops were chosen because they let a named reader in, so they are friendlier to machines than shops in general.",
+    "Shut is said only where the shop's own rules say no or the shop refused. Where the shopper could not find a thing, or something stood in the way, it says unclear. Unclear is not a fault.",
+  ];
 }

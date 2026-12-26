@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buyAnswer,
   hiddenAnswer,
+  recordLimits,
   shopOf,
   STEPS,
   STEP_WORDS,
@@ -174,5 +175,41 @@ describe("the answer for one shop", () => {
     expect(later.answer.endsWith("This visit is 10 days old.")).toBe(true);
     expect(buyAnswer("shop.example", all, 0).days_old).toBe(0);
     expect(buyAnswer("shop.example", all).visited).toBe(true);
+  });
+
+  it("names the product and the agents the rules keep out of the basket, when the visit holds them", () => {
+    const row = visit(["open", "open", "open", "open", "shut"], {
+      facts: { agentDoor: false, cookieBox: true, name: "Tin Kettle, 1.7 litre" },
+      named: [
+        { name: "ClaudeBot", named: false, page: true, basket: false },
+        { name: "GPTBot", basket: true },
+        { name: "Amazonbot", basket: null },
+      ],
+    });
+    expect(buyAnswer("shop.example", visitRow.parse(row), NOW)).toMatchObject({
+      product: "Tin Kettle, 1.7 litre",
+      kept_out: ["ClaudeBot"],
+    });
+    const bare = buyAnswer("shop.example", visitRow.parse(visit(FIVE)), NOW);
+    expect("product" in bare || "kept_out" in bare).toBe(false);
+  });
+});
+
+describe("the limits of the whole record", () => {
+  it("say that nothing was pressed when no visit tried the basket", () => {
+    const limits = recordLimits([
+      buyAnswer("shop.example", visitRow.parse(visit(FIVE)), NOW),
+      buyAnswer("other.example", null),
+    ]);
+    expect(limits).toHaveLength(5);
+    expect(limits[2]).toContain("The shopper pressed nothing");
+  });
+
+  it("say what was pressed once a visit tried the basket", () => {
+    const limits = recordLimits([
+      buyAnswer("shop.example", visitRow.parse(visit([...FIVE, "unclear"])), NOW),
+    ]);
+    expect(limits[2]).toContain("pressed the button that puts the product in the basket");
+    expect(limits.join(" ")).not.toContain("pressed nothing");
   });
 });

@@ -157,6 +157,13 @@ function parseMessage(body: unknown, headers: Headers) {
   return { id, method, params, ...era };
 }
 
+/** The two deal checks, or null while they are closed. */
+async function openDeals() {
+  if (!isOn("deals")) return null;
+  const deals = await import("@/lib/api/deal-route.server");
+  return deals.dealsOpen() ? deals : null;
+}
+
 type Message = Exclude<ReturnType<typeof parseMessage>, Response>;
 
 /** Answer one checked request. Both eras share every tool, charge and refusal below. */
@@ -200,14 +207,37 @@ async function answer(request: Request, message: Message): Promise<Response> {
       });
     }
     case "server/discover":
-      return rpc(id, discovery());
+      return rpc(id, discovery(!!(await openDeals())));
     case "ping":
       return rpc(id, {});
     case "tools/list":
-      return rpc(id, cachedList(listedTools(isOn("saleAnswer"))));
+      return rpc(
+        id,
+        cachedList(listedTools({ saleAnswer: isOn("saleAnswer"), deals: !!(await openDeals()) })),
+      );
     case "tools/call": {
       const name = params?.name;
       const args = params?.arguments;
+      if (name === "check_terms" || name === "check_deal") {
+        const deals = await openDeals();
+        if (deals) {
+          const wait = paymentCalls.take(`deal:${clientIp(request)}`);
+          if (wait)
+            return httpError(id, 429, -32099, "Rate limit exceeded.", {
+              "retry-after": String(wait.seconds),
+            });
+          try {
+            const { status, body } = await deals.answerDeal(name, args, request);
+            const said = JSON.stringify(body);
+            return status === 200
+              ? rpc(id, { content: [{ type: "text", text: said }], structuredContent: body })
+              : toolResult(id, said, true);
+          } catch (e) {
+            if (e instanceof LookupUnavailable) return unavailable(id);
+            throw e;
+          }
+        }
+      }
       if (name === CHECK_SALE.name && isOn("saleAnswer")) {
         const { answerSale } = await import("@/lib/api/sale-check.server");
         const wait = paymentCalls.take(`sale:${clientIp(request)}`);
@@ -478,8 +508,11 @@ export const Route = createFileRoute("/api/mcp")({
       POST: async ({ request }) => {
         let body: unknown;
         try {
-          const { requestJson } = await import("@/lib/api/bounded-json");
-          body = await requestJson(request);
+          const { boundedText, requestJson } = await import("@/lib/api/bounded-json");
+          const deals = await openDeals();
+          body = deals
+            ? JSON.parse(await boundedText(request, deals.LARGEST_DEAL))
+            : await requestJson(request);
         } catch {
           return rpcError(null, -32700, "Parse error");
         }

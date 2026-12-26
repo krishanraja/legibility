@@ -18,6 +18,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadabilityRouteImport } from './routes/readability'
 import { Route as TakedownRouteImport } from './routes/takedown'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as DotwellKnownJwksDotjsonRouteImport } from './routes/[.]well-known.jwks[.]json'
 import { Route as DotwellKnownMcpRegistryAuthRouteImport } from './routes/[.]well-known.mcp-registry-auth'
 import { Route as DotwellKnownMcpDotjsonRouteImport } from './routes/[.]well-known.mcp[.]json'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -50,7 +51,9 @@ import { Route as AuthenticatedDashboardWebhooksRouteImport } from './routes/_au
 import { Route as ApiInternalRecordRouteImport } from './routes/api/internal/record'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiV1Brief_productRouteImport } from './routes/api/v1/brief_product'
+import { Route as ApiV1Check_dealRouteImport } from './routes/api/v1/check_deal'
 import { Route as ApiV1Check_saleRouteImport } from './routes/api/v1/check_sale'
+import { Route as ApiV1Check_termsRouteImport } from './routes/api/v1/check_terms'
 import { Route as ApiV1Compare_productsRouteImport } from './routes/api/v1/compare_products'
 import { Route as ApiV1Read_productRouteImport } from './routes/api/v1/read_product'
 import { Route as ApiV1Report_outcomeRouteImport } from './routes/api/v1/report_outcome'
@@ -102,6 +105,11 @@ const TakedownRoute = TakedownRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownJwksDotjsonRoute = DotwellKnownJwksDotjsonRouteImport.update({
+  id: '/.well-known/jwks.json',
+  path: '/.well-known/jwks.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownMcpRegistryAuthRoute =
@@ -272,9 +280,19 @@ const ApiV1Brief_productRoute = ApiV1Brief_productRouteImport.update({
   path: '/api/v1/brief_product',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1Check_dealRoute = ApiV1Check_dealRouteImport.update({
+  id: '/api/v1/check_deal',
+  path: '/api/v1/check_deal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1Check_saleRoute = ApiV1Check_saleRouteImport.update({
   id: '/api/v1/check_sale',
   path: '/api/v1/check_sale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1Check_termsRoute = ApiV1Check_termsRouteImport.update({
+  id: '/api/v1/check_terms',
+  path: '/api/v1/check_terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1Compare_productsRoute = ApiV1Compare_productsRouteImport.update({
@@ -327,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/readability': typeof ReadabilityRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
+  '/.well-known/jwks.json': typeof DotwellKnownJwksDotjsonRoute
   '/.well-known/mcp-registry-auth': typeof DotwellKnownMcpRegistryAuthRoute
   '/.well-known/mcp.json': typeof DotwellKnownMcpDotjsonRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -358,7 +377,9 @@ export interface FileRoutesByFullPath {
   '/api/internal/record': typeof ApiInternalRecordRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/check_deal': typeof ApiV1Check_dealRoute
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
+  '/api/v1/check_terms': typeof ApiV1Check_termsRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
@@ -377,6 +398,7 @@ export interface FileRoutesByTo {
   '/readability': typeof ReadabilityRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
+  '/.well-known/jwks.json': typeof DotwellKnownJwksDotjsonRoute
   '/.well-known/mcp-registry-auth': typeof DotwellKnownMcpRegistryAuthRoute
   '/.well-known/mcp.json': typeof DotwellKnownMcpDotjsonRoute
   '/about/bot': typeof AboutBotRoute
@@ -407,7 +429,9 @@ export interface FileRoutesByTo {
   '/api/internal/record': typeof ApiInternalRecordRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/check_deal': typeof ApiV1Check_dealRoute
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
+  '/api/v1/check_terms': typeof ApiV1Check_termsRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
@@ -429,6 +453,7 @@ export interface FileRoutesById {
   '/readability': typeof ReadabilityRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
+  '/.well-known/jwks.json': typeof DotwellKnownJwksDotjsonRoute
   '/.well-known/mcp-registry-auth': typeof DotwellKnownMcpRegistryAuthRoute
   '/.well-known/mcp.json': typeof DotwellKnownMcpDotjsonRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -460,7 +485,9 @@ export interface FileRoutesById {
   '/api/internal/record': typeof ApiInternalRecordRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/check_deal': typeof ApiV1Check_dealRoute
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
+  '/api/v1/check_terms': typeof ApiV1Check_termsRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
@@ -482,6 +509,7 @@ export interface FileRouteTypes {
     | '/readability'
     | '/takedown'
     | '/terms'
+    | '/.well-known/jwks.json'
     | '/.well-known/mcp-registry-auth'
     | '/.well-known/mcp.json'
     | '/dashboard'
@@ -513,7 +541,9 @@ export interface FileRouteTypes {
     | '/api/internal/record'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/check_deal'
     | '/api/v1/check_sale'
+    | '/api/v1/check_terms'
     | '/api/v1/compare_products'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
@@ -532,6 +562,7 @@ export interface FileRouteTypes {
     | '/readability'
     | '/takedown'
     | '/terms'
+    | '/.well-known/jwks.json'
     | '/.well-known/mcp-registry-auth'
     | '/.well-known/mcp.json'
     | '/about/bot'
@@ -562,7 +593,9 @@ export interface FileRouteTypes {
     | '/api/internal/record'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/check_deal'
     | '/api/v1/check_sale'
+    | '/api/v1/check_terms'
     | '/api/v1/compare_products'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
@@ -583,6 +616,7 @@ export interface FileRouteTypes {
     | '/readability'
     | '/takedown'
     | '/terms'
+    | '/.well-known/jwks.json'
     | '/.well-known/mcp-registry-auth'
     | '/.well-known/mcp.json'
     | '/_authenticated/dashboard'
@@ -614,7 +648,9 @@ export interface FileRouteTypes {
     | '/api/internal/record'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/check_deal'
     | '/api/v1/check_sale'
+    | '/api/v1/check_terms'
     | '/api/v1/compare_products'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
@@ -636,6 +672,7 @@ export interface RootRouteChildren {
   ReadabilityRoute: typeof ReadabilityRoute
   TakedownRoute: typeof TakedownRoute
   TermsRoute: typeof TermsRoute
+  DotwellKnownJwksDotjsonRoute: typeof DotwellKnownJwksDotjsonRoute
   DotwellKnownMcpRegistryAuthRoute: typeof DotwellKnownMcpRegistryAuthRoute
   DotwellKnownMcpDotjsonRoute: typeof DotwellKnownMcpDotjsonRoute
   AboutBotRoute: typeof AboutBotRoute
@@ -654,7 +691,9 @@ export interface RootRouteChildren {
   ApiInternalRecordRoute: typeof ApiInternalRecordRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiV1Brief_productRoute: typeof ApiV1Brief_productRoute
+  ApiV1Check_dealRoute: typeof ApiV1Check_dealRoute
   ApiV1Check_saleRoute: typeof ApiV1Check_saleRoute
+  ApiV1Check_termsRoute: typeof ApiV1Check_termsRoute
   ApiV1Compare_productsRoute: typeof ApiV1Compare_productsRoute
   ApiV1Read_productRoute: typeof ApiV1Read_productRoute
   ApiV1Report_outcomeRoute: typeof ApiV1Report_outcomeRoute
@@ -726,6 +765,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/jwks.json': {
+      id: '/.well-known/jwks.json'
+      path: '/.well-known/jwks.json'
+      fullPath: '/.well-known/jwks.json'
+      preLoaderRoute: typeof DotwellKnownJwksDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/mcp-registry-auth': {
@@ -952,11 +998,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1Brief_productRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/check_deal': {
+      id: '/api/v1/check_deal'
+      path: '/api/v1/check_deal'
+      fullPath: '/api/v1/check_deal'
+      preLoaderRoute: typeof ApiV1Check_dealRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/check_sale': {
       id: '/api/v1/check_sale'
       path: '/api/v1/check_sale'
       fullPath: '/api/v1/check_sale'
       preLoaderRoute: typeof ApiV1Check_saleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/check_terms': {
+      id: '/api/v1/check_terms'
+      path: '/api/v1/check_terms'
+      fullPath: '/api/v1/check_terms'
+      preLoaderRoute: typeof ApiV1Check_termsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/compare_products': {
@@ -1089,6 +1149,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReadabilityRoute: ReadabilityRoute,
   TakedownRoute: TakedownRoute,
   TermsRoute: TermsRoute,
+  DotwellKnownJwksDotjsonRoute: DotwellKnownJwksDotjsonRoute,
   DotwellKnownMcpRegistryAuthRoute: DotwellKnownMcpRegistryAuthRoute,
   DotwellKnownMcpDotjsonRoute: DotwellKnownMcpDotjsonRoute,
   AboutBotRoute: AboutBotRoute,
@@ -1107,7 +1168,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiInternalRecordRoute: ApiInternalRecordRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiV1Brief_productRoute: ApiV1Brief_productRoute,
+  ApiV1Check_dealRoute: ApiV1Check_dealRoute,
   ApiV1Check_saleRoute: ApiV1Check_saleRoute,
+  ApiV1Check_termsRoute: ApiV1Check_termsRoute,
   ApiV1Compare_productsRoute: ApiV1Compare_productsRoute,
   ApiV1Read_productRoute: ApiV1Read_productRoute,
   ApiV1Report_outcomeRoute: ApiV1Report_outcomeRoute,

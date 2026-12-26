@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { cacheReply, sampleRead, sampleCode } from "@/test/worker-response";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -272,6 +273,65 @@ describe("MCP: the free sale answer", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     h.rpc.mockResolvedValueOnce({ status: 500, data: null, error: {} });
     expect((await ask({ url })).status).toBe(503);
+  });
+});
+
+describe("MCP: the two deal checks", () => {
+  const ask = (name: string, args: object) =>
+    call({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } });
+  const listed = async () =>
+    (await (await call({ jsonrpc: "2.0", id: 1, method: "tools/list" })).json()).result.tools.map(
+      (tool: { name: string }) => tool.name,
+    );
+  const lines = [{ line: "a", unit: "calls", currency: "USD", rate: 2, decides: "seller" }];
+  const open = () => {
+    const { privateKey } = generateKeyPairSync("ed25519");
+    const key = privateKey.export({ format: "der", type: "pkcs8" }).toString("base64");
+    vi.stubEnv("LEGIBILITY_SIGNING_KEY", key);
+    vi.stubEnv("LEGIBILITY_DEALS", "on");
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("are not offered or answered while the switch is off, or with nothing to sign with", async () => {
+    expect((await (await ask("check_terms", { lines })).json()).error.code).toBe(-32602);
+    vi.stubEnv("LEGIBILITY_DEALS", "on");
+    expect(await listed()).toEqual(["read_product", "resolve_product"]);
+    expect((await (await ask("check_deal", {})).json()).error.code).toBe(-32602);
+  });
+
+  it("are what the server is for once open, and answer in words and in data", async () => {
+    open();
+    expect(await listed()).toEqual(["check_terms", "check_deal"]);
+    const said = await (await call({ jsonrpc: "2.0", id: 2, method: "server/discover" })).json();
+    expect(said.result.instructions).toContain("check_terms");
+    const { result } = await (await ask("check_terms", { lines })).json();
+    expect(result.structuredContent).toMatchObject({
+      status: "open",
+      given_at: expect.any(String),
+    });
+    expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+    const period = { start: "2026-11-01T00:00:00Z", end: "2026-12-01T00:00:00Z" };
+    const deal = await ask("check_deal", {
+      terms: result.structuredContent.terms,
+      reports: { period, lines: [{ line: "a", seller: { units: 3, final: true } }] },
+    });
+    expect((await deal.json()).result.structuredContent).toMatchObject({ payable_now: "6.00" });
+    const wrong = (await (await ask("check_terms", {})).json()).result;
+    expect(wrong.isError).toBe(true);
+    expect(wrong.structuredContent).toBeUndefined();
+  });
+
+  it("slow a caller down, and say when an account could not be looked up", async () => {
+    open();
+    h.paymentLimit.mockReturnValueOnce({ reason: "rate", seconds: 9 });
+    expect((await ask("check_terms", { lines })).status).toBe(429);
+    const seller = { url: "https://seller.example/mcp" };
+    const theirs = { adcp: { seller, media_buy_id: "one" } };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.validateApiKey.mockRejectedValueOnce(new LookupUnavailable("key", undefined));
+    expect((await ask("check_terms", theirs)).status).toBe(503);
+    h.validateApiKey.mockRejectedValueOnce(new TypeError("ours"));
+    await expect(ask("check_terms", theirs)).rejects.toThrow("ours");
   });
 });
 

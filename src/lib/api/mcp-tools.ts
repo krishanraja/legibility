@@ -7,6 +7,7 @@
 // Shopify and barcodes; the 0.7 trust gate; an honest null when a read is not safe; x402 on
 // testnet. OVERCLAIMS is the lint that keeps it that way.
 import { APP_ORIGIN, MCP_URL } from "@/config/product";
+import { CHECK_DEAL, CHECK_TERMS } from "./deal-tools";
 
 /** The newest version we serve. It has no handshake; see mcp-modern.ts. */
 export const PROTOCOL_VERSION = "2026-07-28";
@@ -30,6 +31,10 @@ export const SERVER_INFO = {
 export const INSTRUCTIONS =
   "Read one product from a public page address, a barcode or a name. Check the match, the source and the time of the reading. A null product means nothing was safe to return. Confirm price and stock with the seller before buying.";
 
+/** The same, once deals can be checked. */
+export const DEAL_INSTRUCTIONS =
+  "Before work that is paid by the unit starts, send the terms to check_terms and settle each open point with the other side. Keep the signed terms. When the counts and the bill are in, send them with those terms to check_deal, and give both sides the signed answer. The answer compares what was reported. It cannot know whether a count is true, and it rules on nothing.";
+
 /** The MCP Registry name: reverse DNS of the domain Krish verifies when he publishes. */
 export const REGISTRY_NAME = "io.legibility/mcp";
 
@@ -42,6 +47,7 @@ export const OVERCLAIMS: RegExp[] = [
   /\bmainnet\b/i,
   /\b100 ?%/i,
   /\balways (accurate|correct|right)\b/i,
+  /\b(proves?|audits?|settles|verified delivery)\b/i,
 ];
 
 export function overclaims(text: string): string[] {
@@ -233,8 +239,12 @@ export const CHECK_SALE = {
   },
 } as const;
 
-/** What tools/list answers. */
-export const listedTools = (saleAnswer: boolean) => (saleAnswer ? [...TOOLS, CHECK_SALE] : TOOLS);
+/**
+ * What tools/list answers. Once deals can be checked, that is what this server is for: the product
+ * reads still answer an account that uses them, and are no longer offered to a new one.
+ */
+export const listedTools = (open: { saleAnswer: boolean; deals: boolean }) =>
+  open.deals ? [CHECK_TERMS, CHECK_DEAL] : open.saleAnswer ? [...TOOLS, CHECK_SALE] : TOOLS;
 
 function isNullableString(v: unknown) {
   return v === undefined || v === null || typeof v === "string";

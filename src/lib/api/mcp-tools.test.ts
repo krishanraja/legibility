@@ -135,10 +135,11 @@ describe("A7: the tools", () => {
       "Pay on mainnet.",
       "100% accurate.",
       "Always accurate.",
+      "Settles the bill.",
     ]) {
       expect(overclaims(claim), claim).not.toEqual([]);
     }
-    expect(OVERCLAIMS.length).toBe(7);
+    expect(OVERCLAIMS.length).toBe(8);
   });
 });
 

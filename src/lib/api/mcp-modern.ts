@@ -3,7 +3,13 @@
 // It has no opening handshake: every request says which version it speaks and what the client can
 // do, in params._meta, and repeats the version, the method and the tool name in headers. Rules:
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
-import { INSTRUCTIONS, PROTOCOL_VERSION, SERVER_INFO, SUPPORTED_VERSIONS } from "./mcp-tools";
+import {
+  DEAL_INSTRUCTIONS,
+  INSTRUCTIONS,
+  PROTOCOL_VERSION,
+  SERVER_INFO,
+  SUPPORTED_VERSIONS,
+} from "./mcp-tools";
 
 const PREFIX = "io.modelcontextprotocol/";
 const HEADER_MISMATCH = -32020;
@@ -77,10 +83,10 @@ export function eraOf(headers: Headers, method: string, params: Params): Era {
 }
 
 /** What server/discover answers. */
-export const discovery = () => ({
+export const discovery = (deals: boolean) => ({
   supportedVersions: [...SUPPORTED_VERSIONS],
   capabilities: { tools: {} },
-  instructions: INSTRUCTIONS,
+  instructions: deals ? DEAL_INSTRUCTIONS : INSTRUCTIONS,
   ttlMs: LIST_TTL_MS,
   cacheScope: "public",
 });

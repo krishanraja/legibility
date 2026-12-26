@@ -49,8 +49,10 @@ import { Route as AuthenticatedDashboardUsageRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardWaitlistRouteImport } from './routes/_authenticated/dashboard.waitlist'
 import { Route as AuthenticatedDashboardWebhooksRouteImport } from './routes/_authenticated/dashboard.webhooks'
 import { Route as ApiInternalRecordRouteImport } from './routes/api/internal/record'
+import { Route as ApiInternalVisitsRouteImport } from './routes/api/internal/visits'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiV1Brief_productRouteImport } from './routes/api/v1/brief_product'
+import { Route as ApiV1Can_buyRouteImport } from './routes/api/v1/can_buy'
 import { Route as ApiV1Check_dealRouteImport } from './routes/api/v1/check_deal'
 import { Route as ApiV1Check_saleRouteImport } from './routes/api/v1/check_sale'
 import { Route as ApiV1Check_termsRouteImport } from './routes/api/v1/check_terms'
@@ -270,6 +272,11 @@ const ApiInternalRecordRoute = ApiInternalRecordRouteImport.update({
   path: '/api/internal/record',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiInternalVisitsRoute = ApiInternalVisitsRouteImport.update({
+  id: '/api/internal/visits',
+  path: '/api/internal/visits',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   id: '/api/stripe/webhook',
   path: '/api/stripe/webhook',
@@ -278,6 +285,11 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
 const ApiV1Brief_productRoute = ApiV1Brief_productRouteImport.update({
   id: '/api/v1/brief_product',
   path: '/api/v1/brief_product',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1Can_buyRoute = ApiV1Can_buyRouteImport.update({
+  id: '/api/v1/can_buy',
+  path: '/api/v1/can_buy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1Check_dealRoute = ApiV1Check_dealRouteImport.update({
@@ -375,8 +387,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
   '/api/internal/record': typeof ApiInternalRecordRoute
+  '/api/internal/visits': typeof ApiInternalVisitsRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/can_buy': typeof ApiV1Can_buyRoute
   '/api/v1/check_deal': typeof ApiV1Check_dealRoute
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/check_terms': typeof ApiV1Check_termsRoute
@@ -427,8 +441,10 @@ export interface FileRoutesByTo {
   '/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
   '/api/internal/record': typeof ApiInternalRecordRoute
+  '/api/internal/visits': typeof ApiInternalVisitsRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/can_buy': typeof ApiV1Can_buyRoute
   '/api/v1/check_deal': typeof ApiV1Check_dealRoute
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/check_terms': typeof ApiV1Check_termsRoute
@@ -483,8 +499,10 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/_authenticated/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
   '/api/internal/record': typeof ApiInternalRecordRoute
+  '/api/internal/visits': typeof ApiInternalVisitsRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/can_buy': typeof ApiV1Can_buyRoute
   '/api/v1/check_deal': typeof ApiV1Check_dealRoute
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/check_terms': typeof ApiV1Check_termsRoute
@@ -539,8 +557,10 @@ export interface FileRouteTypes {
     | '/dashboard/waitlist'
     | '/dashboard/webhooks'
     | '/api/internal/record'
+    | '/api/internal/visits'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/can_buy'
     | '/api/v1/check_deal'
     | '/api/v1/check_sale'
     | '/api/v1/check_terms'
@@ -591,8 +611,10 @@ export interface FileRouteTypes {
     | '/dashboard/waitlist'
     | '/dashboard/webhooks'
     | '/api/internal/record'
+    | '/api/internal/visits'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/can_buy'
     | '/api/v1/check_deal'
     | '/api/v1/check_sale'
     | '/api/v1/check_terms'
@@ -646,8 +668,10 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/waitlist'
     | '/_authenticated/dashboard/webhooks'
     | '/api/internal/record'
+    | '/api/internal/visits'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/can_buy'
     | '/api/v1/check_deal'
     | '/api/v1/check_sale'
     | '/api/v1/check_terms'
@@ -689,8 +713,10 @@ export interface RootRouteChildren {
   AnswersIndexRoute: typeof AnswersIndexRoute
   WhyIndexRoute: typeof WhyIndexRoute
   ApiInternalRecordRoute: typeof ApiInternalRecordRoute
+  ApiInternalVisitsRoute: typeof ApiInternalVisitsRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiV1Brief_productRoute: typeof ApiV1Brief_productRoute
+  ApiV1Can_buyRoute: typeof ApiV1Can_buyRoute
   ApiV1Check_dealRoute: typeof ApiV1Check_dealRoute
   ApiV1Check_saleRoute: typeof ApiV1Check_saleRoute
   ApiV1Check_termsRoute: typeof ApiV1Check_termsRoute
@@ -984,6 +1010,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalRecordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/internal/visits': {
+      id: '/api/internal/visits'
+      path: '/api/internal/visits'
+      fullPath: '/api/internal/visits'
+      preLoaderRoute: typeof ApiInternalVisitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stripe/webhook': {
       id: '/api/stripe/webhook'
       path: '/api/stripe/webhook'
@@ -996,6 +1029,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/brief_product'
       fullPath: '/api/v1/brief_product'
       preLoaderRoute: typeof ApiV1Brief_productRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/can_buy': {
+      id: '/api/v1/can_buy'
+      path: '/api/v1/can_buy'
+      fullPath: '/api/v1/can_buy'
+      preLoaderRoute: typeof ApiV1Can_buyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/check_deal': {
@@ -1166,8 +1206,10 @@ const rootRouteChildren: RootRouteChildren = {
   AnswersIndexRoute: AnswersIndexRoute,
   WhyIndexRoute: WhyIndexRoute,
   ApiInternalRecordRoute: ApiInternalRecordRoute,
+  ApiInternalVisitsRoute: ApiInternalVisitsRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiV1Brief_productRoute: ApiV1Brief_productRoute,
+  ApiV1Can_buyRoute: ApiV1Can_buyRoute,
   ApiV1Check_dealRoute: ApiV1Check_dealRoute,
   ApiV1Check_saleRoute: ApiV1Check_saleRoute,
   ApiV1Check_termsRoute: ApiV1Check_termsRoute,

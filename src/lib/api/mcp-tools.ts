@@ -239,12 +239,40 @@ export const CHECK_SALE = {
   },
 } as const;
 
+/** Where our own AI shopper stopped at a shop. Listed only while its switch is on. */
+export const CAN_BUY = {
+  name: "can_buy",
+  title: "Ask where an AI shopper stopped at a shop",
+  description:
+    "Supply one shop's web address. Returns what happened the last time our own AI shopper, which gives its real name, tried the steps of buying one product there: whether it was let in, whether it could read the product's name and price, whether it found a buy button, and whether the shop's rules let a machine open the basket, each with the reason. Free, with no key. Most shops have not been visited: then it says so, which says nothing about the shop. It reports one visit by one named shopper. Another agent may be treated differently.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      shop: {
+        type: "string",
+        maxLength: 4096,
+        description: "The shop's web address, such as shop.example, or a public page on it.",
+      },
+    },
+    required: ["shop"],
+    additionalProperties: false,
+  },
+  annotations: {
+    title: "Ask where an AI shopper stopped at a shop",
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
+} as const;
+
 /**
  * What tools/list answers. Once deals can be checked, that is what this server is for: the product
  * reads still answer an account that uses them, and are no longer offered to a new one.
  */
-export const listedTools = (open: { saleAnswer: boolean; deals: boolean }) =>
-  open.deals ? [CHECK_TERMS, CHECK_DEAL] : open.saleAnswer ? [...TOOLS, CHECK_SALE] : TOOLS;
+export const listedTools = (open: { saleAnswer: boolean; deals: boolean; visits?: boolean }) =>
+  open.deals
+    ? [CHECK_TERMS, CHECK_DEAL]
+    : [...TOOLS, ...(open.saleAnswer ? [CHECK_SALE] : []), ...(open.visits ? [CAN_BUY] : [])];
 
 function isNullableString(v: unknown) {
   return v === undefined || v === null || typeof v === "string";

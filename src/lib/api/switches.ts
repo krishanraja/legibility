@@ -14,6 +14,8 @@ const SWITCHES = {
   lookup: "LEGIBILITY_LOOKUP",
   /** Checking a deal between two companies' agents. It also needs LEGIBILITY_SIGNING_KEY. */
   deals: "LEGIBILITY_DEALS",
+  /** The free answer on where our own AI shopper stopped at a shop, over REST and MCP, with no key. */
+  visits: "LEGIBILITY_VISITS",
 } as const;
 
 /** Read when asked, never at start-up: the setting can change without a new build. */

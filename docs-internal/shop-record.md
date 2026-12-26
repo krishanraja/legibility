@@ -7,12 +7,13 @@ it, and seals pages people send from their own browser.
 **Everything here is off** until Krish says yes to each part. Off means the route answers "not
 open", the page answers 404 and the agent tool is not listed.
 
-| Setting (`on` turns it on) | What it opens                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `LEGIBILITY_SEALS`         | `POST /api/v1/seal_page` for any account. Internal accounts can use it before |
-| `LEGIBILITY_SALE_ANSWER`   | `GET /api/v1/check_sale` and the `check_sale` MCP tool. Free, no key          |
-| `LEGIBILITY_READ_RECEIPTS` | A `receipt` with every delivered product read                                 |
-| `LEGIBILITY_LOOKUP`        | `/lookup`, and the sealed pages sold there                                    |
+| Setting (`on` turns it on) | What it opens                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `LEGIBILITY_SEALS`         | `POST /api/v1/seal_page` for any account. Internal accounts can use it before       |
+| `LEGIBILITY_SALE_ANSWER`   | `GET /api/v1/check_sale` and the `check_sale` MCP tool. Free, no key                |
+| `LEGIBILITY_READ_RECEIPTS` | A `receipt` with every delivered product read                                       |
+| `LEGIBILITY_LOOKUP`        | `/lookup`, and the sealed pages sold there                                          |
+| `LEGIBILITY_VISITS`        | `GET /api/v1/can_buy` and the `can_buy` MCP tool ([ai-shopper.md](./ai-shopper.md)) |
 
 `/receipt/<id>` and `/sealed/<id>` have no switch. They answer only an ID that exists, and ask
 search engines to leave them alone.

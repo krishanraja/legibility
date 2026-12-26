@@ -15,7 +15,8 @@ REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_produ
 follow-up when an agent needs them). `report_outcome` is REST-only and never billed.
 
 Built and switched off: `seal_page`, `check_sale` and a sealed `receipt` on every read
-([shop-record.md](./shop-record.md)).
+([shop-record.md](./shop-record.md)), and `can_buy`, the free answer on where our own AI shopper
+stopped at a shop ([ai-shopper.md](./ai-shopper.md)).
 
 Live host today is `https://legibility.io`, set as `APP_ORIGIN` in `src/config/product.ts`,
 which is the one place it is defined. Do not reference `onplinth.io`,

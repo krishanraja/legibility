@@ -230,6 +230,48 @@ describe("MCP: JSON-RPC conformance", () => {
   });
 });
 
+describe("MCP: where our shopper stopped at a shop", () => {
+  const ask = (args: object, ip = "198.51.100.40") =>
+    call(
+      { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "can_buy", arguments: args } },
+      { "x-forwarded-for": ip },
+    );
+  const names = async () =>
+    (await (await call({ jsonrpc: "2.0", id: 1, method: "tools/list" })).json()).result.tools.map(
+      (tool: { name: string }) => tool.name,
+    );
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is not offered or answered while its switch is off", async () => {
+    expect(await names()).not.toContain("can_buy");
+    expect((await (await ask({ shop: "shop.example" })).json()).error).toBeTruthy();
+  });
+
+  it("answers without a key once it is on, and says when a shop was never visited", async () => {
+    vi.stubEnv("LEGIBILITY_VISITS", "on");
+    expect(await names()).toEqual(["read_product", "resolve_product", "can_buy"]);
+    h.rpc.mockResolvedValueOnce({ status: 200, data: [], error: null });
+    const { result } = await (await ask({ shop: "https://www.shop.example/p/1" })).json();
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.content[0].text)).toMatchObject({
+      shop: "shop.example",
+      visited: false,
+      can_buy: "not_known",
+    });
+  });
+
+  it("marks a question it cannot make out, waits when the lookup fails, and slows a hurried caller", async () => {
+    vi.stubEnv("LEGIBILITY_VISITS", "on");
+    expect((await (await ask({ shop: "localhost" })).json()).result.isError).toBe(true);
+    h.rpc.mockResolvedValueOnce({ status: 500, data: null, error: { code: "57014" } });
+    expect((await ask({ shop: "shop.example" })).status).toBe(503);
+    h.paymentLimit.mockReturnValueOnce({ reason: "rate", seconds: 9 });
+    const slow = await ask({ shop: "shop.example" });
+    expect(slow.status).toBe(429);
+    expect(slow.headers.get("retry-after")).toBe("9");
+  });
+});
+
 describe("MCP: the free sale answer", () => {
   const ask = (args: object, ip = "198.51.100.20") =>
     call(

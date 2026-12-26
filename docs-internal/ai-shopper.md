@@ -1,0 +1,56 @@
+# The AI shopper and its answer
+
+Legibility sends its own AI shopper to online shops and records where it could and could not get on
+with buying. This page says what is built for that, what is switched off, and what waits for Krish.
+
+**Why.** On 26 December 2026 Krish asked for Legibility to be rebuilt around a business that fits a
+world where one company's AI agent deals with another's. Three rounds of rival ideas were studied
+and judged that day. The idea chosen to test is this one: a shop pays to see where AI shoppers stop
+on its own site beside its rivals, because a shopper that is stopped appears nowhere in the shop's
+own figures. Agents ask for the same record free. It is a test, and Krish has not approved it yet.
+
+## What is built
+
+| Part                                                   | Where                                                              | State                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------- |
+| The shopper                                            | `legibility-worker`, `src/shopper/`, on branch `claude/ai-shopper` | Run once by hand on 26 December 2026. No timer |
+| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                        | Built                                          |
+| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                 | Shut until `LEGIBILITY_VISITS` says `on`       |
+| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                        | Answers only the worker's own job              |
+| The table and its two functions                        | `supabase/migrations/20261226190000_shop_visits.sql`               | Written, not applied                           |
+
+Nothing here is linked from the site, listed in `public/llms.txt` or offered to an agent.
+
+## What the answer says
+
+One shop, one visit, seven steps in order: let in, product named, price shown, buy button found,
+basket open to machines, item in the basket, checkout reached as a guest. Each step is open, shut,
+unclear or not tried, with the reason in plain words.
+
+- `can_buy` is `no` when a step was shut, `yes` only after a visit that reached the checkout, and
+  `not_known` otherwise. The first run pressed nothing, so it can never say yes.
+- A shop that was never visited gets "We have not visited this shop. That says nothing about the
+  shop, good or bad." In a test with four AI models on 26 December, a record that held nothing was
+  read as praise 60 times in 64. The answer is worded so that it cannot be.
+- Every answer carries the limits: one visit, one named shopper, and another agent may be treated
+  differently.
+- A shop on the `hidden_shops` list is never answered about.
+
+## What the shopper will not do
+
+It gives its real name, reads the shop's rules for robots first, opens each page once and treats a
+refusal as the result. It uses no disguise, no unblocking service and no puzzle solver. It presses
+nothing until Krish says yes to that. The whole list is in the worker's `docs/SHOPPER.md`.
+
+The reader behind `read_product` is different today: it sends a browser's name and can pay an
+unblocking service to get past a refusal, under a ruling of 15 November 2026. The two do not belong
+in one product that sells honesty. Which way to settle that is Krish's decision.
+
+## Before any of it opens
+
+1. Krish approves the idea and the front page drawn for it.
+2. Krish says yes to the database change, and it is applied to the one project.
+3. A person opens every page a run called shut and agrees with at least 19 in 20.
+4. A lawyer reads the plan to publish results about named shops.
+5. The shopper's job gets its own timer in the worker, and hands its visits in each day.
+6. Only then is `LEGIBILITY_VISITS` set, and the answer added to `public/llms.txt` and the docs.

@@ -7,6 +7,7 @@ import {
   PROTOCOL_VERSION,
   SERVER_INFO,
   CHECK_SALE,
+  CAN_BUY,
   listedTools,
   toolCallResult,
 } from "@/lib/api/mcp-tools";
@@ -213,7 +214,13 @@ async function answer(request: Request, message: Message): Promise<Response> {
     case "tools/list":
       return rpc(
         id,
-        cachedList(listedTools({ saleAnswer: isOn("saleAnswer"), deals: !!(await openDeals()) })),
+        cachedList(
+          listedTools({
+            saleAnswer: isOn("saleAnswer"),
+            deals: !!(await openDeals()),
+            visits: isOn("visits"),
+          }),
+        ),
       );
     case "tools/call": {
       const name = params?.name;
@@ -248,6 +255,21 @@ async function answer(request: Request, message: Message): Promise<Response> {
         try {
           const sale = await answerSale(args, "mcp", request);
           return toolResult(id, JSON.stringify(sale.body), sale.status !== 200);
+        } catch (e) {
+          if (e instanceof LookupUnavailable) return unavailable(id);
+          throw e;
+        }
+      }
+      if (name === CAN_BUY.name && isOn("visits")) {
+        const { answerCanBuy } = await import("@/lib/api/shop-visit.server");
+        const wait = paymentCalls.take(`visit:${clientIp(request)}`);
+        if (wait)
+          return httpError(id, 429, -32099, "Rate limit exceeded.", {
+            "retry-after": String(wait.seconds),
+          });
+        try {
+          const visit = await answerCanBuy(args);
+          return toolResult(id, JSON.stringify(visit.body), visit.status !== 200);
         } catch (e) {
           if (e instanceof LookupUnavailable) return unavailable(id);
           throw e;

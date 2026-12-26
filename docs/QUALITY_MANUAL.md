@@ -138,6 +138,17 @@
 - **Raise it.** Hand check ten pages on the day they are read. Nine must match before any part opens.
 - **Stop when.** Nine of ten match, and a stranger proves one date without asking a question.
 
+### The AI shopper's answer
+
+- **Bar.** An agent that asks about a shop is told where our own shopper stopped there, with the reason, and never more than one visit can support. A shop we have not visited gets no praise and no blame. It stays shut until Krish opens it ([the plan](../docs-internal/ai-shopper.md)).
+- **Good.** A visit that got through every step it tried, with two steps not tried, answers `not_known`, names the steps it did not try, and does not say yes (`src/lib/api/shop-visit.test.ts`).
+- **Bad.** 26 December: in a test with four AI models, a record that said "not enough evidence either way" was read as praise in 60 of 64 choices. The answer for a shop never visited now says in words that it means nothing about the shop.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/shop-visit.test.ts src/lib/api/shop-visit.server.test.ts src/lib/api/mcp-tools.test.ts src/routes/api/mcp.test.ts`. They use made-up shops. None yet: a test of the table and its two functions against a real database, because the database change is not applied.
+- **Judge.** A person who opens every page a run called shut and looks for the price and the buy button, then an agent builder who reads ten answers cold and says what each one told them to do.
+- **Last result.** 26 December: the shopper visited 31 shops once by hand. Claude looked at pictures of two pages it called shut and agreed with both. No person has checked a run, and no answer has reached an agent.
+- **Raise it.** Have a person check every shut step of one run and write the count here. Then put ten real answers in front of an agent builder.
+- **Stop when.** Krish drops the idea, or a person disagrees with more than 1 in 20 shut steps after three rounds of fixes.
+
 ### Daily readings and alarms
 
 - **Bar.** Twice a day the reader publishes exact counts to [NOW.md](../NOW.md), or changes nothing and fails. An unavailable count is never shown as zero ([guide](../docs-internal/legibility-operations.md)).

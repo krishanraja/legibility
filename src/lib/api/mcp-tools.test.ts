@@ -19,6 +19,8 @@ import {
   envelopeConforms,
   mcpManifest,
   overclaims,
+  CAN_BUY,
+  listedTools,
   toolCallResult,
 } from "./mcp-tools";
 
@@ -122,8 +124,25 @@ describe("A7: the tools", () => {
     }
   });
 
+  it("offers the shopper's answer only while its switch is on, and never beside the deal checks", () => {
+    const names = (open: Parameters<typeof listedTools>[0]) => listedTools(open).map((t) => t.name);
+    expect(names({ saleAnswer: false, deals: false })).toEqual(["read_product", "resolve_product"]);
+    expect(names({ saleAnswer: true, deals: false, visits: true })).toEqual([
+      "read_product",
+      "resolve_product",
+      "check_sale",
+      "can_buy",
+    ]);
+    expect(names({ saleAnswer: true, deals: true, visits: true })).toEqual([
+      "check_terms",
+      "check_deal",
+    ]);
+    expect(CAN_BUY.inputSchema.required).toEqual(["shop"]);
+  });
+
   it("the overclaim lint passes on every description, and fails on each banned claim", () => {
-    for (const t of TOOLS) expect(overclaims(`${t.title} ${t.description}`)).toEqual([]);
+    for (const t of [...TOOLS, CAN_BUY])
+      expect(overclaims(`${t.title} ${t.description}`)).toEqual([]);
     expect(overclaims(mcpManifest(null).description)).toEqual([]);
     const serverJson = JSON.parse(readFileSync(resolve(ROOT, "server.json"), "utf8"));
     expect(overclaims(`${serverJson.title} ${serverJson.description}`)).toEqual([]);

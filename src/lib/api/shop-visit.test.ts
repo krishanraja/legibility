@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { buyAnswer, shopOf, STEPS, STEP_WORDS, visitRow, VISIT_LIMITS } from "./shop-visit";
+
+type State = "open" | "shut" | "unclear" | "not_tried";
+export const visit = (states: State[], over: object = {}) => {
+  const shut = states.indexOf("shut");
+  return {
+    url: "https://www.shop.example/p/kettle",
+    shop: "shop.example",
+    at: "2026-12-26T10:00:00.000Z",
+    agent: "LegibilityBot/0.1 (+https://legibility.io/about/bot)",
+    doors: STEPS.map((step, i) => ({
+      step,
+      state: states[i] ?? "not_tried",
+      why: step === "price" ? "No price beside the product's name." : `About ${step}.`,
+    })),
+    stopped: shut < 0 ? null : STEPS[shut],
+    facts: { agentDoor: true, cookieBox: false, extra: "dropped" },
+    ...over,
+  };
+};
+const FIVE: State[] = ["open", "open", "open", "open", "open"];
+const NOW = Date.parse("2026-12-27T09:00:00Z");
+
+describe("a shop's name", () => {
+  it("is its web address without www, from an address or a page on it", () => {
+    expect(shopOf("Shop.Example")).toBe("shop.example");
+    expect(shopOf(" https://www.shop.example/p/kettle?x=1 ")).toBe("shop.example");
+    expect(shopOf("http://deals.shop.co.uk")).toBe("deals.shop.co.uk");
+  });
+
+  it("is refused when it is not a public shop address", () => {
+    for (const no of [
+      7,
+      null,
+      "",
+      "localhost",
+      "10.0.0.1",
+      "shop",
+      "a b.example",
+      "http://[::1]/",
+      "x".repeat(5000),
+      "shop.example:99999",
+    ])
+      expect(shopOf(no)).toBeNull();
+  });
+});
+
+describe("a visit as the shopper sends it", () => {
+  it("is kept when it agrees with itself, without facts we do not use", () => {
+    const kept = visitRow.parse(visit(FIVE));
+    expect(kept.facts).toEqual({ agentDoor: true, cookieBox: false });
+    expect(visitRow.parse(visit(["open", "open", "shut"])).stopped).toBe("price");
+  });
+
+  it("is refused when it contradicts itself", () => {
+    const bad = [
+      visit(FIVE, { shop: "www.shop.example" }),
+      visit(FIVE, { url: "ftp://shop.example/p" }),
+      visit(["open", "shut"], { stopped: null }),
+      visit(FIVE, { stopped: "price" }),
+      visit(["open", "shut", "open"]),
+      visit(FIVE, { doors: visit(FIVE).doors.slice(0, 6) }),
+      visit(FIVE, { doors: [...visit(FIVE).doors].reverse() }),
+      visit(FIVE, { at: "yesterday" }),
+    ];
+    for (const row of bad) expect(visitRow.safeParse(row).success).toBe(false);
+  });
+});
+
+describe("the answer for one shop", () => {
+  it("gives a shop we have not visited no praise and no blame", () => {
+    expect(buyAnswer("shop.example", null)).toEqual({
+      shop: "shop.example",
+      visited: false,
+      can_buy: "not_known",
+      answer: "We have not visited shop.example. That says nothing about the shop, good or bad.",
+      limits: VISIT_LIMITS,
+    });
+  });
+
+  it("says no, where and why, when a step was shut", () => {
+    const a = buyAnswer("shop.example", visitRow.parse(visit(["open", "open", "shut"])), NOW);
+    expect(a).toMatchObject({
+      visited: true,
+      can_buy: "no",
+      stopped_at: "Price shown",
+      answer:
+        'On 2026-12-26 our shopper stopped at "Price shown" at shop.example. No price beside the product\'s name.',
+      days_old: 0,
+      agent_door: true,
+      cookie_box: false,
+      page: "https://www.shop.example/p/kettle",
+    });
+    expect(a.steps).toHaveLength(7);
+    expect(a.steps![2]).toEqual({
+      step: STEP_WORDS.price,
+      state: "shut",
+      why: "No price beside the product's name.",
+    });
+  });
+
+  it("never says yes while a step is unclear or was not tried", () => {
+    const five = buyAnswer("shop.example", visitRow.parse(visit(FIVE)), NOW);
+    expect(five.can_buy).toBe("not_known");
+    expect(five.stopped_at).toBeNull();
+    expect(five.answer).toBe(
+      'On 2026-12-26 no step at shop.example was shut to our shopper: 5 of the 5 steps it tried were open. It did not try "Item in the basket" and "Checkout reached as a guest".',
+    );
+    const unsure = buyAnswer(
+      "shop.example",
+      visitRow.parse(visit(["open", "open", "unclear", "unclear", "unclear", "open"])),
+      NOW,
+    );
+    expect(unsure.can_buy).toBe("not_known");
+    expect(unsure.answer).toBe(
+      'On 2026-12-26 no step at shop.example was shut to our shopper: 3 of the 6 steps it tried were open, and it could not tell at "Price shown", "Buy button found" and "Basket open to machines". It did not try "Checkout reached as a guest".',
+    );
+  });
+
+  it("names only the steps it could not tell at when every step was tried", () => {
+    const tried = visitRow.parse(
+      visit(["open", "open", "open", "unclear", "open", "open", "open"]),
+    );
+    expect(buyAnswer("shop.example", tried, NOW)).toMatchObject({
+      can_buy: "not_known",
+      answer:
+        'On 2026-12-26 no step at shop.example was shut to our shopper: 6 of the 7 steps it tried were open, and it could not tell at "Buy button found".',
+    });
+  });
+
+  it("says yes only after a visit that reached the checkout, and says when a visit is old", () => {
+    const all = visitRow.parse(visit([...FIVE, "open", "open"]));
+    expect(buyAnswer("shop.example", all, NOW)).toMatchObject({
+      can_buy: "yes",
+      answer:
+        "On 2026-12-26 our shopper got through every step at shop.example, up to the checkout. It did not pay.",
+    });
+    const later = buyAnswer("shop.example", all, Date.parse("2027-01-05T10:00:00Z"));
+    expect(later.days_old).toBe(10);
+    expect(later.answer.endsWith("This visit is 10 days old.")).toBe(true);
+    expect(buyAnswer("shop.example", all, 0).days_old).toBe(0);
+    expect(buyAnswer("shop.example", all).visited).toBe(true);
+  });
+});

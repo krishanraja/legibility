@@ -136,6 +136,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      shop_visits: {
+        Row: {
+          at: string;
+          kept_at: string;
+          shop: string;
+          visit: Json;
+        };
+        Insert: {
+          at: string;
+          kept_at?: string;
+          shop: string;
+          visit: Json;
+        };
+        Update: {
+          at?: string;
+          kept_at?: string;
+          shop?: string;
+          visit?: Json;
+        };
+        Relationships: [];
+      };
       page_seals: {
         Row: {
           created_at: string;
@@ -1672,6 +1693,10 @@ export type Database = {
         };
         Returns: string;
       };
+      keep_shop_visits: {
+        Args: { _rows: Json };
+        Returns: number;
+      };
       kept_page: {
         Args: { _page: string };
         Returns: {
@@ -1960,6 +1985,10 @@ export type Database = {
           _note: string | null;
         };
         Returns: string;
+      };
+      shop_visit: {
+        Args: { _shop: string };
+        Returns: { visit: Json }[];
       };
       verify_product_source: {
         Args: { _cache_key: string; _snapshot: Json | null };

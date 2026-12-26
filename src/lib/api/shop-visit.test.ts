@@ -179,7 +179,12 @@ describe("the answer for one shop", () => {
 
   it("names the product and the agents the rules keep out of the basket, when the visit holds them", () => {
     const row = visit(["open", "open", "open", "open", "shut"], {
-      facts: { agentDoor: false, cookieBox: true, name: "Tin Kettle, 1.7 litre" },
+      facts: {
+        agentDoor: false,
+        cookieBox: true,
+        name: "Tin Kettle, 1.7 litre",
+        platform: "magento",
+      },
       named: [
         { name: "ClaudeBot", named: false, page: true, basket: false },
         { name: "GPTBot", basket: true },
@@ -189,9 +194,15 @@ describe("the answer for one shop", () => {
     expect(buyAnswer("shop.example", visitRow.parse(row), NOW)).toMatchObject({
       product: "Tin Kettle, 1.7 litre",
       kept_out: ["ClaudeBot"],
+      platform: "magento",
     });
+    expect(
+      visitRow.safeParse(
+        visit(FIVE, { facts: { agentDoor: true, cookieBox: false, platform: "a guess" } }),
+      ).success,
+    ).toBe(false);
     const bare = buyAnswer("shop.example", visitRow.parse(visit(FIVE)), NOW);
-    expect("product" in bare || "kept_out" in bare).toBe(false);
+    expect("product" in bare || "kept_out" in bare || "platform" in bare).toBe(false);
   });
 });
 

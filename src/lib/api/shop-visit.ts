@@ -25,6 +25,16 @@ export const STEP_WORDS: Readonly<Record<Step, string>> = {
   checkout: "Checkout reached as a guest",
 };
 
+/** Shop software the shopper can recognise. "unknown" never means "not on Shopify". */
+export const PLATFORMS = [
+  "shopify",
+  "magento",
+  "salesforce",
+  "bigcommerce",
+  "woocommerce",
+  "unknown",
+] as const;
+
 const door = z.strictObject({
   step: z.enum(STEPS),
   state: z.enum(["open", "shut", "unclear", "not_tried"]),
@@ -61,6 +71,8 @@ export const visitRow = z
       cookieBox: z.boolean(),
       /** The product the shopper went for, as the page named it. */
       name: z.string().max(300).optional(),
+      /** The shop software the page runs on. "unknown" means the shopper could not tell. */
+      platform: z.enum(PLATFORMS).optional(),
     }),
     /** What the shop's rules say to each named AI agent about the basket: false where they keep it out. */
     named: z
@@ -103,6 +115,8 @@ export interface BuyAnswer {
   product?: string;
   /** The named AI agents the shop's rules keep out of the basket. */
   kept_out?: string[];
+  /** The shop software the page runs on, or "unknown" when the shopper could not tell. */
+  platform?: (typeof PLATFORMS)[number];
   limits: string;
 }
 
@@ -170,6 +184,7 @@ export function buyAnswer(shop: string, visit: VisitRow | null, now = Date.now()
     agent_door: visit.facts.agentDoor,
     cookie_box: visit.facts.cookieBox,
     ...(visit.facts.name ? { product: visit.facts.name } : {}),
+    ...(visit.facts.platform ? { platform: visit.facts.platform } : {}),
     ...(visit.named
       ? { kept_out: visit.named.filter((n) => n.basket === false).map((n) => n.name) }
       : {}),

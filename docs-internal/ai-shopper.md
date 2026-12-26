@@ -11,6 +11,8 @@ own figures. Agents ask for the same record free. It is a test. On 26 December 2
 
 **The buyer.** Online sales leads at mid-sized and large retailers that are not on Shopify, and their agencies. Krish settled this on 26 December 2026 in the session that coordinates his growth plan. Asked whether the Legibility growth engine should treat them as its buyer and build its invitation and sales steps for them while it stays on hold, he typed: "yes, treat them as the buyer and build the steps". What counts as a success, the price and what a shop is offered free are not settled.
 
+Each visit keeps the shop software the page runs on as `facts.platform`, and the answer gives it as `platform`: `shopify`, `magento`, `salesforce`, `bigcommerce`, `woocommerce` or `unknown`. A shop is "not on Shopify" only when one of the other four is named. `unknown` means the shopper could not tell.
+
 ## What is built
 
 | Part                                                   | Where                                                                                  | State                                                                             |

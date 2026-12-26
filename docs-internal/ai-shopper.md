@@ -7,7 +7,9 @@ with buying. This page says what is built for that, what is switched off, and wh
 world where one company's AI agent deals with another's. Three rounds of rival ideas were studied
 and judged that day. The idea chosen to test is this one: a shop pays to see where AI shoppers stop
 on its own site beside its rivals, because a shopper that is stopped appears nowhere in the shop's
-own figures. Agents ask for the same record free. It is a test. On 26 December 2026 Krish said yes to three things: building the drawn front page on this branch, the shopper's presses at the listed shops, and dropping the older reader's disguise. He has not ruled on the business itself, its buyer, its price or his goal for Legibility.
+own figures. Agents ask for the same record free. It is a test. On 26 December 2026 Krish said yes to three things: building the drawn front page on this branch, the shopper's presses at the listed shops, and dropping the older reader's disguise. He has not ruled on the business itself, its price or his goal for Legibility.
+
+**The buyer.** Online sales leads at mid-sized and large retailers that are not on Shopify, and their agencies. Krish settled this on 26 December 2026 in the session that coordinates his growth plan. Asked whether the Legibility growth engine should treat them as its buyer and build its invitation and sales steps for them while it stays on hold, he typed: "yes, treat them as the buyer and build the steps". What counts as a success, the price and what a shop is offered free are not settled.
 
 ## What is built
 
@@ -54,7 +56,7 @@ to get past a refusal. Krish ended both on 26 December 2026, and the change is i
 
 ## Before any of it opens
 
-1. Krish rules on the business itself: its buyer, its price and his goal. His yes of 26 December 2026 covered the drawn front page, the shopper's presses and the older reader's disguise, and no more.
+1. Krish rules on the rest of the business: what counts as a success, its price, what a shop is offered free, and his goal. The buyer is settled. His yes of 26 December 2026 covered the drawn front page, the shopper's presses and the older reader's disguise, and no more.
 2. Krish says yes to the database change, and it is applied to the one project.
 3. A person opens every page a run called shut and agrees with at least 19 in 20.
 4. A lawyer reads the plan to publish results about named shops.

@@ -22,16 +22,25 @@
 }
 
 /* What a page is set in while the two faces are on their way, so nothing jumps when they land.
-   Headlines are Encode Sans from the first moment: the one weight and width they use, 7KB,
-   inside this stylesheet. No font on a device is wide enough to stand in for them.
-   Text and code borrow a font the device has, scaled so a line holds the same words and breaks
-   in the same place. A space, and in running text the capitals, figures and marks, scale by a
-   different amount from the small letters, so each has its own face by unicode-range. Arial
-   covers Windows and Apple, and Liberation Sans is its twin on Linux. Android has neither, and
-   its own system font is already within 1% of the width. The numbers are measured:
-   docs-internal/design.md, "Typography". */
+   Headlines and running text are Encode Sans almost from the first paint: the one weight and width
+   each uses, 7KB apiece, inside this stylesheet.
+   Behind them, for bold text, for code and for the frame before those two are ready, is a font
+   the device has, scaled so a line holds the same words. A space, and in running text the
+   capitals, figures and marks, scale by a different amount from the small letters, so each has its
+   own face by unicode-range. Arial covers Windows and Apple, and Liberation is its twin on Linux.
+   Android has neither, and uses its own. docs-internal/design.md, "Typography", has the numbers. */
+@font-face {
+  font-family: "Headline Stand-in";
+  font-weight: 100 900;
+  src: url("./assets/stand-in-headline.woff2?inline") format("woff2");
+}
 @font-face {
   font-family: "Text Stand-in";
+  font-weight: 100 599;
+  src: url("./assets/stand-in-text.woff2?inline") format("woff2");
+}
+@font-face {
+  font-family: "Local Stand-in";
   font-weight: 100 599;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   size-adjust: 101.6%;
@@ -40,7 +49,7 @@
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Text Stand-in";
+  font-family: "Local Stand-in";
   font-weight: 100 599;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   size-adjust: 95%;
@@ -50,7 +59,7 @@
   unicode-range: U+0021-005A, U+2018-201D;
 }
 @font-face {
-  font-family: "Text Stand-in";
+  font-family: "Local Stand-in";
   font-weight: 100 599;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   size-adjust: 88.2%;
@@ -83,9 +92,27 @@
   unicode-range: U+0020;
 }
 @font-face {
-  font-family: "Headline Stand-in";
+  font-family: "Local Headline Stand-in";
   font-weight: 100 900;
-  src: url("./assets/headline-stand-in.woff2?inline") format("woff2");
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 120.7%;
+  ascent-override: 85.3%;
+  descent-override: 18.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Local Headline Stand-in";
+  font-weight: 100 900;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 104.7%;
+  ascent-override: 98.4%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+  unicode-range: U+0020;
 }
 @font-face {
   font-family: "Code Stand-in";
@@ -144,8 +171,9 @@
   --color-input: var(--ink);
   --color-ring: var(--ink);
 
-  --font-display: "Encode Sans Variable", "Headline Stand-in", system-ui, sans-serif;
-  --font-sans: "Encode Sans Variable", "Text Stand-in", system-ui, sans-serif;
+  --font-display:
+    "Encode Sans Variable", "Headline Stand-in", "Local Headline Stand-in", system-ui, sans-serif;
+  --font-sans: "Encode Sans Variable", "Text Stand-in", "Local Stand-in", system-ui, sans-serif;
   --font-mono: "Sometype Mono Variable", "Code Stand-in", ui-monospace, monospace;
 }
 

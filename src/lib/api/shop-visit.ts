@@ -58,12 +58,16 @@ export const visitRow = z
     stopped: z.enum(STEPS).nullable(),
     facts: z.object({ agentDoor: z.boolean(), cookieBox: z.boolean() }),
   })
+  .refine((v) => shopOf(v.url) === v.shop, "The page is not on the shop's own site.")
   .refine((v) => v.doors.every((d, i) => d.step === STEPS[i]), "The steps are out of order.")
   .refine((v) => {
+    // Nothing is tried after a shut step, or after a door that did not open.
     const shut = v.doors.findIndex((d) => d.state === "shut");
-    const first = shut < 0 ? null : STEPS[shut]!;
-    const after = shut < 0 ? [] : v.doors.slice(shut + 1);
-    return first === v.stopped && after.every((d) => d.state === "not_tried");
+    const halt = v.doors[0]!.state !== "open" ? 0 : shut;
+    const after = halt < 0 ? [] : v.doors.slice(halt + 1);
+    return (
+      (shut < 0 ? null : STEPS[shut]!) === v.stopped && after.every((d) => d.state === "not_tried")
+    );
   }, "The shopper cannot go on after the step that stopped it.");
 export type VisitRow = z.infer<typeof visitRow>;
 
@@ -91,6 +95,15 @@ export interface BuyAnswer {
 const list = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+/** The answer for a shop that asked to be left out. It is not "not visited", which would be untrue. */
+export const hiddenAnswer = (shop: string): BuyAnswer => ({
+  shop,
+  visited: false,
+  can_buy: "not_known",
+  answer: `We do not give answers about ${shop}. That says nothing about the shop, good or bad.`,
+  limits: VISIT_LIMITS,
+});
+
 /** The answer for one shop. A shop we have not visited gets no praise and no blame. */
 export function buyAnswer(shop: string, visit: VisitRow | null, now = Date.now()): BuyAnswer {
   if (!visit)
@@ -114,6 +127,9 @@ export function buyAnswer(shop: string, visit: VisitRow | null, now = Date.now()
   if (shut) {
     can = "no";
     answer = `On ${day} our shopper stopped at "${STEP_WORDS[shut.step]}" at ${shop}. ${shut.why}`;
+  } else if (visit.doors[0]!.state !== "open") {
+    can = "not_known";
+    answer = `On ${day} our shopper could not tell whether ${shop} would let it in. ${visit.doors[0]!.why}`;
   } else if (!unclear.length && !untried.length) {
     can = "yes";
     answer = `On ${day} our shopper got through every step at ${shop}, up to the checkout. It did not pay.`;

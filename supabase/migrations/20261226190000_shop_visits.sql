@@ -14,33 +14,38 @@ ALTER TABLE public.shop_visits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.shop_visits FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.shop_visits TO service_role;
 
--- The latest visit to one shop, unless the shop asked to be left out.
+-- The latest visit to one shop. A shop that asked to be left out gets one row that says so and no visit,
+-- so that the answer can say "we do not answer about this shop" and not the untrue "we have not visited".
 CREATE FUNCTION public.shop_visit(_shop text)
-RETURNS TABLE (visit jsonb)
+RETURNS TABLE (visit jsonb, hidden boolean)
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $$
-  SELECT v.visit
-  FROM public.shop_visits v
-  WHERE v.shop = _shop
-    AND NOT EXISTS (SELECT 1 FROM public.hidden_shops h WHERE h.shop = _shop)
-  ORDER BY v.at DESC
-  LIMIT 1;
+  SELECT NULL::jsonb, true
+  WHERE EXISTS (SELECT 1 FROM public.hidden_shops h WHERE h.shop = _shop)
+  UNION ALL
+  (SELECT v.visit, false
+   FROM public.shop_visits v
+   WHERE v.shop = _shop
+     AND NOT EXISTS (SELECT 1 FROM public.hidden_shops h WHERE h.shop = _shop)
+   ORDER BY v.at DESC
+   LIMIT 1);
 $$;
 
--- Keeps a batch of visits whole. A visit already held is left as it is. Returns how many were new.
+-- Keeps a batch of visits whole. A visit sent again replaces the one held for that shop and time, so a
+-- verdict that a better rule corrects does not stay wrong. Returns how many were kept.
 CREATE FUNCTION public.keep_shop_visits(_rows jsonb)
 RETURNS integer
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = ''
 AS $$
 DECLARE
-  added integer;
+  kept integer;
 BEGIN
   INSERT INTO public.shop_visits (shop, at, visit)
   SELECT r->>'shop', (r->>'at')::timestamptz, r->'visit'
   FROM jsonb_array_elements(_rows) AS r
-  ON CONFLICT (shop, at) DO NOTHING;
-  GET DIAGNOSTICS added = ROW_COUNT;
-  RETURN added;
+  ON CONFLICT (shop, at) DO UPDATE SET visit = EXCLUDED.visit, kept_at = now();
+  GET DIAGNOSTICS kept = ROW_COUNT;
+  RETURN kept;
 END;
 $$;
 

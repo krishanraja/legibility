@@ -1988,7 +1988,7 @@ export type Database = {
       };
       shop_visit: {
         Args: { _shop: string };
-        Returns: { visit: Json }[];
+        Returns: { hidden: boolean; visit: Json | null }[];
       };
       verify_product_source: {
         Args: { _cache_key: string; _snapshot: Json | null };

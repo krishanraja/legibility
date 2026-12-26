@@ -34,7 +34,9 @@ unclear or not tried, with the reason in plain words.
   read as praise 60 times in 64. The answer is worded so that it cannot be.
 - Every answer carries the limits: one visit, one named shopper, and another agent may be treated
   differently.
-- A shop on the `hidden_shops` list is never answered about.
+- A shop on the `hidden_shops` list is told "We do not give answers about this shop."
+- `shut` is kept for what is certain: the shop's own rules, a refusal, or two separate readers finding
+  nothing. One reader failing to find a price is `unclear`. The rule is in the worker's `docs/SHOPPER.md`.
 
 ## What the shopper will not do
 

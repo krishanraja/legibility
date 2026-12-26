@@ -14,11 +14,16 @@ const ask = (query: string, ip = "198.51.100.9") =>
     }),
   );
 const hand = (body: string) =>
-  keepVisits(new Request("https://legibility.io/api/internal/visits", { method: "POST", body }));
+  keepVisits(
+    new Request("https://legibility.io/api/internal/visits", { method: "POST", body }),
+    Date.parse("2026-12-27T00:00:00Z"),
+  );
 
 beforeEach(() => {
   vi.stubEnv("LEGIBILITY_VISITS", "on");
-  h.rpc.mockReset().mockResolvedValue({ status: 200, data: [{ visit: five }], error: null });
+  h.rpc
+    .mockReset()
+    .mockResolvedValue({ status: 200, data: [{ visit: five, hidden: false }], error: null });
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -51,6 +56,16 @@ describe("GET /api/v1/can_buy", () => {
     expect(await (await ask("shop=other.example")).json()).toMatchObject({
       visited: false,
       can_buy: "not_known",
+    });
+  });
+
+  it("does not answer about a shop that asked to be left out", async () => {
+    h.rpc.mockResolvedValue({ status: 200, data: [{ visit: null, hidden: true }], error: null });
+    expect(await (await ask("shop=shop.example")).json()).toMatchObject({
+      visited: false,
+      can_buy: "not_known",
+      answer:
+        "We do not give answers about shop.example. That says nothing about the shop, good or bad.",
     });
   });
 
@@ -112,6 +127,19 @@ describe("POST the shopper's visits", () => {
       expect(res.status).toBe(422);
       expect((await res.json()).error).toBe("not_visits");
     }
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses a visit dated ahead of now, which would stay the shop's answer for good", async () => {
+    const res = await keepVisits(
+      new Request("https://legibility.io/api/internal/visits", {
+        method: "POST",
+        body: JSON.stringify({ visits: [{ ...five, at: "2999-01-01T00:00:00.000Z" }] }),
+      }),
+      Date.parse("2026-12-27T00:00:00Z"),
+    );
+    expect(res.status).toBe(422);
+    expect((await res.json()).message).toBe("A visit is dated in the future.");
     expect(h.rpc).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buyAnswer, shopOf, STEPS, STEP_WORDS, visitRow, VISIT_LIMITS } from "./shop-visit";
+import {
+  buyAnswer,
+  hiddenAnswer,
+  shopOf,
+  STEPS,
+  STEP_WORDS,
+  visitRow,
+  VISIT_LIMITS,
+} from "./shop-visit";
 
 type State = "open" | "shut" | "unclear" | "not_tried";
 export const visit = (states: State[], over: object = {}) => {
@@ -63,6 +71,8 @@ describe("a visit as the shopper sends it", () => {
       visit(FIVE, { doors: visit(FIVE).doors.slice(0, 6) }),
       visit(FIVE, { doors: [...visit(FIVE).doors].reverse() }),
       visit(FIVE, { at: "yesterday" }),
+      visit(FIVE, { url: "https://other.example/p/kettle" }),
+      visit(["unclear", "open"]),
     ];
     for (const row of bad) expect(visitRow.safeParse(row).success).toBe(false);
   });
@@ -76,6 +86,29 @@ describe("the answer for one shop", () => {
       can_buy: "not_known",
       answer: "We have not visited shop.example. That says nothing about the shop, good or bad.",
       limits: VISIT_LIMITS,
+    });
+  });
+
+  it("says it does not answer about a shop that asked to be left out", () => {
+    expect(hiddenAnswer("shop.example")).toEqual({
+      shop: "shop.example",
+      visited: false,
+      can_buy: "not_known",
+      answer:
+        "We do not give answers about shop.example. That says nothing about the shop, good or bad.",
+      limits: VISIT_LIMITS,
+    });
+  });
+
+  it("says it could not tell when the door itself was unclear", () => {
+    const row = visit(["unclear"]);
+    row.doors[0]!.why =
+      "We could not fetch the shop's rules for robots, so the shopper did not go in.";
+    expect(buyAnswer("shop.example", visitRow.parse(row), NOW)).toMatchObject({
+      can_buy: "not_known",
+      stopped_at: null,
+      answer:
+        "On 2026-12-26 our shopper could not tell whether shop.example would let it in. We could not fetch the shop's rules for robots, so the shopper did not go in.",
     });
   });
 

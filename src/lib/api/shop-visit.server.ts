@@ -4,14 +4,21 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { boundedText } from "./bounded-json";
 import { createLimiter, limitPublicRequest } from "./rate-limit";
-import { buyAnswer, shopOf, visitRow, type BuyAnswer } from "./shop-visit";
+import { buyAnswer, hiddenAnswer, shopOf, visitRow, type BuyAnswer } from "./shop-visit";
 import { isOn } from "./switches";
 import { confirmedLookup } from "./unavailable";
 
 export const CAN_BUY_HELP =
   "Send one shop's web address as shop, such as shop.example or a page on it.";
 
-const held = z.array(z.object({ visit: visitRow })).max(1);
+const held = z
+  .array(
+    z.union([
+      z.object({ hidden: z.literal(true) }),
+      z.object({ hidden: z.literal(false), visit: visitRow }),
+    ]),
+  )
+  .max(1);
 const said = (body: unknown, status: number) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
@@ -28,7 +35,9 @@ export async function answerCanBuy(
     () => supabaseAdmin.rpc("shop_visit", { _shop: shop }),
     held,
   );
-  return { status: 200, body: buyAnswer(shop, rows[0]?.visit ?? null, now) };
+  const row = rows[0];
+  if (row?.hidden) return { status: 200, body: hiddenAnswer(shop) };
+  return { status: 200, body: buyAnswer(shop, row?.visit ?? null, now) };
 }
 
 const perMinute = createLimiter(60, 60_000);
@@ -49,14 +58,17 @@ export async function handleCanBuy(request: Request): Promise<Response> {
 const MOST_SENT = 4_400_000;
 const sent = z.strictObject({ visits: z.array(visitRow).min(1).max(5000) });
 
-/** POST from the shopper's job: its visits, kept whole or not at all. A visit already held stays. */
-export async function keepVisits(request: Request): Promise<Response> {
+/** POST from the shopper's job: its visits, kept whole or not at all. A visit sent again replaces the one held. */
+export async function keepVisits(request: Request, now = Date.now()): Promise<Response> {
   let visits: z.infer<typeof sent>["visits"];
   try {
     visits = sent.parse(JSON.parse(await boundedText(request, MOST_SENT))).visits;
   } catch {
     return said({ error: "not_visits", message: "The visits could not be read." }, 422);
   }
+  // A visit dated ahead of now would stay the shop's latest answer for good.
+  if (visits.some((visit) => Date.parse(visit.at) > now + 600_000))
+    return said({ error: "not_visits", message: "A visit is dated in the future." }, 422);
   const { data, error } = await supabaseAdmin.rpc("keep_shop_visits", {
     _rows: visits.map((visit) => ({ shop: visit.shop, at: visit.at, visit })),
   });

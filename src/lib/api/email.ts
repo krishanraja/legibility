@@ -1,4 +1,10 @@
-import { MIXED_GUIDANCE, hasMarkupIssue } from "./markup-evidence";
+import {
+  MIXED_GUIDANCE,
+  PRODUCT_COPY,
+  PRODUCT_FIX,
+  hasMarkupIssue,
+  hasProductIssue,
+} from "./markup-evidence";
 import { verdictHeadline, verdictLabel } from "./cohort";
 // Transactional email, over the Resend HTTP API.
 //
@@ -48,9 +54,15 @@ export function renderVerdictEmail(v: VerdictEmailInput, origin: string): Render
     ? hasMarkupIssue(v.detail)
       ? MIXED_GUIDANCE
       : "We found markup in the initial HTML. This homepage check cannot verify individual products, prices or stock."
-    : (v.reason && REASON_COPY[v.reason]) || "The result was inconclusive.";
+    : hasProductIssue(v.detail)
+      ? PRODUCT_COPY
+      : (v.reason && REASON_COPY[v.reason]) || "The result was inconclusive.";
 
-  const fix = v.readable ? null : v.reason && REASON_FIX[v.reason];
+  const fix = v.readable
+    ? null
+    : hasProductIssue(v.detail)
+      ? PRODUCT_FIX
+      : v.reason && REASON_FIX[v.reason];
 
   const checked = v.checked_at.slice(0, 16).replace("T", " ") + " UTC";
 

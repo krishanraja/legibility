@@ -14,6 +14,9 @@ REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_produ
 `brief_product` are REST-only for now (they compose `read_product`, so MCP parity is a thin
 follow-up when an agent needs them). `report_outcome` is REST-only and never billed.
 
+Built and switched off: `seal_page`, `check_sale` and a sealed `receipt` on every read
+([shop-record.md](./shop-record.md)).
+
 Live host today is `https://legibility.io`, set as `APP_ORIGIN` in `src/config/product.ts`,
 which is the one place it is defined. Do not reference `onplinth.io`,
 `plinth-tan.vercel.app` or `plinth.sh`: they are dead.

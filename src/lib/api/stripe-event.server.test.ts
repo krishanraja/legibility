@@ -56,6 +56,9 @@ describe("identity before payment or plan", () => {
   it("ignores unrelated, one-off and pending checkout with no entitlement", () => {
     expect(billingEvent({ type: "customer.created" }, "test")).toBeNull();
     expect(parse(complete, { ...checkout, mode: "payment" })).toBeNull();
+    // A sealed page's order id is not an account id, and must not fail the shared webhook.
+    const sealed = { ...checkout, mode: "payment", client_reference_id: "o".repeat(32) };
+    expect(parse(complete, { ...sealed, customer: null, subscription: null })).toBeNull();
     expect(parse(complete, { ...checkout, payment_status: "unpaid" })).toBeNull();
     expect(parse("checkout.session.async_payment_succeeded", checkout)).toEqual(
       session && { ...session, type: "checkout.session.async_payment_succeeded" },

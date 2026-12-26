@@ -135,6 +135,8 @@ A customer reports a wrong product, brand, model or price.
    requester or making live changes. Record the decision in `audit_log` and only then
    mark the request `resolved` or `rejected` as appropriate. The two daily reader checks
    remain red while a request is `pending`.
+5. If the page's shop is in the shop record, prepare the `hidden_shops` row for the same
+   approval ([when a shop asks us to stop](./shop-record.md#when-a-shop-asks-us-to-stop)).
 
 ### API key compromised
 

@@ -1,4 +1,10 @@
-import { MIXED_GUIDANCE, hasMarkupIssue } from "@/lib/api/markup-evidence";
+import {
+  MIXED_GUIDANCE,
+  PRODUCT_COPY,
+  PRODUCT_FIX,
+  hasMarkupIssue,
+  hasProductIssue,
+} from "@/lib/api/markup-evidence";
 import { verdictLabel } from "@/lib/api/cohort";
 import { REASON_COPY, REASON_FIX, type FailureReason } from "@/lib/api/readability";
 
@@ -20,7 +26,9 @@ export function CheckEvidence({ readable, reason, method, detail, guidanceId }: 
           ? hasMarkupIssue(detail)
             ? MIXED_GUIDANCE
             : "This check covers one homepage before scripts run. Individual product prices, availability and AI citations remain unverified."
-          : (reason && REASON_COPY[reason]) || "The result was inconclusive."}
+          : hasProductIssue(detail)
+            ? PRODUCT_COPY
+            : (reason && REASON_COPY[reason]) || "The result was inconclusive."}
       </p>
       <dl className="mt-5 grid grid-cols-2 gap-4 border-t-[3px] border-ink pt-4 text-base">
         <div className="col-span-2">
@@ -39,7 +47,7 @@ export function CheckEvidence({ readable, reason, method, detail, guidanceId }: 
       {!readable && reason && (
         <div className="mt-4 border-t-[3px] border-ink pt-4">
           <p id={guidanceId} className="max-w-[38em]">
-            {REASON_FIX[reason]}
+            {hasProductIssue(detail) ? PRODUCT_FIX : REASON_FIX[reason]}
           </p>
         </div>
       )}

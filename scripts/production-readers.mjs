@@ -152,7 +152,18 @@ export async function measure(instant, query, document, targets, expectedRoster 
   const ratio = current / goal;
   const urgency =
     ratio >= 1 ? 1 : ratio >= 0.75 ? 2 : ratio >= 0.4 ? 3 : previous / previousGoal < 0.4 ? 5 : 4;
-  const label = ["", "on pace", "behind", "well behind", "far behind", "stalled"][urgency];
+  // The fleet's names for the five levels, fixed on 25 December 2026. Only the name
+  // people read changed. The levels, their bands and the reason below are as before.
+  const label = [
+    "",
+    "on pace",
+    "nearly there",
+    "part way",
+    "a long way to go",
+    "needs a new route",
+  ][urgency];
+  // Below this week's target, say how far there is to go in the number's own unit.
+  const distance = current < goal ? ", " + (goal - current) + " to go" : "";
   const reason =
     urgency === 5 ? "under 40% two weeks running" : current + " against " + goal + " this week";
   const data = {
@@ -177,6 +188,7 @@ export async function measure(instant, query, document, targets, expectedRoster 
     current +
     " against " +
     goal +
+    distance +
     " (external keys, measured " +
     iso(instant) +
     " UTC). " +

@@ -1,4 +1,4 @@
-import { ISSUE_SEPARATOR, validEvidence } from "./markup-evidence";
+import { ISSUE_SEPARATOR, isProductIssue, validEvidence } from "./markup-evidence";
 import * as z from "zod/mini";
 import {
   CHECK_DEPTH_LIMIT,
@@ -88,6 +88,7 @@ export function consistentCheck({
   if (status != null && status !== 200) {
     return reason === "error" && detail === null;
   }
+  if (isProductIssue(evidence)) return reason === "no_structured_data" && status !== undefined;
   if (evidence === CHECK_DEPTH_LIMIT) return reason === "error" && status !== undefined;
   if (evidence === "200 with a challenge interstitial") return reason === "blocked";
   if (/^robots\.txt asks/i.test(evidence)) return status == null && reason === "robots_disallowed";

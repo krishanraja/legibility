@@ -6,7 +6,7 @@ Legibility helps a catalogue owner check what a crawler can read on a homepage. 
 
 Enter a public domain at https://legibility.io without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
 
-The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
+The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
 
 A visitor can ask to save the result and request a copy by email. Saving a result and delivering an email are separate steps. Use the same verified address to see saved checks in the dashboard. See https://legibility.io/privacy for storage and account details.
 
@@ -155,7 +155,7 @@ We could not find a typed JSON-LD block or two distinct Open Graph fields with v
 
 #### What the reader saw
 
-The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. It can miss other formats.
+The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. A page that describes one product also needs a usable price and a stock status. It can miss other formats.
 
 A block can be present but invalid. Check for malformed JSON, duplicate keys or a missing type. Two copies of og:title count as one field. An empty og:description adds nothing.
 
@@ -658,7 +658,7 @@ A site may deny access, load product details only after JavaScript runs, or publ
 
 #### What readable means here
 
-The free homepage check and the index inspect the HTML before scripts run. They look for a typed JSON-LD block or at least two different Open Graph fields with values. LegibilityBot checks robots.txt on the way. A positive result says that markup exists. It cannot predict a recommendation or validate a catalogue.
+The free homepage check and the index inspect the HTML before scripts run. They look for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. LegibilityBot checks robots.txt on the way. A positive result says that markup exists. It cannot predict a recommendation or validate a catalogue.
 
 #### Six possible homepage findings
 

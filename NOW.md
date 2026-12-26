@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-24
-head: 05356e2
+as_of: 2026-12-26
+head: 13fb0d1
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,22 +34,24 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-24)
+## Where it is right now (as of 2026-12-26)
 
-<!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-24","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, stalled.** Production agents making trusted reads this week: 0 against 43 (external keys, measured 2026-12-24 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
+<!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-26","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, needs a new route.** Production agents making trusted reads this week: 0 against 43, 43 to go (external keys, measured 2026-12-26 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
-<!-- production-counts {"as_of":"2026-12-24","week_of":"2026-12-21","weekly_builders":0,"trusted_reads_30d":7,"cached_under_0_0005_30d":3,"cached_share_pct":42.9} --> **Read for the sibling repositories (2026-12-24 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: 42.9% (3 of 7).
+<!-- production-counts {"as_of":"2026-12-26","week_of":"2026-12-21","weekly_builders":0,"trusted_reads_30d":7,"cached_under_0_0005_30d":3,"cached_share_pct":42.9} --> **Read for the sibling repositories (2026-12-26 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: 42.9% (3 of 7).
 
 Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 is off.
 
 Live and recorded as verified:
 
+- The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
+- Built and switched off: keeping each finished day of the shop record, a free answer to whether a sale is a real saving, a sealed receipt with every read, sealing a page sent from a person's own browser, and a page to look up a past day and buy it sealed. No public part is open. This moves no outside read yet; the free sale answer is the part meant to bring outside agents, and it needs his yes by 31 January. (2026-12-25)
+- The homepage checker and the weekly sweep no longer pass a page about one product whose price or stock a machine cannot use. It stops broken product JSON, a missing or unusable price, a highPrice below the lowPrice, a missing stock status, and a price that disagrees with the page's own price tag. A list of products is left alone. Asked for by Krish on 25 December. (2026-12-25)
+- The production reader now names the five urgency levels in the North Star state line with the fleet's new words: on pace, nearly there, part way, a long way to go, needs a new route. Below the week's target it also says how many agents are still to go. The levels, their bands, the target and the JSON a machine reads are unchanged. The state line itself changes at the reader's next scheduled run. (2026-12-25)
+- The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
 - `docs/QUALITY_MANUAL.md` sets the bar, the check, the judge and the next step for each live part. CI checks its paths and commands on every pull request, and fails when the README, `public/llms.txt` or the confidence answer no longer states the stored evaluation's figures. (2026-12-24)
-- App #115 and worker #15 are live with all 51 migrations. Health and access checks passed. The reader refreshed counts but withheld the inconsistent homepage index. The recovery sweep stopped on an unverified robots policy without writing. (2026-12-23)
-- Candidate only. Local checks covered recovery, sandbox activation, source restrictions, expiry and replay. Owners can compare dated homepage readings and copy a developer note. The signed-in walkthrough passed in Chromium, Firefox and WebKit. All four local database scenarios and the paired offer replay passed. No production migration or deployment. (2026-12-23)
 - Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
 - **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
-- The answer hub weekly job now fails when the newest post is older than 21 days; it had gone green four Mondays running while reissuing the same three candidates (issues #77, #88, #90, #99) and no post was published after 2026-10-21. It failed as designed on 2026-12-21 and stays red until a post ships. (2026-12-21)
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`); the answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages are checked by tests against the code (`README.md`; `346c1c3`).
 - The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback). Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
 
@@ -63,6 +65,8 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-25 Run over 590 saved pages from public shops, the rule stopped 43, all on five shops whose faults had been confirmed by hand, and raised no other alarm. None of the 9 index homepages that answered a plain request changed. The public box still takes a domain and reads its homepage, so product pages are not checked for visitors yet. The rule cannot see markup a script adds later, or a stock message only a shopper sees.
+- 2026-12-25 The state line no longer grades the number. It gives the level, the reading against this week's target and the distance to it. Only the reader and its test changed (`scripts/production-readers.mjs`).
 - 2026-12-24 The current documents were checked against the code and corrected. The worker's refusal of unsafe offers and its one-hour limit on cached prices are described in one place, `docs-internal/legibility-operations.md`, and migration 20261222010000 is recorded as applied. The 500-character rule of the homepage check now has a test on both sides of the line.
 - 2026-12-23 A pull request that adds a font Krish banned now fails CI (`05356e2`, #116). "The list, the exception test and the check live in ai-harness; this calls it." A banned font already in use stays until its replacement is approved, so no look changes. Ruling (Krish, 2026-12-23): the commonplace AI fonts are banned in every repository unless used in a way that does not look cliched.
 - 2026-12-22 Dependencies were updated within range, from 46 advisories to 2 moderate ones in the linter. Migration 20261222010000 (takedown marker, index view rights) is written and tested but not applied; Krish applies it.
@@ -75,7 +79,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-24): The founder owns the public index incident in docs-internal/legibility-operations.md. Verify source permission and reconcile the next complete sweep before publishing figures.
+- Next (2026-12-25): Krish says yes or no to adding the new tables to the live database, and to letting the daily job send its finished day to Legibility. Until then nothing is stored.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
@@ -92,7 +96,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-24): holds.
+- North Star check (2026-12-25): holds.
 
 ## Read next
 

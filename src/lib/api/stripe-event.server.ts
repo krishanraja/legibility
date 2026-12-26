@@ -37,6 +37,7 @@ const notification = z.object({
   livemode: z.boolean(),
   data: z.object({ object: billingObject }),
 });
+const checkout = z.object({ data: z.object({ object: z.object({ mode: z.unknown() }) }) });
 type Event = z.infer<typeof notification>;
 type Evidence = z.infer<typeof billingObject>;
 
@@ -78,12 +79,14 @@ export function billingReview(raw: unknown, secretKey: string) {
 export function billingEvent(raw: unknown, secretKey: string) {
   const kind = z.object({ type: z.string() }).parse(raw).type;
   if (!events.has(kind)) return null;
+  // A sealed page is paid for once and keeps its own order. It is not a plan.
+  if (kind.startsWith("checkout.") && checkout.parse(raw).data.object.mode !== "subscription")
+    return null;
   const event = notification.parse(raw);
   checkEnvironment(event, secretKey);
   const obj = event.data.object;
   if (kind.startsWith("checkout.")) {
     reference("cs").parse(obj.id);
-    if (obj.mode !== "subscription") return null;
     if (kind === "checkout.session.completed" && obj.payment_status === "unpaid") return null;
     z.enum(["paid", "no_payment_required"]).parse(obj.payment_status);
     subId.parse(obj.subscription);

@@ -8,6 +8,273 @@ export type Database = {
   };
   public: {
     Tables: {
+      asked_pages: {
+        Row: {
+          first_asked: string;
+          last_asked: string;
+          page: string;
+          times: number;
+          url: string;
+        };
+        Insert: {
+          first_asked?: string;
+          last_asked?: string;
+          page: string;
+          times?: number;
+          url: string;
+        };
+        Update: {
+          first_asked?: string;
+          last_asked?: string;
+          page?: string;
+          times?: number;
+          url?: string;
+        };
+        Relationships: [];
+      };
+      hidden_shops: {
+        Row: {
+          hidden_at: string;
+          shop: string;
+          why: string;
+        };
+        Insert: {
+          hidden_at?: string;
+          shop: string;
+          why: string;
+        };
+        Update: {
+          hidden_at?: string;
+          shop?: string;
+          why?: string;
+        };
+        Relationships: [];
+      };
+      kept_days: {
+        Row: {
+          day: string;
+          received_at: string;
+          row_list: string | null;
+          seal: string;
+          stamp: string | null;
+          stamped_at: string | null;
+        };
+        Insert: {
+          day: string;
+          received_at?: string;
+          row_list?: string | null;
+          seal: string;
+          stamp?: string | null;
+          stamped_at?: string | null;
+        };
+        Update: {
+          day?: string;
+          received_at?: string;
+          row_list?: string | null;
+          seal?: string;
+          stamp?: string | null;
+          stamped_at?: string | null;
+        };
+        Relationships: [];
+      };
+      kept_rows: {
+        Row: {
+          claims: string | null;
+          day: string;
+          kind: string;
+          line: string;
+          n: number;
+          page: string;
+          said: string | null;
+          shop: string;
+          status: number | null;
+        };
+        Insert: {
+          claims?: string | null;
+          day: string;
+          kind: string;
+          line: string;
+          n: number;
+          page: string;
+          said?: string | null;
+          shop: string;
+          status?: number | null;
+        };
+        Update: {
+          claims?: string | null;
+          day?: string;
+          kind?: string;
+          line?: string;
+          n?: number;
+          page?: string;
+          said?: string | null;
+          shop?: string;
+          status?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "kept_rows_day_fkey";
+            columns: ["day"];
+            isOneToOne: false;
+            referencedRelation: "kept_days";
+            referencedColumns: ["day"];
+          },
+        ];
+      };
+      kept_words: {
+        Row: {
+          id: string;
+          words: string;
+        };
+        Insert: {
+          id: string;
+          words: string;
+        };
+        Update: {
+          id?: string;
+          words?: string;
+        };
+        Relationships: [];
+      };
+      page_seals: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          list_id: number | null;
+          page: string;
+          sha256: string;
+          stamp: string | null;
+          stamped_at: string | null;
+          statement: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          id: string;
+          kind: string;
+          list_id?: number | null;
+          page: string;
+          sha256: string;
+          stamp?: string | null;
+          stamped_at?: string | null;
+          statement: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          list_id?: number | null;
+          page?: string;
+          sha256?: string;
+          stamp?: string | null;
+          stamped_at?: string | null;
+          statement?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "page_seals_list_id_fkey";
+            columns: ["list_id"];
+            isOneToOne: false;
+            referencedRelation: "seal_lists";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sale_checks: {
+        Row: {
+          asked_at: string;
+          caller: string | null;
+          client: string | null;
+          days_held: number;
+          id: number;
+          page: string;
+          route: string;
+        };
+        Insert: {
+          asked_at?: string;
+          caller?: string | null;
+          client?: string | null;
+          days_held: number;
+          id?: never;
+          page: string;
+          route: string;
+        };
+        Update: {
+          asked_at?: string;
+          caller?: string | null;
+          client?: string | null;
+          days_held?: number;
+          id?: never;
+          page?: string;
+          route?: string;
+        };
+        Relationships: [];
+      };
+      seal_lists: {
+        Row: {
+          id: number;
+          list: string;
+          stamp: string;
+          stamped_at: string;
+        };
+        Insert: {
+          id?: never;
+          list: string;
+          stamp: string;
+          stamped_at: string;
+        };
+        Update: {
+          id?: never;
+          list?: string;
+          stamp?: string;
+          stamped_at?: string;
+        };
+        Relationships: [];
+      };
+      sealed_orders: {
+        Row: {
+          cents: number;
+          created_at: string;
+          day: string | null;
+          id: string;
+          page: string;
+          paid_at: string | null;
+          session: string | null;
+          url: string;
+        };
+        Insert: {
+          cents: number;
+          created_at?: string;
+          day?: string | null;
+          id: string;
+          page: string;
+          paid_at?: string | null;
+          session?: string | null;
+          url: string;
+        };
+        Update: {
+          cents?: number;
+          created_at?: string;
+          day?: string | null;
+          id?: string;
+          page?: string;
+          paid_at?: string | null;
+          session?: string | null;
+          url?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sealed_orders_day_fkey";
+            columns: ["day"];
+            isOneToOne: false;
+            referencedRelation: "kept_days";
+            referencedColumns: ["day"];
+          },
+        ];
+      };
       api_keys: {
         Row: {
           created_at: string;
@@ -1388,6 +1655,60 @@ export type Database = {
       };
     };
     Functions: {
+      close_seal_list: {
+        Args: { _list: string; _stamp: string; _stamped_at: string };
+        Returns: number;
+      };
+      keep_day: {
+        Args: {
+          _before: string | null;
+          _day: string;
+          _row_list: string | null;
+          _rows: Json;
+          _seal: string;
+          _stamp: string | null;
+          _stamped_at: string | null;
+          _words: Json;
+        };
+        Returns: string;
+      };
+      kept_page: {
+        Args: { _page: string };
+        Returns: {
+          day: string;
+          line: string;
+          n: number;
+          sale: string | null;
+          sealed: boolean;
+          shop: string;
+        }[];
+      };
+      kept_proof: {
+        Args: { _after: string | null; _day: string | null; _page: string };
+        Returns: {
+          day: string;
+          line: string;
+          n: number;
+          row_list: string;
+          seal: string;
+          shop: string;
+          stamp: string;
+          stamped_at: string;
+          words: Json;
+        }[];
+      };
+      note_sale_check: {
+        Args: {
+          _caller: string | null;
+          _client: string | null;
+          _days: number;
+          _page: string;
+          _route: string;
+          _url: string;
+        };
+        Returns: undefined;
+      };
+      open_seal_list: { Args: never; Returns: string | null };
       production_readings: {
         Args: { _as_of: string };
         Returns: {

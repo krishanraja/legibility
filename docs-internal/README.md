@@ -70,6 +70,7 @@ establish that a local change is live.
 | Definitions of any unfamiliar term       | [glossary.md](./glossary.md)                                                        |
 | Raising the quality of any part          | [quality manual](../docs/QUALITY_MANUAL.md)                                         |
 | What is stuck, and whose move it is      | [outstanding](../docs/OUTSTANDING.md)                                               |
+| The shop record, seals and receipts      | [shop-record.md](./shop-record.md)                                                  |
 | Writing or publishing an answer          | [answer hub](../docs/ANSWER-HUB.md), then its [backlog](../docs/answers-backlog.md) |
 | Rotating a secret                        | [security-rotation.md](../docs/security-rotation.md)                                |
 | Adding a route file                      | [routes](../src/routes/README.md)                                                   |

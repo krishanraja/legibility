@@ -2,7 +2,7 @@
 // Plugin set per Vercel's TanStack Start guide: https://vercel.com/docs/frameworks/full-stack/tanstack-start
 // Vercel auto-detects TanStack Start + Nitro and runs on Fluid Compute; no explicit preset needed.
 import { execFileSync } from "node:child_process";
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -36,6 +36,8 @@ function sitemapPlugin(origin: string): Plugin {
           base.includes("$")
         )
           continue;
+        // A page that asks search engines to leave it alone is not offered to them here either.
+        if (/"noindex/.test(readFileSync(resolve(routesDir, f), "utf8"))) continue;
         let p = "/" + base.split(".").join("/");
         p = p.replace(/\/index$/, ""); // docs.index -> /docs, index -> ""
         if (p === "") p = "/";

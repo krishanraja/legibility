@@ -9,7 +9,7 @@ const wrap = (body: string) => `<script type="application/ld+json">${body}</scri
 const live = wrap('{"@type":"Organization","name":"Workshop"}');
 const og =
   '<meta property="og:title" content="Workshop"><meta property="og:type" content="website">';
-const invalid = wrap('{"@type":"Product","name":"private draft",}');
+const invalid = wrap('{"@type":"Organization","name":"private draft",}');
 const host = "shop.example";
 const checked_at = "2026-05-06T12:00:00.900Z";
 const stamp = Date.parse(checked_at);
@@ -22,7 +22,7 @@ describe("A working signal can coexist with a broken block", () => {
   ] as const) {
     it.each([
       [invalid, "invalid JSON"],
-      [wrap('{"@type":"Product","sku":"a","sku":"b"}'), "repeats a field name"],
+      [wrap('{"@type":"Organization","sku":"a","sku":"b"}'), "repeats a field name"],
       [wrap('{"name":"private draft"}'), "no usable @type"],
       [live.replace(" type=", ' src="private" type='), "src attribute"],
       [live.slice(0, -9), "no closing tag"],

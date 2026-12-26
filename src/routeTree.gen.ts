@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as Founding200RouteImport } from './routes/founding-200'
+import { Route as LookupRouteImport } from './routes/lookup'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadabilityRouteImport } from './routes/readability'
 import { Route as TakedownRouteImport } from './routes/takedown'
@@ -35,6 +36,8 @@ import { Route as DocsMcpRouteImport } from './routes/docs.mcp'
 import { Route as DocsQuickstartRouteImport } from './routes/docs.quickstart'
 import { Route as DocsRateLimitsRouteImport } from './routes/docs.rate-limits'
 import { Route as DocsWebhooksRouteImport } from './routes/docs.webhooks'
+import { Route as ReceiptIdRouteImport } from './routes/receipt.$id'
+import { Route as SealedIdRouteImport } from './routes/sealed.$id'
 import { Route as WhyIndexRouteImport } from './routes/why.index'
 import { Route as WhyReasonRouteImport } from './routes/why.$reason'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
@@ -44,12 +47,15 @@ import { Route as AuthenticatedDashboardMetricsRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardUsageRouteImport } from './routes/_authenticated/dashboard.usage'
 import { Route as AuthenticatedDashboardWaitlistRouteImport } from './routes/_authenticated/dashboard.waitlist'
 import { Route as AuthenticatedDashboardWebhooksRouteImport } from './routes/_authenticated/dashboard.webhooks'
+import { Route as ApiInternalRecordRouteImport } from './routes/api/internal/record'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiV1Brief_productRouteImport } from './routes/api/v1/brief_product'
+import { Route as ApiV1Check_saleRouteImport } from './routes/api/v1/check_sale'
 import { Route as ApiV1Compare_productsRouteImport } from './routes/api/v1/compare_products'
 import { Route as ApiV1Read_productRouteImport } from './routes/api/v1/read_product'
 import { Route as ApiV1Report_outcomeRouteImport } from './routes/api/v1/report_outcome'
 import { Route as ApiV1Resolve_productRouteImport } from './routes/api/v1/resolve_product'
+import { Route as ApiV1Seal_pageRouteImport } from './routes/api/v1/seal_page'
 import { Route as DocsApiReadProductRouteImport } from './routes/docs.api.read-product'
 import { Route as DocsApiResolveProductRouteImport } from './routes/docs.api.resolve-product'
 import { Route as ApiInternalGrowthExportRouteImport } from './routes/api/internal/growth/export'
@@ -71,6 +77,11 @@ const DocsRoute = DocsRouteImport.update({
 const Founding200Route = Founding200RouteImport.update({
   id: '/founding-200',
   path: '/founding-200',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LookupRoute = LookupRouteImport.update({
+  id: '/lookup',
+  path: '/lookup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -184,6 +195,16 @@ const DocsWebhooksRoute = DocsWebhooksRouteImport.update({
   path: '/webhooks',
   getParentRoute: () => DocsRoute,
 } as any)
+const ReceiptIdRoute = ReceiptIdRouteImport.update({
+  id: '/receipt/$id',
+  path: '/receipt/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SealedIdRoute = SealedIdRouteImport.update({
+  id: '/sealed/$id',
+  path: '/sealed/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WhyIndexRoute = WhyIndexRouteImport.update({
   id: '/why/',
   path: '/why/',
@@ -236,6 +257,11 @@ const AuthenticatedDashboardWebhooksRoute =
     path: '/webhooks',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiInternalRecordRoute = ApiInternalRecordRouteImport.update({
+  id: '/api/internal/record',
+  path: '/api/internal/record',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   id: '/api/stripe/webhook',
   path: '/api/stripe/webhook',
@@ -244,6 +270,11 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
 const ApiV1Brief_productRoute = ApiV1Brief_productRouteImport.update({
   id: '/api/v1/brief_product',
   path: '/api/v1/brief_product',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1Check_saleRoute = ApiV1Check_saleRouteImport.update({
+  id: '/api/v1/check_sale',
+  path: '/api/v1/check_sale',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1Compare_productsRoute = ApiV1Compare_productsRouteImport.update({
@@ -266,6 +297,11 @@ const ApiV1Resolve_productRoute = ApiV1Resolve_productRouteImport.update({
   path: '/api/v1/resolve_product',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1Seal_pageRoute = ApiV1Seal_pageRouteImport.update({
+  id: '/api/v1/seal_page',
+  path: '/api/v1/seal_page',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsApiReadProductRoute = DocsApiReadProductRouteImport.update({
   id: '/api/read-product',
   path: '/api/read-product',
@@ -286,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docs': typeof DocsRouteWithChildren
   '/founding-200': typeof Founding200Route
+  '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
   '/takedown': typeof TakedownRoute
@@ -306,6 +343,8 @@ export interface FileRoutesByFullPath {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/receipt/$id': typeof ReceiptIdRoute
+  '/sealed/$id': typeof SealedIdRoute
   '/why/$reason': typeof WhyReasonRoute
   '/answers/': typeof AnswersIndexRoute
   '/docs/': typeof DocsIndexRoute
@@ -316,12 +355,15 @@ export interface FileRoutesByFullPath {
   '/dashboard/usage': typeof AuthenticatedDashboardUsageRoute
   '/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
+  '/api/internal/record': typeof ApiInternalRecordRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
+  '/api/v1/seal_page': typeof ApiV1Seal_pageRoute
   '/docs/api/read-product': typeof DocsApiReadProductRoute
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -330,6 +372,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/founding-200': typeof Founding200Route
+  '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
   '/takedown': typeof TakedownRoute
@@ -349,6 +392,8 @@ export interface FileRoutesByTo {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/receipt/$id': typeof ReceiptIdRoute
+  '/sealed/$id': typeof SealedIdRoute
   '/why/$reason': typeof WhyReasonRoute
   '/answers': typeof AnswersIndexRoute
   '/docs': typeof DocsIndexRoute
@@ -359,12 +404,15 @@ export interface FileRoutesByTo {
   '/dashboard/usage': typeof AuthenticatedDashboardUsageRoute
   '/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
+  '/api/internal/record': typeof ApiInternalRecordRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
+  '/api/v1/seal_page': typeof ApiV1Seal_pageRoute
   '/docs/api/read-product': typeof DocsApiReadProductRoute
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -376,6 +424,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/docs': typeof DocsRouteWithChildren
   '/founding-200': typeof Founding200Route
+  '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
   '/takedown': typeof TakedownRoute
@@ -396,6 +445,8 @@ export interface FileRoutesById {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/receipt/$id': typeof ReceiptIdRoute
+  '/sealed/$id': typeof SealedIdRoute
   '/why/$reason': typeof WhyReasonRoute
   '/answers/': typeof AnswersIndexRoute
   '/docs/': typeof DocsIndexRoute
@@ -406,12 +457,15 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/usage': typeof AuthenticatedDashboardUsageRoute
   '/_authenticated/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/_authenticated/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
+  '/api/internal/record': typeof ApiInternalRecordRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
+  '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
+  '/api/v1/seal_page': typeof ApiV1Seal_pageRoute
   '/docs/api/read-product': typeof DocsApiReadProductRoute
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -423,6 +477,7 @@ export interface FileRouteTypes {
     | '/'
     | '/docs'
     | '/founding-200'
+    | '/lookup'
     | '/privacy'
     | '/readability'
     | '/takedown'
@@ -443,6 +498,8 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/receipt/$id'
+    | '/sealed/$id'
     | '/why/$reason'
     | '/answers/'
     | '/docs/'
@@ -453,12 +510,15 @@ export interface FileRouteTypes {
     | '/dashboard/usage'
     | '/dashboard/waitlist'
     | '/dashboard/webhooks'
+    | '/api/internal/record'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/check_sale'
     | '/api/v1/compare_products'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
+    | '/api/v1/seal_page'
     | '/docs/api/read-product'
     | '/docs/api/resolve-product'
     | '/dashboard/'
@@ -467,6 +527,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/founding-200'
+    | '/lookup'
     | '/privacy'
     | '/readability'
     | '/takedown'
@@ -486,6 +547,8 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/receipt/$id'
+    | '/sealed/$id'
     | '/why/$reason'
     | '/answers'
     | '/docs'
@@ -496,12 +559,15 @@ export interface FileRouteTypes {
     | '/dashboard/usage'
     | '/dashboard/waitlist'
     | '/dashboard/webhooks'
+    | '/api/internal/record'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/check_sale'
     | '/api/v1/compare_products'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
+    | '/api/v1/seal_page'
     | '/docs/api/read-product'
     | '/docs/api/resolve-product'
     | '/dashboard'
@@ -512,6 +578,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/docs'
     | '/founding-200'
+    | '/lookup'
     | '/privacy'
     | '/readability'
     | '/takedown'
@@ -532,6 +599,8 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/receipt/$id'
+    | '/sealed/$id'
     | '/why/$reason'
     | '/answers/'
     | '/docs/'
@@ -542,12 +611,15 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/usage'
     | '/_authenticated/dashboard/waitlist'
     | '/_authenticated/dashboard/webhooks'
+    | '/api/internal/record'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
+    | '/api/v1/check_sale'
     | '/api/v1/compare_products'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
+    | '/api/v1/seal_page'
     | '/docs/api/read-product'
     | '/docs/api/resolve-product'
     | '/_authenticated/dashboard/'
@@ -559,6 +631,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   DocsRoute: typeof DocsRouteWithChildren
   Founding200Route: typeof Founding200Route
+  LookupRoute: typeof LookupRoute
   PrivacyRoute: typeof PrivacyRoute
   ReadabilityRoute: typeof ReadabilityRoute
   TakedownRoute: typeof TakedownRoute
@@ -573,15 +646,20 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiTakedownRoute: typeof ApiTakedownRoute
+  ReceiptIdRoute: typeof ReceiptIdRoute
+  SealedIdRoute: typeof SealedIdRoute
   WhyReasonRoute: typeof WhyReasonRoute
   AnswersIndexRoute: typeof AnswersIndexRoute
   WhyIndexRoute: typeof WhyIndexRoute
+  ApiInternalRecordRoute: typeof ApiInternalRecordRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiV1Brief_productRoute: typeof ApiV1Brief_productRoute
+  ApiV1Check_saleRoute: typeof ApiV1Check_saleRoute
   ApiV1Compare_productsRoute: typeof ApiV1Compare_productsRoute
   ApiV1Read_productRoute: typeof ApiV1Read_productRoute
   ApiV1Report_outcomeRoute: typeof ApiV1Report_outcomeRoute
   ApiV1Resolve_productRoute: typeof ApiV1Resolve_productRoute
+  ApiV1Seal_pageRoute: typeof ApiV1Seal_pageRoute
   ApiInternalGrowthExportRoute: typeof ApiInternalGrowthExportRoute
 }
 
@@ -613,6 +691,13 @@ declare module '@tanstack/react-router' {
       path: '/founding-200'
       fullPath: '/founding-200'
       preLoaderRoute: typeof Founding200RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lookup': {
+      id: '/lookup'
+      path: '/lookup'
+      fullPath: '/lookup'
+      preLoaderRoute: typeof LookupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -769,6 +854,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsWebhooksRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/receipt/$id': {
+      id: '/receipt/$id'
+      path: '/receipt/$id'
+      fullPath: '/receipt/$id'
+      preLoaderRoute: typeof ReceiptIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sealed/$id': {
+      id: '/sealed/$id'
+      path: '/sealed/$id'
+      fullPath: '/sealed/$id'
+      preLoaderRoute: typeof SealedIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/why/': {
       id: '/why/'
       path: '/why'
@@ -832,6 +931,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWebhooksRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/internal/record': {
+      id: '/api/internal/record'
+      path: '/api/internal/record'
+      fullPath: '/api/internal/record'
+      preLoaderRoute: typeof ApiInternalRecordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stripe/webhook': {
       id: '/api/stripe/webhook'
       path: '/api/stripe/webhook'
@@ -844,6 +950,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/brief_product'
       fullPath: '/api/v1/brief_product'
       preLoaderRoute: typeof ApiV1Brief_productRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/check_sale': {
+      id: '/api/v1/check_sale'
+      path: '/api/v1/check_sale'
+      fullPath: '/api/v1/check_sale'
+      preLoaderRoute: typeof ApiV1Check_saleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/compare_products': {
@@ -872,6 +985,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/resolve_product'
       fullPath: '/api/v1/resolve_product'
       preLoaderRoute: typeof ApiV1Resolve_productRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/seal_page': {
+      id: '/api/v1/seal_page'
+      path: '/api/v1/seal_page'
+      fullPath: '/api/v1/seal_page'
+      preLoaderRoute: typeof ApiV1Seal_pageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/api/read-product': {
@@ -964,6 +1084,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   DocsRoute: DocsRouteWithChildren,
   Founding200Route: Founding200Route,
+  LookupRoute: LookupRoute,
   PrivacyRoute: PrivacyRoute,
   ReadabilityRoute: ReadabilityRoute,
   TakedownRoute: TakedownRoute,
@@ -978,15 +1099,20 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiTakedownRoute: ApiTakedownRoute,
+  ReceiptIdRoute: ReceiptIdRoute,
+  SealedIdRoute: SealedIdRoute,
   WhyReasonRoute: WhyReasonRoute,
   AnswersIndexRoute: AnswersIndexRoute,
   WhyIndexRoute: WhyIndexRoute,
+  ApiInternalRecordRoute: ApiInternalRecordRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiV1Brief_productRoute: ApiV1Brief_productRoute,
+  ApiV1Check_saleRoute: ApiV1Check_saleRoute,
   ApiV1Compare_productsRoute: ApiV1Compare_productsRoute,
   ApiV1Read_productRoute: ApiV1Read_productRoute,
   ApiV1Report_outcomeRoute: ApiV1Report_outcomeRoute,
   ApiV1Resolve_productRoute: ApiV1Resolve_productRoute,
+  ApiV1Seal_pageRoute: ApiV1Seal_pageRoute,
   ApiInternalGrowthExportRoute: ApiInternalGrowthExportRoute,
 }
 export const routeTree = rootRouteImport

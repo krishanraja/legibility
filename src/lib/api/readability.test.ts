@@ -106,7 +106,7 @@ describe("classify: a refusal needs a second opinion", () => {
 
 describe("classify: readable pages", () => {
   it("counts JSON-LD as readable and names the method", () => {
-    const c = classify(200, '<script type="application/ld+json">{"@type":"Product"}</script>');
+    const c = classify(200, '<script type="application/ld+json">{"@type":"Organization"}</script>');
     expect(c).toMatchObject({ readable: true, reason: null, method: "jsonld" });
   });
 
@@ -124,7 +124,7 @@ describe("classify: readable pages", () => {
 
   it("prefers JSON-LD over OpenGraph when both are present", () => {
     const html =
-      '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script><meta property="og:title" content="x">' +
+      '<script type="application/ld+json">{"@type":"Organization","name":"Kettle"}</script><meta property="og:title" content="x">' +
       '<meta property="og:type" content="y">';
     expect(classify(200, html).method).toBe("jsonld");
   });
@@ -181,7 +181,7 @@ describe("classify: never contradicts the database constraint", () => {
   // an unreadable row carries one. If classify can emit a pair that violates it, the sweep
   // dies at insert time instead of at review time.
   const cases: [number, string][] = [
-    [200, '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script>'],
+    [200, '<script type="application/ld+json">{"@type":"Organization","name":"Kettle"}</script>'],
     [200, "<html><body>" + "words ".repeat(200) + "</body></html>"],
     [200, "<div></div>".repeat(500)],
     [403, "<html/>"],
@@ -333,7 +333,7 @@ describe("classify: singular and plural detail strings", () => {
   it("says block, singular, for exactly one JSON-LD script", () => {
     const c = classify(
       200,
-      '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script>',
+      '<script type="application/ld+json">{"@type":"Organization","name":"Kettle"}</script>',
     );
     expect(c.detail).toBe("1 JSON-LD block");
   });
@@ -341,7 +341,7 @@ describe("classify: singular and plural detail strings", () => {
   it("says blocks, plural, for more than one", () => {
     const c = classify(
       200,
-      '<script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script><script type="application/ld+json">{"@type":"Product","name":"Kettle"}</script>',
+      '<script type="application/ld+json">{"@type":"Organization","name":"Kettle"}</script><script type="application/ld+json">{"@type":"Organization","name":"Kettle"}</script>',
     );
     expect(c.detail).toBe("2 JSON-LD blocks");
   });
@@ -364,18 +364,18 @@ describe("classify: require usable initial markup", () => {
     "}",
     "[]",
     "{}",
-    '"Product"',
+    '"Organization"',
     "null",
     '{"@type":" "}',
     '{"@type":false}',
     '{"@type":null}',
     '{"@type":[]}',
-    '{"@type":[false,"Product"]}',
-    '{"@type":["Product",""]}',
+    '{"@type":[false,"Organization"]}',
+    '{"@type":["Organization",""]}',
     '{"@type":"Product\\u0000"}',
     '{"@type":"@type"}',
-    '{"@type":"Product","\\u0040type":"Thing"}',
-    '{"@type":"Product","offer":{"price":48,"price":12}}',
+    '{"@type":"Organization","\\u0040type":"Thing"}',
+    '{"@type":"Organization","offer":{"price":48,"price":12}}',
     '{"@type":"Number","@value":23}',
     '{"@context":"https://schema.org"}',
   ])("rejects %s", (v) => {
@@ -386,14 +386,14 @@ describe("classify: require usable initial markup", () => {
     '<meta property="og:type" content=" "><meta property="og:title" content="x">',
     '<meta property="og:type"><meta property="og:url">',
     '<meta property="og:any" content="x"><meta property="og:url" content="y">',
-    "<!-- " + script('{"@type":"Product"}') + " -->",
-    "<template>" + script('{"@type":"Product"}') + "</template>",
-    '<script src type="application/ld+json">{"@type":"Product"}</script>',
-    '<script src="" type="application/ld+json">{"@type":"Product"}</script>',
-    "<svg>" + script('{"@type":"Product"}') + "</svg>",
-    "<math>" + script('{"@type":"Product"}') + "</math>",
-    "<noscript>" + script('{"@type":"Product"}') + "</noscript>",
-    '<script src="external-source.js" type="application/ld+json">{"@type":"Product"}</script>',
+    "<!-- " + script('{"@type":"Organization"}') + " -->",
+    "<template>" + script('{"@type":"Organization"}') + "</template>",
+    '<script src type="application/ld+json">{"@type":"Organization"}</script>',
+    '<script src="" type="application/ld+json">{"@type":"Organization"}</script>',
+    "<svg>" + script('{"@type":"Organization"}') + "</svg>",
+    "<math>" + script('{"@type":"Organization"}') + "</math>",
+    "<noscript>" + script('{"@type":"Organization"}') + "</noscript>",
+    '<script src="external-source.js" type="application/ld+json">{"@type":"Organization"}</script>',
     '<script>console.log(\'<meta property="og:title" content="x"><meta property="og:type" content="product">\')</script>',
   ])("does not count absent, repeated or inactive markup (%#)", (html) =>
     expect(classify(200, html).readable).toBe(false),
@@ -408,7 +408,7 @@ describe("classify: require usable initial markup", () => {
   ])("includes HTML content in %s", (prefix, suffix) => {
     const block = script(
       JSON.stringify([
-        { "@type": "https://schema.org/Product", labels: ['" :', "a:b", "\\"] },
+        { "@type": "https://schema.org/Organization", labels: ['" :', "a:b", "\\"] },
         { "@type": "商品" },
       ]),
     );
@@ -418,7 +418,7 @@ describe("classify: require usable initial markup", () => {
     });
   });
   it("only recognises MathML annotations with HTML encoding", () => {
-    const block = script('{"@type":"Product"}');
+    const block = script('{"@type":"Organization"}');
     for (const attrs of ["", ' encoding="text/plain"']) {
       expect(
         classify(200, "<math><annotation-xml" + attrs + ">" + block + "</annotation-xml></math>")
@@ -430,13 +430,13 @@ describe("classify: require usable initial markup", () => {
     expect(
       classify(
         200,
-        '<script src="" type="application/ld+json">{"@type":"Product"}</script>' +
+        '<script src="" type="application/ld+json">{"@type":"Organization"}</script>' +
           '<meta property=" OG:TITLE " content="Kettle"><meta property="og:type" content="product">',
       ),
     ).toMatchObject({ method: "opengraph", readable: true });
   });
   it("withholds a partial positive when the page exceeds the nesting budget", () => {
-    const block = script('{"@type":"Product"}');
+    const block = script('{"@type":"Organization"}');
     expect(classify(200, block + "<div>".repeat(1025))).toMatchObject({
       readable: false,
       reason: "error",
@@ -465,7 +465,7 @@ describe("classify: require usable initial markup", () => {
     expect(
       classify(
         200,
-        '<script type="application/ld+json; charset=UTF-8">[null,{"@graph":[{"@type":["Product","Thing"],"name":"Test"}]}]</script>',
+        '<script type="application/ld+json; charset=UTF-8">[null,{"@graph":[{"@type":["Organization","Thing"],"name":"Test"}]}]</script>',
       ),
     ).toMatchObject({ readable: true, method: "jsonld" });
   });

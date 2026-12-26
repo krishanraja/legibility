@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   validateApiKey: vi.fn(),
   rateCheck: vi.fn(),
   entitlementCheck: vi.fn(),
+  sealRead: vi.fn(),
   inserts: [] as Record<string, unknown>[],
   keyUpdates: [] as Record<string, unknown>[],
 }));
@@ -23,6 +24,8 @@ vi.mock("@/lib/api/permitted-page", () => ({
   assertPermitted: vi.fn(),
   RobotsDisallowedError: class extends Error {},
 }));
+
+vi.mock("@/lib/api/seal.server", () => ({ sealRead: h.sealRead }));
 
 vi.mock("@/integrations/supabase/api-keys.server", () => ({
   validateApiKey: h.validateApiKey,
@@ -243,6 +246,34 @@ describe("read_product: input validation", () => {
     const sent = calls[0].init.headers as Record<string, string>;
     expect(sent.authorization).toBe("Bearer worker-token-for-tests");
     expect(JSON.stringify(sent)).not.toContain("lgk_valid");
+  });
+});
+
+describe("read_product: the sealed receipt", () => {
+  const receipt = { id: "r", url: "https://legibility.io/receipt/r", sha256: "s", statement: "{}" };
+
+  it("comes with a delivered read, and never with a read that failed", async () => {
+    h.sealRead.mockResolvedValueOnce(receipt);
+    stubWorker(envelope());
+    const response = await post(sampleCode, AUTH);
+    expect(await response.json()).toMatchObject({
+      receipt,
+      product: { title: expect.any(String) },
+    });
+    expect(h.sealRead).toHaveBeenCalledWith(
+      expect.objectContaining({ product: expect.anything() }),
+      PRINCIPAL.userId,
+    );
+    h.sealRead.mockClear();
+    stubWorker("{}", 500);
+    await post(sampleCode, AUTH);
+    expect(h.sealRead).not.toHaveBeenCalled();
+  });
+
+  it("adds nothing to the answer when there is no receipt", async () => {
+    h.sealRead.mockResolvedValueOnce(null);
+    stubWorker(envelope());
+    expect(await (await post(sampleCode, AUTH)).json()).not.toHaveProperty("receipt");
   });
 });
 

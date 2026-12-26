@@ -189,6 +189,40 @@ export const TOOLS = [
   },
 ] as const;
 
+/** The free sale answer. Listed only while its switch is on, so no agent is offered a closed door. */
+export const CHECK_SALE = {
+  name: "check_sale",
+  title: "Check a sale price against past days",
+  description:
+    "Supply one public product page address. Returns the price we read on each day we hold for that page, and on how many of those days it was at or above the earlier price the page shows. Free, with no key. Many pages are not held yet: then it says so, and your question is noted. It reports what the page said and does not judge whether a sale is lawful.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      url: {
+        type: "string",
+        maxLength: 4096,
+        description: "Public HTTP or HTTPS product page. Omit private links.",
+      },
+      was: {
+        type: "number",
+        exclusiveMinimum: 0,
+        description: "The earlier price the page shows now, such as 80 for “was £80”. Optional.",
+      },
+    },
+    required: ["url"],
+    additionalProperties: false,
+  },
+  annotations: {
+    title: "Check a sale price against past days",
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
+} as const;
+
+/** What tools/list answers. */
+export const listedTools = (saleAnswer: boolean) => (saleAnswer ? [...TOOLS, CHECK_SALE] : TOOLS);
+
 function isNullableString(v: unknown) {
   return v === undefined || v === null || typeof v === "string";
 }

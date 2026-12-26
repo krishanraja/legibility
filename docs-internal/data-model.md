@@ -47,6 +47,7 @@ update this file in the same change.
 | `billing_receipts`                       | Provider event, account and resource IDs for atomic reconciliation            | Service role                                                               |
 | `checkout_attempts`                      | Latest plan, price, attempt and hosted session IDs per account                | Service role                                                               |
 | `x402_pending`                           | Attempt and terms awaiting settlement confirmation                            | Service role                                                               |
+| The shop record                          | Kept days, seals and orders ([the list](./shop-record.md#what-is-kept))       | Service role                                                               |
 
 ## Roles
 

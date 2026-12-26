@@ -195,7 +195,7 @@ export function classify(status: number, html: string, refusalConfirmed = true):
   const markup = initialMarkup(html);
   if (!markup)
     return { readable: false, reason: "error", method: "none", detail: CHECK_DEPTH_LIMIT };
-  const { jsonLd, blocks, issue, ogTags, challenge, textLength } = markup;
+  const { jsonLd, blocks, issue, ogTags, challenge, textLength, product } = markup;
   if (challenge) {
     return {
       readable: false,
@@ -203,6 +203,12 @@ export function classify(status: number, html: string, refusalConfirmed = true):
       method: "none",
       detail: "200 with a challenge interstitial",
     };
+  }
+
+  // Markup that describes a product without a price or a stock status is not a pass,
+  // however much other markup sits beside it.
+  if (product) {
+    return { readable: false, reason: "no_structured_data", method: "none", detail: product };
   }
 
   if (jsonLd > 0) {

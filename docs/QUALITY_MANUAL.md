@@ -32,8 +32,8 @@
 
 - **Bar.** Anyone can check a public domain without an account. The result states one outcome from a fixed list, the evidence it counted, the host and the time. It never claims anything about the catalogue, rankings or sales ([what may be claimed](../docs-internal/marketing.md)).
 - **Good.** The "very little text" result states the count: "characters of text before scripts run (fewer than 500)" (`src/lib/api/readability.ts`). A site owner can repeat that count.
-- **Bad.** Until 23 December the check counted tags without reading what was in them, so broken markup could pass (commit a19aa28). Results saved before then are marked as older checks.
-- **Check.** Blocks the merge: `npx vitest run src/lib/api/readability.test.ts src/lib/api/mixed-markup.test.ts src/lib/api/check-evidence.test.ts src/routes/api/check.test.ts`, and `bun scripts/check-geo.ts` for banned phrases on every public page. They cover the rules on made-up pages. None compares a verdict with what a person sees.
+- **Bad.** Until 23 December the check counted tags without reading what was in them, so broken markup could pass (commit a19aa28). Results saved before then are marked as older checks. Until 25 December it also passed a page about one product with no usable price, no stock status, or a price that disagreed with the page's own price tag.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/readability.test.ts src/lib/api/product-markup.test.ts src/lib/api/mixed-markup.test.ts src/lib/api/check-evidence.test.ts src/routes/api/check.test.ts`, and `bun scripts/check-geo.ts` for banned phrases on every public page. They cover the rules on made-up pages. None compares a verdict with what a person sees.
 - **Judge.** A web developer who did not build the check, reading the page source of the same site. None is recorded.
 - **Last result.** 23 December: the signed-in walkthrough passed in Chromium, Firefox and WebKit on a local build ([NOW.md](../NOW.md)). Verdicts against a second reader: never measured.
 - **Raise it.** Take the 20 homepages in `src/data/cohorts.json`, save each page's HTML once with permission, and have a second person mark it readable or not before running `classify`. Turn every disagreement into a case in `src/lib/api/readability.test.ts`.
@@ -126,6 +126,17 @@
 - **Last result.** Read live in the latest production reader run on GitHub. Response time: never measured.
 - **Raise it.** File one test request against a page we own, and time it from the form to a second read that is refused.
 - **Stop when.** The test request is answered within 24 hours and the page stays unread after a purge.
+
+### Shop record, seals and receipts
+
+- **Bar.** A sealed page says what a page said and when, and a stranger can prove the date with DigiCert's certificate and no help from us. An answer about a sale gives days and prices and never calls a sale false. Each public part stays shut until Krish opens it ([the record](../docs-internal/shop-record.md)).
+- **Good.** 25 December: a page sealed on a local build was checked with `openssl ts -verify` and DigiCert's own root certificate. The answer was "Verification: OK".
+- **Bad.** 25 December: the first version of the kept-day rules crashed whenever any row was changed, because one database trigger read a column only one table has. The database test caught it before release.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/outside-clock.test.ts src/lib/api/seal.server.test.ts src/lib/api/seal-parts.test.ts src/lib/api/saved-page.test.ts src/lib/api/kept-day.server.test.ts src/lib/api/sale-answer.test.ts src/lib/api/proof-file.test.ts src/lib/api/sealed-order.server.test.ts src/routes/api/shop-record.test.ts src/test/db/page-seals.test.ts`. They use made-up pages and one real reply from the clock. They cannot tell whether a kept price is the price a person saw that day.
+- **Judge.** A person who opens ten kept pages by hand and compares each price, then a stranger who checks one sealed file from its READ-ME alone.
+- **Last result.** Neither has been done. Nothing here is open to the public.
+- **Raise it.** Hand check ten pages on the day they are read. Nine must match before any part opens.
+- **Stop when.** Nine of ten match, and a stranger proves one date without asking a question.
 
 ### Daily readings and alarms
 

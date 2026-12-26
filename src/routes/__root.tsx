@@ -99,6 +99,11 @@ export const Route = createRootRoute({
     // JSON-LD structured data: what Google rich results AND AI answer engines consume.
     // Fitting for a product-data company to ship clean structured data about itself.
     scripts: [
+      // The two small cuts of Encode Sans inside the stylesheet (src/styles.css). Asked for here,
+      // before the body, they are ready for the first paint instead of the frame after it.
+      {
+        children: `if (document.fonts) for (const f of ["Headline", "Text"]) document.fonts.load('1em "' + f + ' Stand-in"');`,
+      },
       {
         type: "application/ld+json",
         children: JSON.stringify({

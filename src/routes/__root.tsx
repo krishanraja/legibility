@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 import { APP_ORIGIN, MCP_URL, API_BASE } from "@/config/product";
 import { pageMeta } from "@/lib/seo";
 import { buttonVariants } from "@/components/ui/button";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
 
 import appCss from "../styles.css?url";
 import encode from "@fontsource-variable/encode-sans/files/encode-sans-latin-standard-normal.woff2?url";
@@ -22,21 +24,20 @@ import { AuthProvider } from "@/lib/auth";
 
 function NotFoundComponent() {
   return (
-    <main
-      id="main-content"
-      className="flex min-h-screen items-center justify-center bg-background px-4"
-    >
-      <div className="max-w-xl text-center">
-        <h1 className="font-display text-[clamp(6rem,30vw,11rem)]">404</h1>
-        <h2 className="mt-6">Page not found</h2>
-        <p className="mt-4">The page you're looking for doesn't exist or has been moved.</p>
-        <div className="mt-8">
-          <Link to="/" className={buttonVariants({ size: "lg" })}>
-            Go home
-          </Link>
-        </div>
-      </div>
-    </main>
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteHeader />
+      <main id="main-content" className="wrap band">
+        <h1 className="error-figure">404</h1>
+        <h2 className="mt-8">Page not found</h2>
+        <p className="lede mt-4 max-w-[38em]">
+          The page you’re looking for doesn’t exist or has been moved.
+        </p>
+        <Link to="/" className={buttonVariants({ size: "lg", className: "mt-8" })}>
+          Go home
+        </Link>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
 
@@ -47,16 +48,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <main
-      id="main-content"
-      className="flex min-h-screen items-center justify-center bg-background px-4"
-    >
-      <div className="max-w-xl text-center">
-        <h1 className="text-[2.75rem] max-[700px]:text-[1.8125rem]">This page didn't load</h1>
-        <p className="mt-4">
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteHeader />
+      <main id="main-content" className="wrap band">
+        <h1 className="max-w-[16em]">This page didn’t load</h1>
+        <p className="lede mt-6 max-w-[38em]">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-8 flex flex-wrap gap-3">
           <button
             onClick={() => {
               router.invalidate();
@@ -70,8 +69,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             Go home
           </a>
         </div>
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
 

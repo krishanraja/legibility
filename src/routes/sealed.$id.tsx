@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { onDay, saveFile } from "@/components/sealed/format";
+import { HeldDate } from "@/components/sealed/HeldDate";
 import { KeptDays } from "@/components/sealed/KeptDays";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -57,61 +58,68 @@ function Sealed() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main id="main-content" className="mx-auto max-w-2xl px-6 py-16">
-        {page.state !== "paid" ? (
-          <>
-            <h1 className="font-display text-5xl text-balance">
-              {page.state === "checking"
-                ? "We are checking your payment"
-                : "This page is not paid for yet"}
-            </h1>
-            <p className="mt-4 text-muted-foreground">
-              {page.state === "checking"
-                ? "The payment service did not answer. If you paid, your page opens here. Keep this address."
-                : "If you have just paid, give it a minute and look again. Keep this address."}
-            </p>
-            <Button
-              className="mt-8 min-h-11 bg-signal text-background hover:opacity-90"
-              onClick={() => void router.invalidate()}
-            >
-              Look again
-            </Button>
-          </>
-        ) : (
-          <>
-            <h1 className="font-display text-5xl text-balance">
-              {page.days.length === 1
-                ? `What this page said on ${onDay(page.days[0].day)}`
-                : `What this page said on ${page.days.length} days`}
-            </h1>
-            <p className="mt-4 break-words text-muted-foreground">{page.url}</p>
-            {page.days.length ? (
+      <main id="main-content" className="wrap-anywhere">
+        <section className="band">
+          <div className="wrap">
+            {page.state !== "paid" ? (
               <>
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <Button
-                    disabled={state === "busy"}
-                    onClick={() => void save(page.url, page.days.length)}
-                    className="min-h-11 bg-signal text-background hover:opacity-90"
-                  >
-                    {state === "busy" ? "Putting it together…" : "Save the proof"}
-                  </Button>
-                  <p className="text-sm text-muted-foreground">
-                    One zip. Its READ-ME says how to check it without us.
-                  </p>
-                </div>
-                <p role="alert" className="mt-3 text-sm text-signal">
-                  {state === "failed" && "The proof did not save. Try again."}
+                <h1 className="max-w-[16em]">
+                  {page.state === "checking"
+                    ? "We are checking your payment"
+                    : "This page is not paid for yet"}
+                </h1>
+                <p className="lede mt-6 max-w-[38em]">
+                  {page.state === "checking"
+                    ? "The payment service did not answer. If you paid, your page opens here. Keep this address."
+                    : "If you have just paid, give it a minute and look again. Keep this address."}
                 </p>
-                <KeptDays days={page.days} />
+                <Button size="lg" className="mt-8" onClick={() => void router.invalidate()}>
+                  Look again
+                </Button>
               </>
             ) : (
-              <p className="mt-4">
-                This shop asked us to stop showing its pages. Write to founders@legibility.io and we
-                will return your payment.
-              </p>
+              <>
+                <h1 className="max-w-[16em]">
+                  What this page said on{" "}
+                  {page.days.length === 1 ? (
+                    <HeldDate when={onDay(page.days[0].day)} />
+                  ) : (
+                    `${page.days.length} days`
+                  )}
+                </h1>
+                <p className="lede mt-6 max-w-[38em]">{page.url}</p>
+                {page.days.length ? (
+                  <>
+                    <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                      <Button
+                        size="lg"
+                        variant="gold"
+                        disabled={state === "busy"}
+                        onClick={() => void save(page.url, page.days.length)}
+                      >
+                        {state === "busy" ? "Putting it together…" : "Save the proof"}
+                      </Button>
+                      <p className="small-print">
+                        One zip. Its READ-ME says how to check it without us.
+                      </p>
+                    </div>
+                    <p role="alert" className="mt-3 font-semibold text-destructive empty:hidden">
+                      {state === "failed" && "The proof did not save. Try again."}
+                    </p>
+                    <div className="mt-10 max-w-[62rem]">
+                      <KeptDays days={page.days} />
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-6 max-w-[38em]">
+                    This shop asked us to stop showing its pages. Write to founders@legibility.io
+                    and we will return your payment.
+                  </p>
+                )}
+              </>
             )}
-          </>
-        )}
+          </div>
+        </section>
       </main>
       <SiteFooter />
     </div>

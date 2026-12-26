@@ -50,17 +50,57 @@ Use the band classes (`band`, `band-ink`, `band-gold`, `wrap`) rather than `text
   the licence text. `font-rule.json` excuses no banned font. CI fails a pull request that adds one.
 
 Headlines (`h1`, `h2`, `h3`, and anything with `font-display`) are weight 850 at 125% width,
-letter-spacing -0.04em, line-height 0.96, balanced. Sizes, desktop then phone:
+letter-spacing -0.04em, line-height 1.08, balanced. The deepest letter and the tallest need 1.048em
+between them, so anything tighter lets a `g` touch an `f` on the next line. Only the homepage
+headline on a desk and `headline-band` are set at 0.96, because their own words never meet there.
+Sizes, desktop then phone:
 
 | Where                       | h1    | h2    | h3    |
 | --------------------------- | ----- | ----- | ----- |
 | Homepage and band headlines | 70/37 | 84/41 | 44/29 |
 | Inner pages and docs        | 70/37 | 44/29 | 26/22 |
 
-The fonts load with `font-display: swap`, with no size-adjusted fallback face. With the font
-held back 1.5 seconds, the homepage's layout shift measured 0.003 at 1440 wide and 0.029 at 390,
-and a docs page under 0.01 (25 December 2026). Measure again before adding a fallback: one
-adjustment cannot fit both the body width and the 125% headline width.
+Between 701 and 1000px an `h1` is 52px. On a phone on its side titles are 40px.
+
+The fonts load with `font-display: swap`, so a page is read before Encode Sans arrives. So that
+nothing moves when it does:
+
+- **Headlines and running text** are Encode Sans from the first paint. `src/assets/stand-in-headline.woff2`
+  and `src/assets/stand-in-text.woff2` are the one weight and width each uses, cut from the package
+  by `scripts/build-stand-in-fonts.py`. They are 7KB apiece and sit inside the stylesheet, which
+  makes it about 14KB heavier over the wire. That buys the same line breaks on every device, with
+  nothing to tune: no font on a phone or a computer is as wide as the headlines. A page still
+  sends less than the look before this one, about 59KB of fonts for words against 69KB. The licence
+  reserves the name Encode Sans, so the cuts have other names, and the licence text stays beside
+  them.
+- **Behind them** is a font already on the device, scaled so the same words fit on each line. It
+  sets bold text and code, and the frame or two before the two cuts are ready. `ascent-override`
+  and `descent-override` put the baseline where the real font puts it. The numbers are the ratio of
+  the two fonts' letter widths, weighted by the letters the site's own pages use, with a scale of
+  its own for each range that differs.
+
+| Stand-in  | Font on the device                 | Small letters | Capitals, figures, marks | Space  |
+| --------- | ---------------------------------- | ------------- | ------------------------ | ------ |
+| Text      | Arial, or Liberation Sans on Linux | 101.6%        | 95%                      | 88.2%  |
+| Bold text | Arial Bold, or its Liberation twin | 100.2%        | 100.2%                   | 90.5%  |
+| Headlines | Arial Bold, or its Liberation twin | 120.7%        | 120.7%                   | 104.7% |
+| Code      | Menlo, Courier New or their twins  | 96.7%         | 96.7%                    | 96.7%  |
+
+An Android phone has no Arial, so its bold words are in its own font until the real one lands. That
+font may not be named here: the font rule bans it, even as a stand-in.
+
+The root route asks for the two cuts before the body, so they are ready for the first paint and not
+the frame after it.
+
+With both fonts held back 1.5 seconds or more, the layout shift was at most 0.0143 on 38 public
+pages at 1440 and 390 wide, and 0.001 at 1280 and 412 (26 December 2026, the production build in
+Chromium on Linux). Before the stand-ins it was 0.19 on the terms page. With no Arial, and Android's
+system font in its place, it was at most 0.02 at 412 and 360. That last one is a stand-in for a
+phone: no Android, Apple or Windows device has been measured. Measure again after changing a
+weight, a width or a font.
+
+Set the width of a text column in `rem` or `em`, never `ch`. A `ch` is the width of a zero in
+whichever font is showing, so a column in `ch` changes width when the real font lands.
 
 Body text is weight 430 at 19px (17px at 700px wide and below), line-height 1.45. A lede is
 23px, or 21px beside the check form. Small print is 16px. Nothing is set below 14px:
@@ -75,12 +115,26 @@ heading is left out.
 
 Never use a hardcoded `<br/>` in marketing text.
 
+A reading column (`reading`, `prose-editorial`, an answer) is 43.5rem, about 75 characters. The page
+column (`wrap`) is at most 112rem.
+
+Set real quotation marks and apostrophes in the source. Where the words come from a file that is
+also served as plain text (the answers, the error codes), `curly()` in `src/lib/curly.ts` sets
+them as the page is drawn. Never use it on code.
+
 ## Buttons, fields and focus
 
 `src/components/ui/button.tsx` is the one button: square, 3px ink border, weight 750. Hover
 swaps fill and text. `variant="gold"` is for the one main action of a page, such as the homepage
 check. A field has a 3px ink border and no shadow. Keyboard focus is a 3px outline, ink on white
 and on gold, gold on an ink band.
+
+A disabled or busy button is `#F2F2F2` with `#595959` text and a `#C8C8C8` border, never a faded
+copy of itself. In the moment before the page is ready, a form's action keeps its own colour, so
+it does not flash grey on every load.
+
+Something that opens to show more is a `disclosure`: a 3px rule, a bold line and a plus that turns
+to a cross. The browser's own triangle is never shown.
 
 ## Logo
 
@@ -94,12 +148,14 @@ The black wordmark is made from the alpha channel of the master,
 `legibility-icon-and-favicon.png` stay byte-identical to what was supplied. The doubled extension
 is the name as supplied. Never recolour a logo file in CSS: draw a new file instead.
 
-The browser icon, the home-screen icons, the two social cards and the email lockup are generated
+The home-screen icons are that drawing at its own proportions. The browser tab icon is the same
+tall shape on whole pixels, so it stays sharp at 16. The browser icon, the home-screen icons, the two social cards and the email lockup are generated
 by the same script from one drawing of the mark, ink on white. Every route's `head()` uses
 `pageMeta()` (`src/lib/seo.ts`), which sets og:image to `public/og.png` (1200x630) unless the
 route passes its own. The answer hub uses `public/og-answers.png`.
 
-`public/email/legibility-logo-black.png` is the lockup the sign-in email files load.
+`public/email/legibility-logo-black.png` is the lockup the sign-in email files and the homepage
+check email load.
 `public/email/legibility-logo.png` is the earlier lockup on cream. Keep it until the hosted
 sign-in emails have been switched, because emails already sent load it by name.
 
@@ -114,7 +170,10 @@ draws it as one SVG. It is a real symbol: a scanner reads the text back.
 - Bars are ink on white, always. Never recolour, animate, crop or overlap it, and never invert
   it for an ink band.
 - The drawing keeps a ten module white margin on each side inside itself. Do not trim it.
-- It stretches to its box, and every bar stretches with it. On a result card it is shown only
+- Across the homepage its height follows the window's, so the field and its action are on the first
+  screen from 1920x1080 down to a phone on its side. Only the height changes.
+- It stretches to its box, and every bar stretches with it. On a result card it is hidden from a
+  screen reader, because the same address is text beside it. On a result card it is shown only
   where a module gets about two device pixels (`.barcode-result` in `src/styles.css`). Narrower
   than that it did not read back in testing, so the address stays as text.
 - After any change to its size or its container, decode it from a screenshot again.
@@ -201,6 +260,13 @@ render every state against it. A call is offered only to an entrant whose
 product was read with confidence, by email to the role address. Without the
 Turnstile keys the page says the test is paused.
 
+### The look-up, receipt and sealed pages
+
+`/lookup`, `/receipt/<id>` and `/sealed/<id>` (`src/components/sealed/`) are switched off or
+reached only by their own link (`docs-internal/shop-record.md`). They use the same bands. The
+look-up form is the homepage's joined form. What a page said is `rows facts`: the label on the left,
+the words on the right. The commands on a receipt wrap, so each can be read whole on a phone.
+
 ### The MCP docs page
 
 `/docs/mcp` (`src/components/docs/McpDocs.tsx`) renders the tool list the
@@ -233,4 +299,4 @@ It says x402 is on testnet and claims no mainnet date.
 
 ---
 
-Last reviewed: 2026-12-25.
+Last reviewed: 2026-12-26.

@@ -25,9 +25,9 @@
    line holds the same words and breaks in the same place, so nothing jumps when the real one
    lands. Text and headlines need their own, because a headline is 125% wide. A space, and in
    running text the capitals, figures and marks, scale by a different amount from the small
-   letters, so each has its own face by unicode-range. Arial covers Windows and Apple, Liberation
-   Sans is its twin on Linux, and Android has Roboto. A device with none of them falls through to
-   its own system font. The numbers are measured: docs-internal/design.md, "Typography". */
+   letters, so each has its own face by unicode-range. Arial covers Windows and Apple, and
+   Liberation Sans is its twin on Linux. Android has neither, so it falls through to its own
+   system font at its own width. The numbers are measured: docs-internal/design.md, "Typography". */
 @font-face {
   font-family: "Text Stand-in";
   font-weight: 100 599;
@@ -104,68 +104,10 @@
   unicode-range: U+0020;
 }
 @font-face {
-  font-family: "Text Stand-in Android";
-  font-weight: 100 599;
-  src: local("Roboto"), local("Roboto-Regular");
-  size-adjust: 100%;
-  ascent-override: 103%;
-  descent-override: 22%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Text Stand-in Android";
-  font-weight: 100 599;
-  src: local("Roboto"), local("Roboto-Regular");
-  size-adjust: 98.8%;
-  ascent-override: 104.3%;
-  descent-override: 22.3%;
-  line-gap-override: 0%;
-  unicode-range: U+0020;
-}
-@font-face {
-  font-family: "Text Stand-in Android";
-  font-weight: 600 900;
-  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
-  size-adjust: 106%;
-  ascent-override: 97.2%;
-  descent-override: 20.8%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Text Stand-in Android";
-  font-weight: 600 900;
-  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
-  size-adjust: 101.2%;
-  ascent-override: 101.8%;
-  descent-override: 21.7%;
-  line-gap-override: 0%;
-  unicode-range: U+0020;
-}
-@font-face {
-  font-family: "Headline Stand-in Android";
-  font-weight: 100 900;
-  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
-  size-adjust: 127.5%;
-  ascent-override: 80.8%;
-  descent-override: 17.3%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Headline Stand-in Android";
-  font-weight: 100 900;
-  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
-  size-adjust: 117.1%;
-  ascent-override: 88%;
-  descent-override: 18.8%;
-  line-gap-override: 0%;
-  unicode-range: U+0020;
-}
-@font-face {
   font-family: "Code Stand-in";
   src:
     local("Menlo"), local("Menlo-Regular"), local("Courier New"), local("CourierNewPSMT"),
-    local("Liberation Mono"), local("LiberationMono"), local("Droid Sans Mono"),
-    local("Roboto Mono");
+    local("Liberation Mono"), local("LiberationMono"), local("Droid Sans Mono");
   size-adjust: 96.7%;
   ascent-override: 95.7%;
   descent-override: 28.4%;
@@ -218,10 +160,8 @@
   --color-input: var(--ink);
   --color-ring: var(--ink);
 
-  --font-display:
-    "Encode Sans Variable", "Headline Stand-in", "Headline Stand-in Android", system-ui, sans-serif;
-  --font-sans:
-    "Encode Sans Variable", "Text Stand-in", "Text Stand-in Android", system-ui, sans-serif;
+  --font-display: "Encode Sans Variable", "Headline Stand-in", system-ui, sans-serif;
+  --font-sans: "Encode Sans Variable", "Text Stand-in", system-ui, sans-serif;
   --font-mono: "Sometype Mono Variable", "Code Stand-in", ui-monospace, monospace;
 }
 

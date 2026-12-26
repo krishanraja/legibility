@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-26
+
+- reconciled at `13fb0d1`: NOW.md re-stamped (head, as_of). The commits since `feacc58` (the shop record built and switched off, the product-page price and stock rule, the urgency wording, the North Star goal lines) were already closed out in NOW.md by their own sessions and match the digest; no other document changed.
+
 ## 2026-12-25
 
 - reconciled at `feacc58`: NOW.md re-stamped (head, as_of). Audit fix `where_too_many`: three bullets rolled here from "Where it is right now".

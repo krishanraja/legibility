@@ -215,7 +215,7 @@ function IndexPage() {
         <section className="band">
           <div className="wrap">
             <h1 className="max-w-[18em]">
-              We detected structured {`markup\u00a0on ${readable}\u00a0of\u00a0${total}`} homepages.
+              We detected structured {`markup on ${readable}\u00a0of ${total}\u00a0homepages.`}
             </h1>
             <p className="label-line mt-5">
               Machine readability index · checked{" "}

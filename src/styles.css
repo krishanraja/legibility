@@ -1313,6 +1313,22 @@ aside li > a {
     font-size: 1.0625rem;
   }
 }
+/* The smallest phones on their side: a wider form, so the field and its action stay on one line
+   and the whole form fits the first screen. */
+@media (min-width: 36rem) and (max-width: 48rem) and (max-height: 32rem) {
+  .hero-two {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  }
+  @container check (min-width: 21rem) {
+    .check-joined form {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .check-joined button {
+      border-top-width: 3px;
+      border-left-width: 0;
+    }
+  }
+}
 
 /* The result of a check: one square frame, the address as a barcode, then the finding. */
 .result-card {

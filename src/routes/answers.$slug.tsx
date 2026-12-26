@@ -124,7 +124,7 @@ function AnswerPage() {
 
       <main id="main-content">
         <article className="wrap band">
-          <nav aria-label="Breadcrumb" className="small-print [&_a]:underline">
+          <nav aria-label="Breadcrumb" className="small-print [&_a]:py-3 [&_a]:underline">
             <Link to="/">Legibility</Link> / <Link to="/answers">Answers</Link>
           </nav>
 

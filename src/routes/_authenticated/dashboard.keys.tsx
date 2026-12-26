@@ -266,7 +266,7 @@ function KeysPage() {
                       className: "shrink-0",
                     })}
                   >
-                    revoke
+                    Revoke
                   </button>
                 ))}
             </div>

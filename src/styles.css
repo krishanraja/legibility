@@ -21,13 +21,15 @@
     format("woff2");
 }
 
-/* Stand-ins while the two faces are on their way: a font the device already has, scaled so a
-   line holds the same words and breaks in the same place, so nothing jumps when the real one
-   lands. Text and headlines need their own, because a headline is 125% wide. A space, and in
-   running text the capitals, figures and marks, scale by a different amount from the small
-   letters, so each has its own face by unicode-range. Arial covers Windows and Apple, and
-   Liberation Sans is its twin on Linux. Android has neither, so it falls through to its own
-   system font at its own width. The numbers are measured: docs-internal/design.md, "Typography". */
+/* What a page is set in while the two faces are on their way, so nothing jumps when they land.
+   Headlines are Encode Sans from the first moment: the one weight and width they use, 7KB,
+   inside this stylesheet. No font on a device is wide enough to stand in for them.
+   Text and code borrow a font the device has, scaled so a line holds the same words and breaks
+   in the same place. A space, and in running text the capitals, figures and marks, scale by a
+   different amount from the small letters, so each has its own face by unicode-range. Arial
+   covers Windows and Apple, and Liberation Sans is its twin on Linux. Android has neither, and
+   its own system font is already within 1% of the width. The numbers are measured:
+   docs-internal/design.md, "Typography". */
 @font-face {
   font-family: "Text Stand-in";
   font-weight: 100 599;
@@ -83,25 +85,7 @@
 @font-face {
   font-family: "Headline Stand-in";
   font-weight: 100 900;
-  src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
-    local("LiberationSans-Bold");
-  size-adjust: 120.7%;
-  ascent-override: 85.3%;
-  descent-override: 18.2%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Headline Stand-in";
-  font-weight: 100 900;
-  src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
-    local("LiberationSans-Bold");
-  size-adjust: 104.7%;
-  ascent-override: 98.4%;
-  descent-override: 21%;
-  line-gap-override: 0%;
-  unicode-range: U+0020;
+  src: url("./assets/headline-stand-in.woff2?inline") format("woff2");
 }
 @font-face {
   font-family: "Code Stand-in";
@@ -926,6 +910,7 @@ aside li > a {
   margin-top: 0;
 }
 .account-figure small {
+  font-family: var(--font-sans);
   font-size: 1rem;
   font-stretch: 100%;
   font-weight: 500;
@@ -1261,6 +1246,10 @@ aside li > a {
   :is(.band, .docs-layout) h1:not(.error-figure) {
     font-size: 2.5rem;
   }
+  :where(main.band, main .band) h2,
+  .prose-editorial h2 {
+    font-size: 2rem;
+  }
   .headline-band {
     font-size: 3rem;
   }
@@ -1411,6 +1400,7 @@ aside li > a {
   white-space: nowrap;
 }
 .plan-price small {
+  font-family: var(--font-sans);
   margin-left: 0.25rem;
   font-size: 1.0625rem;
   font-stretch: 100%;
@@ -1713,6 +1703,7 @@ aside li > a {
   letter-spacing: -0.03em;
 }
 .figure small {
+  font-family: var(--font-sans);
   margin-left: 0.375rem;
   font-size: 1.0625rem;
   font-stretch: 100%;

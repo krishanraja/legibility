@@ -1035,8 +1035,12 @@ aside li > a {
   background: var(--gold);
   color: var(--ink);
 }
-.band-ink a {
-  color: var(--gold);
+/* In the base layer, so a link drawn as a button keeps its own colours: gold on a gold button
+   cannot be read. */
+@layer base {
+  .band-ink a {
+    color: var(--gold);
+  }
 }
 .band-ink code {
   color: inherit;

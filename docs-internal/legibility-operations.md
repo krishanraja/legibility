@@ -263,8 +263,8 @@ The sweep measures structured markup on ten retail and ten news homepages. Its f
 clock says nothing about the price, availability or freshness of a product.
 
 1. Inspect the failed step. The [writer](../scripts/sweep.ts) identifies itself, checks robots
-   permission before each page and redirect, and skips disallowed paths. An unverifiable
-   policy stops recording. A malformed or incomplete policy is inconclusive.
+   permission before each page and redirect, and skips disallowed paths. If it cannot read or
+   use a site's policy, it does not request the page and records that site as inconclusive.
    Each target gets 15 seconds including policy and redirects. Bodies
    above 2,000,000 decompressed bytes are incomplete. A 401, 403 or 429 can take another
    20 seconds to check at the final permitted URL. The homepage reader connects to
@@ -272,8 +272,8 @@ clock says nothing about the price, availability or freshness of a product.
    The sweep only confirms refusals when a separate client repeats the refusal directly
    at that address. A proxy, missing client or failed confirmation leaves it inconclusive.
    The independent product worker owns its own connections. Never bypass a refusal.
-2. Check source access and runner egress. Zero observations or more than 25% errors and
-   timeouts stop before database writes. Five of twenty can be inconclusive. Six stop the run.
+2. Check source access and runner egress. Zero observations or more than 25% errors, timeouts
+   and unread policies stop before database writes. Five of twenty can be inconclusive. Six stop the run.
    The limits are 250 items and $5. The script records $0 per plain fetch.
 3. Inspect `sweep_runs` newest by `started_at`, including running rows. The writer opens a run
    after collection, so an early failure can leave the prior result visible. A lost insert
@@ -395,6 +395,15 @@ run reported seven readable sites and eight blocked. The stored view had eight r
 and seven blocked. The [single recovery sweep](https://github.com/krishanraja/legibility/actions/runs/51452007967)
 stopped before writing because it could not verify robots.txt for zara.com.
 Keep the figures withheld. The founder owns the [sweep incident](./ops.md#cohort-sweep-incident).
+
+The cause was found on 27 December. The sweep logs from 28 September to 21 December show
+one news site read once, on 16 November, and blocked every week before and after. The
+writer then in use dropped a result it had stored before, so the return to blocked was never
+saved and the view kept the reading of 16 November. The check only began to compare the view
+with the run on 23 December, which is why it had not failed earlier. The writer has stored
+such returns since 22 December, but no sweep has finished since. One site that refused its
+robots.txt stopped the recovery sweep, and two sites refused theirs on 27 December. The sweep
+now records such a site as inconclusive, so the next complete run can store the missing result.
 Do not change the historical counts. At the next authorised complete sweep, compare
 the run, all 20 latest rows and the public page, then verify the independent reader.
 

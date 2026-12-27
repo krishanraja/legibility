@@ -227,8 +227,26 @@ async function observe(cohort: string, site: { domain: string; target: string })
       detail: c.detail,
     } satisfies Observation;
   } catch (e) {
+    // We never request a page whose rules we could not read. That says nothing about the site,
+    // so it is inconclusive, as on the public checker, and it counts towards the same limit as
+    // a timeout. Until 2026-12-27 one such site stopped the record of all the others.
     if (e instanceof RobotsUnavailableError)
-      throw new Error(`Could not verify robots.txt for ${site.domain}. Nothing recorded.`);
+      return {
+        cohort,
+        domain: site.domain,
+        target: site.target,
+        method: "none",
+        readable: false,
+        failure_reason: "error" as const,
+        http_status: null,
+        confidence: null,
+        robots_allowed: true,
+        cost_usd: 0,
+        envelope_hash: createHash("sha256")
+          .update(`robots_unverified:${site.target}`)
+          .digest("hex"),
+        detail: "Could not verify robots.txt, so the page was not requested.",
+      } satisfies Observation;
     if (e instanceof RobotsDisallowedError) {
       return {
         cohort,

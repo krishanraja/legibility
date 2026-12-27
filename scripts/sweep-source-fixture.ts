@@ -16,6 +16,7 @@ export async function installSweepSources(
     throw Error("DNS fixture unavailable");
 
   const checked = new Set<string>();
+  const refused = new Set<string>();
   const first = cohortData.cohorts[0].sites[0].target;
   let fetched = 0;
   globalThis.fetch = async function (url, init) {
@@ -41,6 +42,11 @@ export async function installSweepSources(
       if (fixture === "redirect-cr" && u.host === "shop.example")
         return new Response("User-agent: *\rDisallow: /private\r");
       if (fixture === "policy-wall") return new Response("<html>Sign in</html>");
+      const unread = fixture === "policy-quarter" ? 5 : fixture === "policy-over-quarter" ? 6 : 0;
+      if (refused.size < unread) {
+        refused.add(u.origin);
+        return new Response("", { status: 403 });
+      }
       checked.add(u.origin);
       if (fixture === "robots" || (u.host === "shop.example" && fixture === "redirect-outage"))
         return new Response("", { status: 503 });

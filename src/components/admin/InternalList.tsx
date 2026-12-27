@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useRef, useState } from "react";
 
 import { ReadFailure } from "@/components/ReadFailure";
@@ -11,7 +12,8 @@ import {
   setInternalKey,
 } from "@/lib/api/internal.functions";
 import { ConfirmAction } from "./ConfirmAction";
-import { adminButton, adminField, PageControls } from "./PageControls";
+import { adminButton, adminField } from "./controls";
+import { PageControls } from "./PageControls";
 
 type Decision = () => ReturnType<typeof addInternalAccount>;
 type Save = (decide: Decision, success: string, adding?: boolean) => Promise<void>;
@@ -63,13 +65,13 @@ export function InternalList({ onChange }: { onChange: () => Promise<void> }) {
   if (!data) return <ReadFailure retry={reload}>We could not load the internal list.</ReadFailure>;
   if (!data.admin) return <p role="alert">This list is available to admins only.</p>;
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-6">
+      <p className="max-w-2xl text-muted-foreground">
         Internal accounts and all their keys are excluded from the external weekly count, including
         past weeks. Adding an account already listed here updates its class.
       </p>
       <form
-        className="flex flex-wrap items-end gap-3 text-sm"
+        className="label-line flex flex-wrap items-end gap-4 border-[3px] border-ink p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!lock)
@@ -102,14 +104,18 @@ export function InternalList({ onChange }: { onChange: () => Promise<void> }) {
           Class
           <select
             disabled={lock}
-            className={adminField}
+            className={`${adminField} select-field`}
             value={cls}
             onChange={(e) => setCls(e.target.value as InternalClass)}
           >
             {options}
           </select>
         </label>
-        <button type="submit" disabled={lock || !identifier.trim()} className={adminButton}>
+        <button
+          type="submit"
+          disabled={lock || !identifier.trim()}
+          className={cn(adminButton, "min-h-12")}
+        >
           Add
         </button>
       </form>
@@ -118,7 +124,7 @@ export function InternalList({ onChange }: { onChange: () => Promise<void> }) {
           ref={result}
           tabIndex={-1}
           role={notice.ok ? "status" : "alert"}
-          className={`text-sm ${notice.ok ? "" : "text-destructive"}`}
+          className={notice.ok ? "" : "text-destructive"}
         >
           {notice.text}
         </p>
@@ -135,20 +141,18 @@ export function InternalList({ onChange }: { onChange: () => Promise<void> }) {
         }}
       />
       {data.count === 0 ? (
-        <p className="rounded-md border border-dashed border-hairline bg-surface p-6 text-center font-mono text-xs text-muted-foreground">
-          No internal accounts yet.
-        </p>
+        <p className="band-rule pt-4 text-muted-foreground">No internal accounts yet.</p>
       ) : (
-        <ul className="divide-y divide-hairline border-y border-hairline">
+        <ul className="rows">
           {data.accounts.map((a) => {
             const name = a.label ?? a.account_id;
             const selected = removing === a.account_id;
             return (
-              <li key={a.account_id} data-internal className="py-4 [overflow-wrap:anywhere]">
+              <li key={a.account_id} data-internal className="[overflow-wrap:anywhere]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="font-mono text-sm">{name}</span>
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">
+                    <span className="font-[650]">{name}</span>
+                    <p className="mt-1 text-muted-foreground">
                       {a.class} · added {new Date(a.added_at).toISOString().slice(0, 10)} UTC
                     </p>
                   </div>
@@ -182,7 +186,7 @@ export function InternalList({ onChange }: { onChange: () => Promise<void> }) {
                   </ConfirmAction>
                 </div>
                 {a.keys.length > 0 && (
-                  <ul className="mt-3 space-y-3 text-sm text-muted-foreground">
+                  <ul className="mt-3 space-y-3">
                     {a.keys.map((k) => (
                       <KeyRow key={k.key_id + ":" + k.class} item={k} disabled={lock} save={save} />
                     ))}
@@ -201,8 +205,8 @@ function KeyRow({ item, disabled, save }: { item: InternalKey; disabled: boolean
   const [value, setValue] = useState(item.class ?? "");
   const masked = `${item.prefix}...${item.last_four}`;
   return (
-    <li className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-xs text-foreground">
+    <li className="flex flex-wrap items-end gap-x-4 gap-y-2">
+      <span className="flex min-h-11 items-center font-mono font-medium">
         {masked}
         {item.revoked ? " · revoked" : ""}
       </span>
@@ -210,7 +214,7 @@ function KeyRow({ item, disabled, save }: { item: InternalKey; disabled: boolean
         Key class<span className="sr-only"> for {masked}</span>
         {value !== (item.class ?? "") && <span> · saved as {item.class ?? "account class"}</span>}
         <select
-          className={adminField}
+          className={`${adminField} select-field`}
           disabled={disabled}
           value={value}
           onChange={(e) => setValue(e.target.value)}

@@ -79,8 +79,8 @@
 - **Bad.** 23 September: the page said 6 of 11 sites were readable, on an index of 20, because it counted only the rows that had changed (commit 10bf892).
 - **Check.** Blocks the merge: `bun test scripts/sweep-offline.test.ts` and `npx vitest run src/lib/api/index-freshness.test.ts src/lib/api/cohort.test.ts src/test/db/index-and-takedowns.test.ts`. On a schedule, `.github/workflows/sweep.yml` takes the reading on Mondays and `.github/workflows/production-readers.yml` checks it twice a day. Together they catch a missing, stale or contradictory run. They cannot tell whether a single verdict is right.
 - **Judge.** A second reader who marks the 20 homepages without seeing the results.
-- **Last result.** Withheld since 23 December. The run of 21 December counted 7 readable and 8 blocked, and the stored rows said 8 and 7. The recovery run stopped because it could not verify one site's robots rules ([incident](../docs-internal/legibility-operations.md#public-index-incident-23-december)).
-- **Raise it.** Krish owns the next step: settle permission for the site that stopped the run. Then compare the next complete Monday run with all 20 stored rows before the figures return.
+- **Last result.** Withheld since 23 December. The run of 21 December counted 7 readable and 8 blocked, and the stored rows said 8 and 7. The stored rows had missed one site's return to blocked. The recovery run stopped because it could not verify one site's robots rules; since 27 December such a site is recorded as inconclusive ([incident](../docs-internal/legibility-operations.md#public-index-incident-23-december)).
+- **Raise it.** Compare the next complete Monday run with all 20 stored rows, and read each inconclusive site's reason. Two sites refused their robots rules on 27 December, so three more inconclusive sites are the most a run can have.
 - **Stop when.** Four Mondays in a row publish, and the second reader agrees on all 20.
 
 ### Explanation pages

@@ -57,66 +57,78 @@ function Lookup() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main id="main-content" data-feedback className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="font-display text-5xl text-balance">What did this page say before?</h1>
-        <p className="mt-4 text-muted-foreground">
-          We read public product pages once a day and keep the price and the sale words. Looking is
-          free.
-        </p>
-        <form className="mt-8 space-y-2" onSubmit={submit} noValidate>
-          <label className="block text-sm font-medium" htmlFor="lookup-url">
-            Product page address
-          </label>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Input
-              id="lookup-url"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              maxLength={4096}
-              readOnly={busy}
-              aria-invalid={!!error || undefined}
-              aria-describedby={error ? "lookup-error" : undefined}
-              className="min-h-11 bg-surface"
-            />
-            <SubmitAction
-              busy={busy}
-              working="Looking…"
-              noScript="Turn on JavaScript to look a page up."
-            >
-              Look it up
-            </SubmitAction>
+      <main id="main-content" data-feedback className="wrap-anywhere">
+        <section className="band">
+          <div className="wrap">
+            <h1 className="max-w-[16em]">What did this page say before?</h1>
+            {/* The same arrangement as the homepage check: the reason, then the joined form. */}
+            <div className="hero-two">
+              <p className="lede">
+                We read public product pages once a day and keep the price and the sale words.
+                Looking is free.
+              </p>
+              <div>
+                <div className="check-label">
+                  <label htmlFor="lookup-url">Product page address</label>
+                </div>
+                <div className="check-joined">
+                  <form onSubmit={submit} noValidate aria-busy={busy}>
+                    <Input
+                      id="lookup-url"
+                      type="url"
+                      inputMode="url"
+                      autoComplete="off"
+                      maxLength={4096}
+                      readOnly={busy}
+                      aria-invalid={!!error || undefined}
+                      aria-describedby={error ? "lookup-error" : undefined}
+                    />
+                    <SubmitAction
+                      busy={busy}
+                      working="Looking…"
+                      noScript="Turn on JavaScript to look a page up."
+                    >
+                      Look it up
+                    </SubmitAction>
+                  </form>
+                </div>
+                {error && (
+                  <p id="lookup-error" role="alert" className="font-semibold text-destructive">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
-          {error && (
-            <p id="lookup-error" role="alert" className="text-sm text-signal">
-              {error}
-            </p>
-          )}
-        </form>
+        </section>
         {answer && (
-          <div className="mt-12">
-            <h2
-              className="font-display text-3xl text-balance outline-none"
-              tabIndex={-1}
-              ref={revealFeedback}
-            >
-              {answer.days_held
-                ? `We hold ${answer.days_held} ${answer.days_held === 1 ? "day" : "days"} of this page`
-                : "We hold no days of this page yet"}
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              {answer.days_held
-                ? answer.answer.replace(/^We hold [^.]+\. /, "")
-                : "We have noted that you asked. If this shop lets us read its pages, we start with the next reading."}
-            </p>
-            {answer.days_held > 0 && (
-              <>
-                <KeptDays days={answer.days} />
-                <p className="mt-4 text-sm text-muted-foreground">{answer.limits}</p>
-                <BuySealed url={answer.page} days={answer.days} />
-              </>
-            )}
-          </div>
+          <>
+            <section className="band band-rule">
+              <div className="wrap split">
+                <div>
+                  <h2 className="outline-none" tabIndex={-1} ref={revealFeedback}>
+                    {answer.days_held
+                      ? `We hold ${answer.days_held} ${answer.days_held === 1 ? "day" : "days"} of this page`
+                      : "We hold no days of this page yet"}
+                  </h2>
+                  <p className="mt-4 max-w-[38em]">
+                    {answer.days_held
+                      ? answer.answer.replace(/^We hold [^.]+\. /, "")
+                      : "We have noted that you asked. If this shop lets us read its pages, we start with the next reading."}
+                  </p>
+                </div>
+                {answer.days_held > 0 && (
+                  <div>
+                    <KeptDays days={answer.days} />
+                    <p className="small-print mt-4 max-w-[46em] text-muted-foreground">
+                      {answer.limits}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
+            {answer.days_held > 0 && <BuySealed url={answer.page} days={answer.days} />}
+          </>
         )}
       </main>
       <SiteFooter />

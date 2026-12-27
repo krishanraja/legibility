@@ -8,11 +8,13 @@ export function SubmitAction({
   working,
   children,
   noScript,
+  className = "",
 }: {
   busy: boolean;
   working: string;
   children: string;
   noScript: string;
+  className?: string;
 }) {
   const ready = useHydrated();
   const status = !ready ? "Loading…" : busy ? working : null;
@@ -21,7 +23,8 @@ export function SubmitAction({
       <Button
         type="submit"
         disabled={!ready || busy}
-        className="min-h-11 h-auto whitespace-normal bg-signal text-background hover:opacity-90"
+        variant="gold"
+        className={`h-auto whitespace-normal ${className}`}
       >
         <span className="grid place-items-center" data-starting={!ready || undefined}>
           <span className={status ? "invisible col-start-1 row-start-1" : undefined}>
@@ -30,7 +33,7 @@ export function SubmitAction({
           {status && <span className="col-start-1 row-start-1">{status}</span>}
         </span>
       </Button>
-      <noscript className="block basis-full text-sm">{noScript}</noscript>
+      <noscript className="block basis-full text-base">{noScript}</noscript>
     </>
   );
 }

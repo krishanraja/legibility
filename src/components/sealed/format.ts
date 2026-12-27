@@ -16,7 +16,7 @@ export const atTime = (iso: string) => `${moment.format(new Date(iso))} UTC`;
 export const onDay = (day: string) => date.format(new Date(day));
 
 export const price = (amount: number | null, currency: string | null) =>
-  amount === null ? "Not shown" : `${amount.toFixed(2)} ${currency ?? ""}`.trim();
+  amount === null ? "Not shown" : `${amount.toFixed(2)}\u00a0${currency ?? ""}`.trim();
 
 /** Saves something this page already holds as a file on the reader's computer. */
 export function saveFile(name: string, body: Blob) {

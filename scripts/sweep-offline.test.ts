@@ -68,9 +68,9 @@ test("a policy outage and a timeout storm leave the last clean sweep intact", as
   const snapshot = f.read();
   expect(JSON.parse(snapshot).rows).toHaveLength(count);
   for (const [scenario, message] of [
-    ["robots", "Could not verify robots.txt"],
-    ["policy-wall", "Could not verify robots.txt"],
-    ["redirect-outage", "Could not verify robots.txt"],
+    ["robots", "100%"],
+    ["policy-wall", "100%"],
+    ["policy-over-quarter", "30%"],
     ["timeout", "100%"],
     ["over-quarter", "30%"],
   ]) {
@@ -86,6 +86,34 @@ test("a policy outage and a timeout storm leave the last clean sweep intact", as
     expect(rows).toHaveLength(count);
   }
   expect(JSON.parse(f.read()).runs).toHaveLength(3);
+}, 30000);
+
+test("a site whose rules cannot be read is inconclusive, never requested, and does not hide the rest", async () => {
+  // The transport exits with code 9 if a page is requested before its rules were read.
+  for (const [scenario, unread] of [
+    ["redirect-outage", 1],
+    ["policy-quarter", 5],
+  ] as const) {
+    using f = fixture();
+    expect((await f.run(scenario)).code).toBe(0);
+    const { runs, rows } = JSON.parse(f.read());
+    expect(runs.at(-1)).toMatchObject({
+      status: "ok",
+      attempted: count,
+      failed: unread,
+      blocked: 0,
+    });
+    const unverified = rows.filter((r: { failure_reason: string }) => r.failure_reason === "error");
+    expect(unverified).toHaveLength(unread);
+    for (const row of unverified)
+      expect(row).toMatchObject({
+        readable: false,
+        method: "none",
+        http_status: null,
+        detail: "Could not verify robots.txt, so the page was not requested.",
+      });
+    expect(rows).toHaveLength(count);
+  }
 }, 30000);
 
 test("the redirected page must have permission, including on the same origin", async () => {

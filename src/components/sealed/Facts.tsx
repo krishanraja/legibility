@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
-/** Label on the left, what was said on the right, one hairline between lines. */
+/** Label on the left, what was said on the right: an ink rule on top, a hairline between lines. */
 export function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="mt-8 divide-y divide-hairline border-y border-hairline">
+    <dl className="rows facts mt-10 max-w-[62rem]">
       {rows.map(([label, value]) => (
-        <div key={label} className="grid gap-1 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
-          <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 break-words text-sm">{value}</dd>
+        <div key={label}>
+          <dt className="font-[650]">{label}</dt>
+          <dd className="min-w-0 break-words">{value}</dd>
         </div>
       ))}
     </dl>

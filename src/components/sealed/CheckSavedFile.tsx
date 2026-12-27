@@ -29,25 +29,34 @@ export function CheckSavedFile({ statement }: { statement: string }) {
   }
 
   return (
-    <section className="mt-12">
-      <h2 className="font-display text-3xl text-balance">Check your saved file</h2>
-      <p className="mt-3 text-muted-foreground">
-        The button kept the picture and the page on your computer. Choose that file here. It stays
-        on your computer and is not sent to us.
-      </p>
-      <label className="mt-5 block text-sm font-medium" htmlFor="saved-file">
-        Your saved file
-      </label>
-      <Input
-        id="saved-file"
-        type="file"
-        accept=".html,text/html"
-        className="mt-2 h-auto min-h-11 bg-surface py-2.5"
-        onChange={(event) => void check(event.target.files?.[0])}
-      />
-      <p role="status" className={`mt-3 text-sm ${result?.good ? "text-verified" : "text-signal"}`}>
-        {result?.text}
-      </p>
+    <section className="band band-rule">
+      <div className="wrap split">
+        <div>
+          <h2>Check your saved file</h2>
+          <p className="mt-4 max-w-[38em]">
+            The button kept the picture and the page on your computer. Choose that file here. It
+            stays on your computer and is not sent to us.
+          </p>
+        </div>
+        <div>
+          <label className="block font-[650]" htmlFor="saved-file">
+            Your saved file
+          </label>
+          <Input
+            id="saved-file"
+            type="file"
+            accept=".html,text/html"
+            className="mt-2 h-auto max-w-[38rem] p-0 file:mr-4 file:min-h-11 file:cursor-pointer file:bg-ink file:px-4 file:text-base file:font-[750] file:text-background"
+            onChange={(event) => void check(event.target.files?.[0])}
+          />
+          <p
+            role="status"
+            className={`mt-3 max-w-[38em] font-semibold empty:hidden ${result?.good ? "" : "text-destructive"}`}
+          >
+            {result?.text}
+          </p>
+        </div>
+      </div>
     </section>
   );
 }

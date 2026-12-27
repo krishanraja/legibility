@@ -1,110 +1,78 @@
 import { Link } from "@tanstack/react-router";
-import wordmark from "@/assets/legibility-wordmark-site.png";
+import { Mark } from "@/components/site/Mark";
+import wordmark from "@/assets/legibility-wordmark-black.png";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-hairline mt-24">
-      <div className="mx-auto grid max-w-[1280px] grid-cols-2 gap-10 px-6 py-12 font-mono text-xs sm:grid-cols-4">
+    <footer className="site-footer band">
+      <div className="wrap footer-grid">
         <div>
-          <img
-            src={wordmark}
-            width={574}
-            height={166}
-            alt="legibility"
-            className="h-auto w-[5.2rem] max-w-full"
-          />
-          <p className="mt-3 text-muted-foreground max-w-xs">
-            Whether a machine can read a website, and why when it cannot.
+          <div className="footer-brand">
+            <Mark />
+            <img src={wordmark} width={574} height={166} alt="legibility" />
+          </div>
+          <p className="lede">Whether a machine can read a website, and why when it cannot.</p>
+          <p className="small-print">
+            <span className="inline-block">Legibility is a Mindmaker LLC company.</span>{" "}
+            <span className="inline-block">Mindmaker Ltd in the UK.</span>
           </p>
         </div>
-        <div>
-          <div className="text-foreground mb-3">Product</div>
-          <ul className="space-y-2 text-muted-foreground">
+        <div className="footer-list">
+          <h2>Product</h2>
+          <ul>
             <li>
-              <a href="/#check" className="hover:text-foreground">
-                Check a site
-              </a>
+              <a href="/#check">Check a site</a>
             </li>
             <li>
-              <Link to="/readability" className="hover:text-foreground">
-                The index
-              </Link>
+              <Link to="/readability">The index</Link>
             </li>
             <li>
-              <Link to="/why" className="hover:text-foreground">
-                Findings guide
-              </Link>
+              <Link to="/why">Findings guide</Link>
             </li>
             <li>
-              <Link to="/docs" className="hover:text-foreground">
-                Docs
-              </Link>
+              <Link to="/docs">Docs</Link>
             </li>
             <li>
-              <a href="/#pricing" className="hover:text-foreground">
-                Pricing
-              </a>
+              <a href="/#pricing">Pricing</a>
             </li>
             <li>
-              <Link to="/docs/mcp" className="hover:text-foreground">
-                MCP server
-              </Link>
+              <Link to="/docs/mcp">MCP server</Link>
             </li>
             <li>
-              <Link to="/docs/errors" className="hover:text-foreground">
-                Errors
-              </Link>
+              <Link to="/docs/errors">Errors</Link>
             </li>
           </ul>
         </div>
-        <div>
-          <div className="text-foreground mb-3">Company</div>
-          <ul className="space-y-2 text-muted-foreground">
+        <div className="footer-list">
+          <h2>Company</h2>
+          <ul>
             <li>
               {/* Was /#thesis, an id that stopped existing when the front page was rewritten. */}
-              <a href="/#method" className="hover:text-foreground">
-                Method
-              </a>
+              <a href="/#method">Method</a>
             </li>
             <li>
-              <Link to="/about/bot" className="hover:text-foreground">
-                Our crawler
-              </Link>
+              <Link to="/about/bot">Our crawler</Link>
             </li>
             <li>
-              <a href="/#faq" className="hover:text-foreground">
-                FAQ
-              </a>
+              <a href="/#faq">FAQ</a>
             </li>
             <li>
-              <Link to="/takedown" className="hover:text-foreground">
-                Takedown
-              </Link>
+              <Link to="/takedown">Takedown</Link>
             </li>
           </ul>
         </div>
-        <div>
-          <div className="text-foreground mb-3">Legal</div>
-          <ul className="space-y-2 text-muted-foreground">
+        <div className="footer-list">
+          <h2>Legal</h2>
+          <ul>
             <li>
-              <Link to="/terms" className="hover:text-foreground">
-                Terms
-              </Link>
+              <Link to="/terms">Terms</Link>
             </li>
             <li>
-              <Link to="/privacy" className="hover:text-foreground">
-                Privacy
-              </Link>
+              <Link to="/privacy">Privacy</Link>
             </li>
-            <li className="text-muted-foreground">v0.1 · pre-release</li>
+            <li>v0.1 · pre-release</li>
           </ul>
         </div>
-      </div>
-      <div className="mx-auto max-w-[1280px] px-6 pb-10 font-mono text-xs text-muted-foreground">
-        <p>
-          <span className="inline-block">Legibility is a Mindmaker LLC company.</span>{" "}
-          <span className="inline-block">Mindmaker Ltd in the UK.</span>
-        </p>
       </div>
     </footer>
   );

@@ -26,7 +26,7 @@ export const Route = createFileRoute("/receipt/$id")({
     return (
       <div className="min-h-screen bg-background text-foreground">
         <SiteHeader />
-        <main id="main-content" className="mx-auto max-w-2xl px-6 py-16">
+        <main id="main-content" className="wrap-anywhere">
           <ReceiptView receipt={Route.useLoaderData()} />
         </main>
         <SiteFooter />

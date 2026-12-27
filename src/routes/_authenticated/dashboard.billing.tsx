@@ -8,6 +8,7 @@ import { browserClient } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { signInDestination } from "@/components/auth/destination";
 import { useCheckout } from "@/hooks/use-checkout";
+import { buttonVariants } from "@/components/ui/button";
 
 function BillingPage() {
   const { user } = useAuth();
@@ -101,7 +102,7 @@ function BillingPage() {
   if (!data)
     return (
       <>
-        <h1 className="font-display text-4xl">Billing</h1>
+        <h1>Billing</h1>
         <ReadFailure retry={reload}>We could not verify your subscription or invoices.</ReadFailure>
       </>
     );
@@ -119,9 +120,9 @@ function BillingPage() {
   const needsHelp = sub?.status === "past_due" || sub?.status === "incomplete";
   return (
     <div data-feedback>
-      <h1 className="font-display text-4xl">Billing</h1>
-      <p aria-live="polite" className="mt-3 text-muted-foreground">
-        Your current plan is <span className="text-foreground">{displayName(currentPlan)}</span>.
+      <h1>Billing</h1>
+      <p aria-live="polite" className="mt-3 max-w-2xl">
+        Your current plan is <strong>{displayName(currentPlan)}</strong>.
         {active && sub.cancel_at_period_end
           ? " Your subscription ends at the close of this billing period."
           : ""}
@@ -135,7 +136,7 @@ function BillingPage() {
       </p>
 
       {requested && (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-muted-foreground">
           Review {requested.name} below. Your plan stays the same until checkout is confirmed.
         </p>
       )}
@@ -144,7 +145,7 @@ function BillingPage() {
           <button
             onClick={checkout.manage}
             disabled={busy !== null}
-            className="min-h-11 rounded-sm border border-hairline px-4 py-2 font-mono text-sm hover:border-signal disabled:opacity-50"
+            className={buttonVariants({ variant: "outline" })}
           >
             {busy === "portal" ? "opening…" : "Manage billing"}
           </button>
@@ -152,15 +153,12 @@ function BillingPage() {
       )}
 
       {(status === "success" || status === "cancel") && (
-        <div
-          role="status"
-          className="mt-4 rounded-md border border-hairline bg-surface p-4 text-sm text-foreground"
-        >
+        <div role="status" className="mt-4 bg-surface p-4">
           {status === "cancel"
             ? "You left checkout. Choose the same plan to resume it if it is still open."
             : "You returned from checkout. Plan changes appear here once confirmed."}{" "}
           <button
-            className="min-h-11 underline"
+            className="min-h-11 font-semibold underline"
             onClick={() => {
               checkout.clear();
               void reload();
@@ -171,37 +169,31 @@ function BillingPage() {
         </div>
       )}
       {checkout.message}
-      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="account-plans mt-8">
         {offers.map((p) => {
           const isCurrent = p.id === currentPlan;
           const terms = checkoutTerms(p);
           return (
-            <div
-              key={p.id}
-              className={`rounded-md border bg-surface p-5 ${isCurrent ? "border-signal" : "border-hairline"}`}
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-display text-2xl">{p.name}</h2>
-                <div className="font-mono text-sm text-muted-foreground">
-                  ${(p.price_cents / 100).toFixed(p.price_cents % 100 === 0 ? 0 : 2)}/mo
-                </div>
+            <div key={p.id} className="account-plan">
+              <h2>{p.name}</h2>
+              <div className="account-figure whitespace-nowrap">
+                ${(p.price_cents / 100).toFixed(p.price_cents % 100 === 0 ? 0 : 2)}
+                <small>/mo</small>
               </div>
-              <div className="mt-2 text-sm text-muted-foreground">
+              <div>
                 <p>{p.included_calls.toLocaleString("en-US")} trusted reads</p>
                 <p>{planRate(terms)}</p>
+                <p>
+                  {p.id === "free"
+                    ? "No card required. Reads stop at the limit."
+                    : `${overagePrice(terms.overageMicros)} per additional trusted read.`}
+                </p>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground">
-                {p.id === "free"
-                  ? "No card required. Reads stop at the limit."
-                  : `${overagePrice(terms.overageMicros)} per additional trusted read.`}
-              </p>
-              <div className="mt-4">
+              <div>
                 {isCurrent ? (
-                  <span className="font-mono text-xs uppercase tracking-widest text-signal">
-                    Current plan
-                  </span>
+                  <span className="label-line">Current plan</span>
                 ) : p.id === "free" || hasSubscription ? null : !p.stripe_price_id ? (
-                  <span className="text-sm text-muted-foreground">Checkout unavailable</span>
+                  <span className="text-muted-foreground">Checkout unavailable</span>
                 ) : (
                   <button
                     onClick={() => {
@@ -209,7 +201,9 @@ function BillingPage() {
                     }}
                     disabled={busy !== null}
                     aria-label={`Subscribe to ${p.name}`}
-                    className="min-h-11 rounded-sm bg-signal px-4 py-2 font-mono text-sm text-background disabled:opacity-50"
+                    className={buttonVariants({
+                      variant: requested && requested.id === p.id ? "gold" : "default",
+                    })}
                   >
                     {busy === p.id
                       ? "redirecting…"
@@ -224,15 +218,15 @@ function BillingPage() {
         })}
       </div>
 
-      <h2 className="mt-12 font-display text-2xl">Invoices</h2>
+      <h2 className="mt-12">Invoices</h2>
       {total > invoices.length && (
-        <p className="mt-2 text-sm">
+        <p className="mt-2">
           Showing the latest {invoices.length} of {total} invoices.
         </p>
       )}
-      <div className="mt-4 space-y-2">
+      <div className="rows mt-4 tabular-nums">
         {invoices.length === 0 ? (
-          <div className="font-mono text-xs text-muted-foreground">No invoices yet.</div>
+          <div className="text-muted-foreground">No invoices yet.</div>
         ) : (
           invoices.map((iv) => {
             const amount = invoiceAmount(iv.amount_cents, iv.currency);
@@ -240,7 +234,7 @@ function BillingPage() {
             return (
               <div
                 key={iv.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-surface px-4 py-3 font-mono text-xs"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
               >
                 <span>{date}</span>
                 <span>
@@ -252,7 +246,7 @@ function BillingPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`View invoice for ${amount} dated ${date}, ${iv.status}. Opens in a new tab.`}
-                    className="inline-flex min-h-11 items-center text-signal underline"
+                    className="inline-flex min-h-11 items-center font-semibold underline"
                   >
                     View invoice
                   </a>

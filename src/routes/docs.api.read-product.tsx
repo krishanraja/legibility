@@ -15,12 +15,12 @@ export const Route = createFileRoute("/docs/api/read-product")({
   }),
   component: () => (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">read_product</h1>
+      <h1 className="max-w-[16em]">read_product</h1>
       <p className="text-lg text-muted-foreground">
         Send one public product URL or one GTIN barcode. The response describes what the reader
         found and when it found it.
       </p>
-      <h2 className="font-display text-2xl mt-8">Request</h2>
+      <h2 className="mt-8">Request</h2>
       <p>
         Set <code>LEGIBILITY_API_KEY</code> as shown in the{" "}
         <a className="underline" href="/docs/quickstart">
@@ -50,20 +50,15 @@ export const Route = createFileRoute("/docs/api/read-product")({
           Lowering it can reveal a weaker candidate. The threshold for a trusted read remains 0.7.
         </li>
       </ul>
-      <h2 className="font-display text-2xl mt-8">Example response</h2>
+      <h2 className="mt-8">Example response</h2>
       <p>
         This local test used two simulated barcode providers. They agreed on the identity and
         supplied no price. The identifiers are examples. Live results can differ.
       </p>
-      <pre
-        role="group"
-        tabIndex={0}
-        aria-label="Example JSON response"
-        className="rounded-md border border-hairline bg-surface p-5 font-mono text-sm overflow-x-auto"
-      >
+      <pre role="group" tabIndex={0} aria-label="Example JSON response" className="code-block">
         {JSON.stringify(BARCODE_EXAMPLE, null, 2)}
       </pre>
-      <h2 className="font-display text-2xl mt-8">Check before acting</h2>
+      <h2 className="mt-8">Check before acting</h2>
       <ul className="list-disc space-y-3 pl-5">
         <li>
           <code>product: null</code> means the reader did not return a product. A missing price is
@@ -107,7 +102,7 @@ export const Route = createFileRoute("/docs/api/read-product")({
         </a>{" "}
         if the connection might drop.
       </p>
-      <h2 id="additional-tools" className="font-display text-2xl mt-8">
+      <h2 id="additional-tools" className="mt-8">
         Other REST calls
       </h2>
       <p>
@@ -154,12 +149,7 @@ export const Route = createFileRoute("/docs/api/read-product")({
         Replace the example ID with your own before reporting an outcome. An identical retry also
         returns <code>202</code>. A different report for the same read returns <code>409</code>.
       </p>
-      <pre
-        role="group"
-        tabIndex={0}
-        aria-label="Example outcome body"
-        className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-sm"
-      >
+      <pre role="group" tabIndex={0} aria-label="Example outcome body" className="code-block">
         {JSON.stringify(
           { request_id: BARCODE_EXAMPLE.request_id, outcome: "wrong_product" },
           null,

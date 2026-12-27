@@ -17,6 +17,7 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { revealFeedback } from "@/lib/reveal-feedback";
 import { startMeasurement } from "@/lib/measurement";
 import { reportSignUp } from "@/lib/attribution-client";
+import { buttonVariants } from "@/components/ui/button";
 
 type AuthCtx = {
   user: User | null;
@@ -116,26 +117,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // in every tab before waiting for the network.
   if (leaving)
     return (
-      <main id="main-content" className="mx-auto max-w-xl px-6 py-16">
+      <main id="main-content" className="wrap band">
         {leaving !== "retry" ? (
-          <p role="status" className="font-display text-4xl">
+          <p role="status" className="font-display headline-row">
             Signing out…
           </p>
         ) : (
           <>
-            <h1 className="font-display text-4xl">We couldn’t confirm sign-out.</h1>
-            <p
-              role="alert"
-              tabIndex={-1}
-              ref={revealFeedback}
-              className="mt-4 text-muted-foreground"
-            >
+            <h1 className="max-w-[16em]">We couldn’t confirm sign-out.</h1>
+            <p role="alert" tabIndex={-1} ref={revealFeedback} className="lede mt-5 max-w-[34em]">
               Assume you’re still signed in. Your account details are hidden. Check your connection
               and try again.
             </p>
             <button
               type="button"
-              className="mt-6 min-h-11 rounded-sm bg-signal px-4 text-background"
+              className={buttonVariants({ className: "mt-6" })}
               onClick={signOut}
             >
               Sign out

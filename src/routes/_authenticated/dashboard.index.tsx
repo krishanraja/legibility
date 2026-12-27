@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { CheckChange } from "@/components/CheckChange";
 import { fromHistory } from "@/components/check-change";
 import { usedTagCount, verdictHeadline, verdictLabel } from "@/lib/api/cohort";
@@ -11,6 +12,7 @@ import type { CheckRow } from "@/lib/api/check-history";
 import { getMyChecks } from "@/lib/api/checks.functions";
 import { CheckEvidence } from "@/components/CheckEvidence";
 import { demoCurl } from "@/config/product";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * The dashboard's first screen.
@@ -57,31 +59,31 @@ function Verdict({
 }) {
   const reason = check.failure_reason;
   return (
-    <div className="wrap-anywhere rounded-md border border-hairline bg-surface p-4 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-        <span className="text-foreground">{check.host}</span>
+    <div className="wrap-anywhere border-[3px] border-ink p-4 sm:p-6">
+      <div className="result-meta">
+        <span>{check.host}</span>
         <time dateTime={check.checked_at}>{when(check.checked_at)}</time>
       </div>
       {usedTagCount(check) ? (
         <>
-          <p className="font-display mt-3 text-2xl">Earlier check</p>
-          <p className="mt-3 max-w-prose text-muted-foreground">
+          <h2 className="mt-4">Earlier check</h2>
+          <p className="mt-3 max-w-[40rem] text-muted-foreground">
             The old checker counted tags without checking their contents. Run a new check before
             acting on this result.
           </p>
-          <p className="mt-4 border-t border-hairline pt-4 text-sm">
+          <p className="mt-4 border-t-[3px] border-ink pt-4">
             {check.detail ?? "Evidence not recorded"}
           </p>
-          <p className="mt-2 font-mono text-xs text-muted-foreground">
+          <p className="mt-2 text-muted-foreground">
             Method · {check.method}
             {check.http_status != null && ` · HTTP ${check.http_status}`}
           </p>
         </>
       ) : (
         <>
-          <p className="font-display mt-3 text-2xl">
+          <h2 className="mt-4">
             {verdictHeadline(check.readable, reason, "this homepage", check.detail)}
-          </p>
+          </h2>
           <CheckEvidence
             readable={check.readable}
             reason={reason}
@@ -95,7 +97,7 @@ function Verdict({
         type="button"
         aria-label={`Check this site again, ${check.host}`}
         onClick={() => onRepeat(check)}
-        className="mt-4 min-h-11 rounded-sm border border-signal px-3 py-2 font-mono text-xs text-signal hover:bg-signal hover:text-background"
+        className={buttonVariants({ variant: "outline", className: "mt-5" })}
       >
         Check this site again
       </button>
@@ -128,15 +130,15 @@ function Overview() {
   return (
     <div className="space-y-6 sm:space-y-10">
       <div>
-        <h1 className="font-display text-4xl">Your sites</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
+        <h1>Your sites</h1>
+        <p className="mt-3 max-w-2xl text-muted-foreground">
           Your newest saved checks appear first. Checks for the same site are grouped on each page.
         </p>
         {groups.length > 0 && (
           <Link
             to="/"
             hash="check"
-            className="mt-1 inline-flex min-h-11 items-center text-signal underline"
+            className="mt-1 inline-flex min-h-11 items-center font-semibold underline"
           >
             Check another site
           </Link>
@@ -146,7 +148,7 @@ function Overview() {
       {openFailed && (
         <p role="alert">
           We could not open the checker. Try again or{" "}
-          <a href="/#check" className="text-signal underline">
+          <a href="/#check" className="underline">
             open a blank check
           </a>
           .
@@ -172,16 +174,16 @@ function Overview() {
       )}
 
       {checks !== null && groups.length === 0 && (
-        <div className="wrap-anywhere rounded-md border border-hairline bg-surface p-4 sm:p-6">
+        <div className="wrap-anywhere border-t-[3px] border-ink pt-5">
           <div className="font-display text-2xl">No saved checks yet.</div>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          <p className="mt-3 max-w-xl text-muted-foreground">
             Check a homepage, then choose “Save and email this check”. Use your sign-in address to
             see it here. We also include checks saved to this address before you signed in.
           </p>
           <Link
             to="/"
             hash="check"
-            className="mt-4 inline-flex min-h-11 items-center rounded-sm bg-signal px-3 py-2 font-mono text-xs text-background hover:opacity-90"
+            className={buttonVariants({ variant: "gold", className: "mt-5" })}
           >
             Check a site
           </Link>
@@ -192,24 +194,27 @@ function Overview() {
         <div key={g.host} className="space-y-3">
           <Verdict earlier={g.earlier[0]} check={g.latest} onRepeat={repeat} />
           {g.earlier.length > 0 && (
-            <details className="group rounded-md border border-hairline px-5">
-              <summary className="min-h-11 cursor-pointer py-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                {g.earlier.length} earlier check{g.earlier.length === 1 ? "" : "s"}
+            <details className="disclosure !border-t-0 border-b-[3px] border-ink">
+              <summary>
+                <span>
+                  {g.earlier.length} earlier check{g.earlier.length === 1 ? "" : "s"}
+                </span>
+                <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
               </summary>
-              <ul className="divide-y divide-hairline border-t border-hairline font-mono text-xs">
+              <ul className="divide-y divide-hairline border-t border-hairline">
                 {g.earlier.map((c) => (
-                  <li key={c.id} className="wrap-anywhere space-y-2 py-4">
-                    <div className="flex flex-wrap justify-between gap-2">
+                  <li key={c.id} className="wrap-anywhere space-y-1 py-4">
+                    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
                       <time dateTime={c.checked_at} className="text-muted-foreground">
                         {when(c.checked_at)}
                       </time>
-                      <span>
+                      <span className="font-[650]">
                         {usedTagCount(c)
                           ? "Earlier checker · tag contents unverified"
                           : verdictLabel(c.readable, c.failure_reason, c.detail)}
                       </span>
                     </div>
-                    <p className="font-sans text-sm">{c.detail ?? "Evidence not recorded"}</p>
+                    <p>{c.detail ?? "Evidence not recorded"}</p>
                     <p className="text-muted-foreground">Method · {c.method}</p>
                   </li>
                 ))}
@@ -223,13 +228,11 @@ function Overview() {
         The API, kept and demoted, in the same proportion the front page uses: the instrument
         behind the index rather than the headline.
       */}
-      <div className="wrap-anywhere rounded-md border border-hairline bg-surface p-4 sm:p-6">
-        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          Read a product with the API
-        </div>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+      <div className="wrap-anywhere border-t-[3px] border-ink pt-5">
+        <h2>Read a product with the API</h2>
+        <p className="mt-3 max-w-2xl">
           To read a product by URL or barcode, create a secret key on the{" "}
-          <Link to="/dashboard/keys" className="text-signal underline">
+          <Link to="/dashboard/keys" className="underline">
             API keys
           </Link>{" "}
           page. Set LEGIBILITY_API_KEY in your shell, then run this command.
@@ -238,17 +241,17 @@ function Overview() {
           role="group"
           aria-label="REST product read command"
           tabIndex={0}
-          className="mt-3 overflow-x-auto whitespace-pre rounded-sm border border-hairline bg-background p-4 font-mono text-xs"
+          className="command code-block mt-4 whitespace-pre"
         >
           {demoCurl()}
         </pre>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-muted-foreground">
           A trusted result uses one read, even when cached. An untrusted result uses no allowance.
           Check the source and timestamp before using a price.
         </p>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-muted-foreground">
           Full reference in the{" "}
-          <a href="/docs" className="text-signal underline">
+          <a href="/docs" className="underline">
             docs
           </a>
           .

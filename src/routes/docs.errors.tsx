@@ -14,21 +14,21 @@ export const Route = createFileRoute("/docs/errors")({
   }),
   component: () => (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">Errors</h1>
+      <h1 className="max-w-[16em]">Errors</h1>
       <p className="text-lg text-muted-foreground">
         REST errors return JSON with a stable <span className="font-mono">error</span> code and, on
         most responses, a human-readable <span className="font-mono">message</span>. Branch on{" "}
         <span className="font-mono">error</span>, never on the message. New codes are additive.
       </p>
 
-      <h2 className="font-display text-2xl mt-8">When a read returns no product</h2>
+      <h2 className="mt-8">When a read returns no product</h2>
       <p>
         A <code>200</code> with <code>product: null</code> means no product was returned. The
         candidate may have missed your confidence threshold, or a provider may have found nothing.
         Neither proves that the product is missing from the store. A miss uses no trusted-read
         allowance. A source restriction or a verification failure has its own error code.
       </p>
-      <h2 id="retry" className="font-display text-2xl mt-8">
+      <h2 id="retry" className="mt-8">
         Retry an interrupted read
       </h2>
       <ol className="list-decimal pl-5 space-y-3">
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/docs/errors")({
         reservation can last up to 90 seconds.
       </p>
 
-      <h2 className="font-display text-2xl mt-8">REST</h2>
+      <h2 className="mt-8">REST</h2>
       <ReferenceTable
         label="REST error codes"
         kind="errors"
@@ -73,7 +73,7 @@ export const Route = createFileRoute("/docs/errors")({
         .
       </p>
 
-      <h2 className="font-display text-2xl mt-8">MCP</h2>
+      <h2 className="mt-8">MCP</h2>
       <p className="text-muted-foreground">
         <span className="font-mono">POST /api/mcp</span> speaks JSON-RPC 2.0. A{" "}
         <span className="font-mono">tools/call</span> with no API key returns HTTP{" "}

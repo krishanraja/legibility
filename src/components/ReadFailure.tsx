@@ -20,10 +20,13 @@ export function ReadFailure({
   }, [busy]);
 
   return (
-    <div role="alert" className="my-4 border-l-2 border-signal px-4 text-sm text-foreground">
+    <div
+      role="alert"
+      className="my-4 border-[3px] border-destructive p-4 text-base text-foreground"
+    >
       {children}{" "}
       <button
-        className="min-h-11 underline underline-offset-4"
+        className="min-h-11 font-semibold underline"
         disabled={busy}
         onClick={async (event) => {
           const button = event.currentTarget;

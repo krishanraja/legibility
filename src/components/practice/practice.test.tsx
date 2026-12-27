@@ -21,6 +21,7 @@ vi.mock("@/components/site/SiteFooter", () => ({ SiteFooter: () => null }));
 const CODE = "2026-12-27";
 const wordsOf = (html: string) =>
   html
+    .replace(/<wbr\/?>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");

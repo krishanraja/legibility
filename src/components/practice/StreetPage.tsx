@@ -145,7 +145,7 @@ export function StreetPage({ street }: { street: Street }) {
                 </a>
               </Button>
             </div>
-            <Command label="these words" text={instructions(absoluteUrl(mine))} />
+            <Command label="these words" wraps text={instructions(absoluteUrl(mine))} />
           </div>
         </section>
 

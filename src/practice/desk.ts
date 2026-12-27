@@ -159,6 +159,8 @@ const SIGNS = {
 export const home = (ctx: Ctx) => {
   const { world, state } = ctx;
   const d = detailsOf(world);
+  const talk = talkSoFar(world, state.talk);
+  let n = 0;
   return desk(
     ctx,
     `A note from ${world.person}`,
@@ -168,10 +170,10 @@ export const home = (ctx: Ctx) => {
         ${noteOf(ctx)}
         <ol class="msgs">
           ${noteLines(world).map((line) => html`<li>${line}</li>`)}
-          ${talkSoFar(world, state.asked).map((said) =>
+          ${talk.map((said) =>
             said
-              ? html`<li class="me">${said[0]}</li>
-                  <li>${said[1]}</li>`
+              ? html`<li class="me">${ctx.words[n++] || `About ${said.about}.`}</li>
+                  <li>${said.answer}</li>`
               : html`<li class="new" ${ring(ctx, "mind")}>${mindLine(world)}</li>`,
           )}
         </ol>

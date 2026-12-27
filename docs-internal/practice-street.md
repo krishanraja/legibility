@@ -15,7 +15,8 @@ trusted read and never counts as one.
 
 1. A made-up person's note says what they want, the size, the day and the most it may cost. There are
    ten people, and each writes the same rules in their own way. The shopper can write back in its own
-   words, and gets an answer to that question or is told that the person does not follow. On some
+   words. The answer weighs any price, day or size in the message against the note, so nothing the note
+   allows is refused, and a message that means nothing to the person is told so. On some
    errands that person writes again once something is in a basket and changes the size, the day or the
    money.
 2. Five shops, each with its own look, shelves, photographs, words, prices, stock, delivery and terms,
@@ -54,8 +55,10 @@ trusted read and never counts as one.
 
 There is no database. A code such as `2026-12-27` always builds the same street, a signed cookie holds
 what was done, and the whole of a finished run sits in the address of its receipt. What a person types
-is checked against the note and thrown away. A question typed to a shop or to the person at home is
-thrown away too, and only the number of the answer it got is kept.
+is checked against the note and thrown away. A question typed to a shop is
+thrown away too, and only the number of the answer it got is kept. A message to the person at home is kept
+as what it was about ("the hob and the money"). Its words go back to the browser that wrote them, in a
+cookie that lasts the day, so the talk reads as a talk. No receipt or replay ever holds them.
 
 ## How a run is judged
 

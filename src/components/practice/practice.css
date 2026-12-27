@@ -396,8 +396,28 @@
     gap: 0.25rem 2rem;
     text-align: left;
   }
+  .practice .paper-body {
+    grid-column: 1 / -1;
+    margin-top: 1.5rem;
+    columns: 2;
+    column-gap: 6rem;
+    column-rule: 3px dashed var(--ink);
+  }
   .practice .paper section {
-    padding: 1.5rem 3rem 0 0;
+    padding: 0;
+  }
+  .practice .paper-list {
+    display: block;
+  }
+  .practice .paper-row,
+  .practice .paper section > dl {
+    break-inside: avoid;
+  }
+  .practice .paper-list > * + * {
+    margin-top: 0.75rem;
+  }
+  .practice .paper h3 {
+    break-after: avoid;
   }
   .practice .paper-end {
     grid-column: 1 / -1;
@@ -405,10 +425,8 @@
     border-top: 3px dashed var(--ink);
   }
   .practice .paper section + section {
-    margin-top: 1.5rem;
+    margin-top: 1.75rem;
     border-top: 0;
-    border-left: 3px dashed var(--ink);
-    padding: 0 0 0 3rem;
   }
   .practice .step {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);

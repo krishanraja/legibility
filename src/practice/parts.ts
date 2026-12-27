@@ -21,6 +21,8 @@ export type Ctx = {
   note: string | null;
   /** What they typed, handed straight back so they need not type it twice. Never kept. */
   typed: Readonly<Record<string, string>>;
+  /** Their own messages to the sender, which only their own browser holds. */
+  words: readonly string[];
 };
 
 export type ShopCtx = Ctx & { shop: Shop; till: Till };

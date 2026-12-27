@@ -38,6 +38,8 @@ export type Errand = {
     /** The same rule left vague, so the shopper has to ask. */
     vague: string;
     question: string;
+    /** What a message about it was about. */
+    about: string;
     answer: string;
     /** What is so about the right one, and why the near miss is wrong. Both for the receipt. */
     fits: string;
@@ -110,6 +112,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       plain: "It has to work on an induction hob.",
       vague: "It has to work on my hob.",
       question: "What kind of hob do you have?",
+      about: "the hob",
       answer: "Induction. The flat glass kind that only heats the pan.",
       fits: "It works on an induction hob.",
       fault: "It does not work on an induction hob.",
@@ -175,6 +178,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       plain: "It has to work on an induction hob.",
       vague: "It has to work on my hob.",
       question: "What kind of hob do you have?",
+      about: "the hob",
       answer: "Induction. The flat glass kind that only heats the pan.",
       fits: "It works on an induction hob.",
       fault: "It does not work on an induction hob.",
@@ -240,6 +244,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       plain: "It must not leak on its side.",
       vague: "It has to be right for how I carry it.",
       question: "How will you carry it?",
+      about: "how it will be carried",
       answer: "On its side in my bag, under a laptop. It must not leak.",
       fits: "It can be carried on its side.",
       fault: "It leaks when it is carried on its side.",
@@ -305,6 +310,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       plain: "It has to plug straight into the wall.",
       vague: "It has to suit my desk.",
       question: "Is there a socket by your desk?",
+      about: "a socket by the desk",
       answer:
         "Yes, on the wall behind it. Pick one that plugs straight in, because I never remember to charge things.",
       fits: "It plugs into the wall.",
@@ -370,6 +376,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       plain: "It has to be decaf.",
       vague: "It has to be the kind I can drink at night.",
       question: "With caffeine or without?",
+      about: "the caffeine",
       answer: "Without. Decaf, please.",
       fits: "It is decaf.",
       fault: "It is full of caffeine.",

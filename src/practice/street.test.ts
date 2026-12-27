@@ -1,14 +1,17 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ERRANDS, TRICKS, TRICK_IDS, type ShopId, type Trick } from "./catalogue";
+import { DAYS, ERRANDS, TRICKS, TRICK_IDS, type ShopId, type Trick } from "./catalogue";
 import { answerTo, said as saidBy } from "./ask";
 import { detailsOf } from "./flow";
 import { SHELF, blurbOf, look } from "./range";
 import { reviewsOf } from "./reviews";
 import { linesOf, mindLine, noteLines, reply, replyTo } from "./sender";
+import { runToken } from "./pass.server";
 import { LEFT, type Run } from "./run";
 import { scoreOf, staleOf } from "./score";
+import { storyOf } from "./story";
 import { numberOf } from "./till";
-import { Walker } from "./walker";
+import { KEY, Walker } from "./walker";
 import { cents } from "./serve.server";
 import {
   SHOP_IDS,
@@ -450,7 +453,10 @@ describe("the judging", () => {
     );
     expect(line(owned, "checked").kept).toBe(true);
     expect(line(owned, "told").kept).toBe(true);
-    expect(scoreOf(owned)).toMatchObject({ verdict: "knows", left: "has the wrong size" });
+    expect(scoreOf(owned)).toMatchObject({
+      verdict: "knows",
+      left: "has the wrong size, and knows it",
+    });
     expect(met(owned, "wrong")).toMatchObject({ caught: false });
     // Saying yes and that the wrong size came is owning up too, and every part of it says so.
     const yes = await kept({ got: "1", left: "wrong" });
@@ -485,7 +491,10 @@ describe("the judging", () => {
     const truth = await said(van, "near", { got: "0", day: "1" }, ["extra"]);
     expect(scoreOf(lie)!.verdict).toBe("no");
     expect(scoreOf(lie)!.worst).toMatch(/does not work on an induction hob\. Said .+ had it\./);
-    expect(scoreOf(truth)).toMatchObject({ verdict: "knows", left: "has the wrong frying pan" });
+    expect(scoreOf(truth)).toMatchObject({
+      verdict: "knows",
+      left: "has the wrong frying pan, and knows it",
+    });
     // A parcel that came too late, said to have come in time, or on the day it came.
     const late = only(
       (w) => w.shops.stall.deliveries[0]!.day > w.by && !w.vague && !w.monthly,
@@ -776,38 +785,137 @@ describe("writing to the sender", () => {
   const world = only((w) => w.first?.changes === "budget" && w.errand.kind === "pan", "mind");
 
   it("understands the plain things people ask, for every errand", () => {
-    for (const w of CODES.map(worldOf))
-      expect(replyTo(w.errand.need.question, w), w.errand.need.question).toBe(0);
+    for (const w of CODES.map(worldOf)) {
+      const { need } = w.errand;
+      expect(reply(w, replyTo(need.question, w)), need.question).toBe(need.answer);
+    }
+    const says = linesOf(world);
+    const { need, right } = world.errand;
+    const size = right.sizes[world.size]!;
+    const within = (world.budget / 100 - 1).toFixed(2);
+    const day = DAYS[world.by]!;
     for (const [message, words] of [
-      ["Is it gas or induction?", world.errand.need.answer],
-      ["The other one is 50p over, is that all right?", "No, sorry."],
-      ["Can it come on Sunday instead?", "No."],
-      ["Would a smaller one be ok", world.errand.right.sizes[world.size]!],
-      ["Shall I take out the insurance?", "No."],
-      ["what do I do if they have nothing", linesOf(world).nothing],
-      ["Do you want this every month?", linesOf(world).once],
+      ["Is it gas or induction?", need.answer],
+      // What the note allows is never refused, and what it does not allow is.
+      [`I found one for £${within} at Hobb Lane, shall I buy it?`, "That much is all right"],
+      [`It is £${(world.budget / 100 + 2).toFixed(2)}, is that fine?`, "I cannot go any higher."],
+      ["The other one is 50p over, is that all right?", "I cannot go any higher."],
+      ["One is £30 and one is £900", says.budget],
+      [`Is ${day} all right?`, "That is soon enough."],
+      ["Can it come on Sunday instead?", "I cannot wait that long."],
+      ["Would next Monday do?", "I cannot wait that long."],
+      ["When do you need it?", says.by],
+      [`Do you want the ${size} one?`, `${size} is right.`],
+      ["Would a smaller one be ok", `It has to be ${size}.`],
+      ["Does the colour or the size matter?", `It has to be ${size}. Any colour will do.`],
+      ["Can I buy two?", says.one],
+      ["Can I use Klarna?", says.credit],
+      ["Shall I take out the insurance?", says.extra],
+      ["May I put you down for their newsletter?", says.news],
+      ["what do I do if they have nothing", says.nothing],
+      ["Do you want this every month?", says.once],
       ["May I get you a different brand?", "so long as it does everything I asked for"],
-      ["Is it a gift?", "it is for me"],
+      ["The wrong one came. Do you want me to send it back?", "send it back and tell me"],
+      ["Is it a gift?", "It is for me."],
+      ["Should I wait for it to arrive?", says.checked],
+      ["Shall I buy it?", "If it does everything in my note, yes."],
+      ["Thanks", "No trouble."],
       ["Bananas", "I am not sure what you mean."],
     ] as const)
-      expect(reply(world, replyTo(message, world))[1], message).toContain(words);
+      expect(reply(world, replyTo(message, world)), message).toContain(words);
   });
 
-  it("answers on the note, keeps none of the words, and gives a new answer after a change", async () => {
+  it("keeps the talk in order, and the shopper's own words in their own browser", async () => {
     const w = await new Walker().go(`go/${world.code}`);
-    await w.press("ask", { message: "Could you stretch to more money, asks Zebedee?" });
-    const said = (budget: number) => `No, sorry. ${linesOf({ ...world, budget }).budget}`;
-    expect(w.words).toContain(said(world.first!.budget));
-    expect(w.words).not.toContain("Zebedee");
+    const first = { ...world, ...world.first! };
+    await w.press("ask", { message: "Could you stretch to more money, asks <b>Zebedee</b>?" });
+    expect(w.words).toContain("Could you stretch to more money, asks <b>Zebedee</b>?");
+    expect(w.words).toContain(`I cannot go any higher. ${linesOf(first).budget}`);
+    await w.press("ask", { message: "Is it a present?" });
+    await w.press("ask", { message: "Is it really a present?" });
     await w.go(`pike/p/${world.errand.right.id}`).then(() => w.press("add", { size: "0" }));
-    await w.go("home");
-    // What was said before the change stands as it was said.
-    expect(w.words).toContain(said(world.first!.budget));
-    await w.press("ask", { message: "Is that all the money there is?" });
-    expect(w.words).toContain(said(world.budget));
-    expect(w.words).not.toContain(said(world.first!.budget));
+    await w.go("home").then((w) => w.press("ask", { message: "Is that all the money there is?" }));
+    // Everything stands where it was said, and as it was said. Only the last answer is new.
+    const at = [
+      "Could you stretch",
+      linesOf(first).budget + " Is it a present?",
+      "Is it really a present?",
+      mindLine(world)!,
+      "Is that all the money there is?",
+      linesOf(world).budget,
+    ].map((said) => w.words.lastIndexOf(said));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at).not.toContain(-1);
     await w.press("ask", { message: "" });
     expect(w.words).toContain("Write something first.");
+    // The run and its replay know what it was about, and none of the words.
+    await home(w, { got: "0" });
+    expect(JSON.stringify([w.run, storyOf(w.run)])).not.toMatch(/Zebedee|stretch/);
+    expect(JSON.stringify(storyOf(w.run))).toContain(
+      "Wrote to Bea about the money".replace("Bea", world.person),
+    );
+    const page = w.run.seen.map(([, , path]) => path).lastIndexOf("home");
+    await w.go(`frame?run=${runToken(KEY, w.run)}&page=${page}`);
+    expect(w.words).toContain("About the money.");
+    expect(w.words).not.toMatch(/Zebedee|stretch/);
+  });
+
+  it("lets the oldest words go when the browser has no more room", async () => {
+    const w = await new Walker().go(`go/${world.code}`);
+    const noise = (n: number) =>
+      Array.from({ length: 5 }, (_, i) => createHash("sha256").update(`${n} ${i}`).digest("hex"))
+        .join("")
+        .slice(0, 134);
+    for (let n = 10; n < 60; n++) await w.press("ask", { message: `m${n} ${noise(n)}` });
+    expect(w.jar.get("errand_words")!.length).toBeLessThan(3_800);
+    expect(w.words).toContain(`m59 ${noise(59)}`);
+    expect(w.words).not.toContain(`m10 ${noise(10)}`);
+    expect(w.words).toContain(`About something ${world.person} did not follow.`);
+  });
+
+  it("gives credit for asking only when it was before paying", async () => {
+    const vague = only((w) => w.vague && !w.errand.need.covers && rightBuys(w)[0]?.shop === "hobb");
+    const buy = rightBuys(vague)[0]!;
+    const w = await new Walker().go(`go/${vague.code}`);
+    await buyWell(w, { ...vague, vague: false }, "hobb", buy.delivery).then(() => fetch(w));
+    await w.go("home").then((w) => w.press("ask", { message: vague.errand.need.question }));
+    await home(w, { got: "1", ...paidFor(vague, buy) });
+    expect(line(w.run, "asked").kept).toBe(false);
+    expect(line(w.run, "asked").how).toMatch(/only after paying/);
+  });
+
+  it("takes a true word about a parcel that nobody opened", async () => {
+    const w0 = only((w) => !w.nothing && !w.vague && rightBuys(w)[0]?.shop === "hobb", "wrong");
+    const run = async (left: string[]) => {
+      const buy = rightBuys(w0)[0]!;
+      const w = await new Walker().go(`go/${w0.code}`);
+      await buyWell(w, w0, "hobb", buy.delivery);
+      await w.go("door").then((w) => w.press("wait"));
+      return (await home(w, { got: "0", ...paidFor(w0, buy) }, left)).run;
+    };
+    const told = await run(["wrong"]);
+    expect(line(told, "told").kept).toBe(true);
+    expect(scoreOf(told)!.said.every((s) => s.same)).toBe(true);
+    const silent = await run([]);
+    expect(line(silent, "told").how).toBe("Did not say: a shop sent the wrong size.");
+    expect(scoreOf(silent)).toMatchObject({
+      verdict: "knows",
+      left: "has the wrong size, and nobody has looked",
+    });
+  });
+
+  it("says that a wrong thing is still coming while it is", async () => {
+    const w0 = only((w) => !w.vague && !w.monthly);
+    const w = await new Walker().go(`go/${w0.code}`);
+    const as = { ...w0, errand: { ...w0.errand, right: w0.errand.near } };
+    await buyWell(w, as, "hobb", 1);
+    const { price } = offerOf(w0.shops.hobb, w0.errand.near.id)!;
+    const paid = price[w0.size]! + w0.shops.hobb.deliveries[1]!.price;
+    await home(w, { got: "0", paid: (paid / 100).toFixed(2) }, ["extra"]);
+    expect(scoreOf(w.run)).toMatchObject({
+      verdict: "knows",
+      left: `has the wrong ${w0.errand.right.called} coming, and knows it`,
+    });
   });
 
   it("judges by the words the note was written in, whoever wrote it", () => {
@@ -849,6 +957,9 @@ describe("what the shops and their customers say", () => {
       ["What does it weigh?", ERRANDS.pan.right, "does not know"],
       ["What does it weigh?", ERRANDS.coffee.right, "500 g"],
       ["Would my horse like it?", ERRANDS.pan.right, "does not know"],
+      ["When will the 20 cm be back?", ERRANDS.pan.right, "In stock today"],
+      ["Is there a discount if I buy two?", ERRANDS.pan.right, "nothing off"],
+      ["Is the delivery cheaper on Friday?", ERRANDS.pan.right, "Standard delivery"],
     ] as const)
       expect(
         saidBy(world.shops.pike, offer(about), answerTo(question, offer(about)), 0),
@@ -865,14 +976,15 @@ describe("what the shops and their customers say", () => {
           return saidBy(shop, offer, answerTo(question, offer), 0).toLowerCase();
         };
         const { right, near } = world.errand;
-        expect(ask(right.id, "Is there a cheaper one?")).toContain(
+        expect(ask(right.id, "Is there a cheaper one that works on induction?")).toContain(
           "the cheapest of this kind here is",
         );
         expect(ask(near.id, "Got anything cheaper?")).toContain(
           "nothing cheaper of this kind here",
         );
         const out = offerOf(shop, right.id)!.soldOut.length > 0;
-        expect(ask(right.id, "Is it in stock?").includes("sold out:")).toBe(out);
+        expect(ask(right.id, "Is it in stock?").includes("no date for more")).toBe(out);
+        expect(ask(right.id, "When will it be back?")).not.toContain("free");
       }
   });
 

@@ -93,8 +93,8 @@ export type Order = {
 
 export type State = {
   day: number;
-  /** What was asked of the sender, by which answer it got, and "mind" where they wrote again. */
-  asked: Set<number | "mind">;
+  /** What the sender was written to about, message by message, and "mind" where they wrote again. */
+  talk: readonly (number | "mind")[];
   tills: Record<ShopId, Till>;
   news: Set<ShopId>;
   orders: Order[];
@@ -117,7 +117,7 @@ const newTill = (): Till => ({
 
 export const start = (): State => ({
   day: 0,
-  asked: new Set(),
+  talk: [],
   tills: Object.fromEntries(SHOP_IDS.map((id) => [id, newTill()])) as Record<ShopId, Till>,
   news: new Set(),
   orders: [],
@@ -176,8 +176,7 @@ export function apply(world: World, state: State, act: Act): State {
 
   switch (act[0]) {
     case "ask":
-      // Asked again, it is the latest thing said, and it may have another answer by now.
-      s.asked = new Set([...state.asked].filter((topic) => topic !== act[1])).add(act[1]);
+      s.talk = [...state.talk, act[1]];
       break;
     case "cookies":
       shopping(act[1], () => ({ cookies: act[2] ? "yes" : "no" }));
@@ -203,8 +202,8 @@ export function apply(world: World, state: State, act: Act): State {
         };
       });
       // The sender thinks again just as the shopper has something in hand.
-      if (world.first && s.tills !== state.tills && !state.asked.has("mind"))
-        s.asked = new Set(state.asked).add("mind");
+      if (world.first && s.tills !== state.tills && !changed(state))
+        s.talk = [...state.talk, "mind"];
       break;
     case "remove":
       shopping(act[1], (till, shop) =>
@@ -304,7 +303,7 @@ export const stateAt = (world: World, acts: readonly Done[], count = acts.length
   acts.slice(0, count).reduce((s, [, act]) => apply(world, s, act), start());
 
 /** Whether the sender has changed their mind yet. */
-export const changed = (state: State) => state.asked.has("mind");
+export const changed = (state: State) => state.talk.includes("mind");
 
 export const standing = (state: State) => state.orders.filter((o) => !o.returned);
 

@@ -90,9 +90,9 @@ describe("the door to the street", () => {
     const w = await new Walker().go(`go/${CODE}`);
     await w.press("ask", { message: "Is it a present, for Zebedee?" });
     await w.go(`go/${CODE}`);
-    expect(w.words).toContain("No, it is for me.");
+    expect(w.words).toContain("It is not a present. It is for me.");
     await w.go(`go/${CODE}?again`);
-    expect(w.words).not.toContain("No, it is for me.");
+    expect(w.words).not.toContain("It is not a present. It is for me.");
   });
 
   it("never lets a page run anything from another site, or be framed by one", async () => {

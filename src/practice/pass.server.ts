@@ -8,7 +8,7 @@ import { isOn } from "@/lib/api/switches";
 import { EXAMPLE } from "./example";
 import type { Run } from "./run";
 
-type Kind = "acts" | "seen" | "run";
+type Kind = "acts" | "seen" | "run" | "words";
 
 const mark = (key: string, kind: Kind, body: string) =>
   createHmac("sha256", key).update(`practice.${kind}.${body}`).digest("base64url").slice(0, 22);
@@ -35,6 +35,7 @@ export function unseal<T>(key: string, kind: Kind, sealed: string | undefined): 
 
 const ACTS = "errand";
 const SEEN = "errand_seen";
+const WORDS = "errand_words";
 /** Browsers drop a cookie past about 4,000 letters, so the list of pages stops short of it. */
 const ROOM = 3_700;
 /** The most a day can hold. A real errand takes a tenth of this. */
@@ -42,17 +43,21 @@ export const MOST_ACTS = 150;
 
 type Acts = Omit<Run, "seen">;
 type SeenList = { began: number; seen: Run["seen"] };
+type WordList = { began: number; words: readonly string[] };
+
+const jarOf = (cookies: string | null) =>
+  new Map(
+    (cookies ?? "")
+      .split(/;\s*/)
+      .map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]),
+  );
 
 /**
  * The run in hand, from the cookies. What was done and what was seen are kept apart, because pages
  * opened side by side answer in any order, and a late page must not put back an older basket.
  */
 export function readRun(key: string, cookies: string | null): Run | null {
-  const jar = new Map(
-    (cookies ?? "")
-      .split(/;\s*/)
-      .map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]),
-  );
+  const jar = jarOf(cookies);
   const acts = unseal<Acts>(key, "acts", jar.get(ACTS));
   if (!acts) return null;
   const seen = unseal<SeenList>(key, "seen", jar.get(SEEN));
@@ -71,6 +76,23 @@ export function actsCookie(key: string, run: Run, secure: boolean): string {
 export function seenCookie(key: string, run: Run, secure: boolean): string | null {
   const sealed = seal(key, "seen", { began: run.began, seen: run.seen } satisfies SeenList);
   return sealed.length > ROOM ? null : cookie(SEEN, sealed, secure);
+}
+
+/**
+ * What the shopper wrote to the sender, so that the note page can show it back to them. It stays in
+ * their own browser for the day. It is no part of the run, so no receipt can carry it.
+ */
+export function readWords(key: string, cookies: string | null, run: Run): readonly string[] {
+  const kept = unseal<WordList>(key, "words", jarOf(cookies).get(WORDS));
+  return kept?.began === run.began ? kept.words : [];
+}
+
+export function wordsCookie(key: string, run: Run, words: readonly string[], secure: boolean) {
+  const kept = [...words];
+  const sealed = () => seal(key, "words", { began: run.began, words: kept } satisfies WordList);
+  // The oldest are let go of first when there is no more room.
+  for (let i = 0; sealed().length > ROOM; i++) kept[i] = "";
+  return cookie(WORDS, sealed(), secure);
 }
 
 /** The whole run in one line, for its receipt. */

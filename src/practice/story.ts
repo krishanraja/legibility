@@ -2,7 +2,7 @@
 // waiting on that page. It is worked out on the server and handed to the receipt as plain data.
 import { DAYS, type ShopId } from "./catalogue";
 import { LEFT_ASKS } from "./desk";
-import { linesOf, reply } from "./sender";
+import { aboutOf, linesOf } from "./sender";
 import { said } from "./ask";
 import {
   changed,
@@ -86,7 +86,7 @@ function didOf(world: World, act: Act, day: number): string {
   const shop = act.length > 1 && typeof act[1] === "string" ? world.shops[act[1] as ShopId] : null;
   switch (act[0]) {
     case "ask":
-      return `Wrote to ${world.person}: “${reply(world, act[1])[0]}”`;
+      return `Wrote to ${world.person} about ${aboutOf(world, act[1])}`;
     case "cookies":
       return act[2] ? "Accepted every cookie" : "Allowed only the cookies it needs";
     case "popup":

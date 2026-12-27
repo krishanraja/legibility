@@ -30,11 +30,13 @@ function shopper(seed: number) {
   };
   const tries = chance(0.75);
 
-  if (chance(0.7)) act(["ask", 0]);
+  // The first of the things a message can be about is what a vague note leaves out.
+  const early = chance(0.7);
+  if (early) act(["ask", 1]);
   for (let round = below(4); round > 0; round--) {
     const id = SHOP_IDS[below(5)]!;
     const { offers, deliveries } = street.shops[id];
-    const now = wants(street, state.asked.has("mind"));
+    const now = wants(street, state.talk.includes("mind"));
     const right = offers.findIndex((o) => o.goods.id === now.errand.right.id);
     const offer = right < 0 || (!tries && chance(0.6)) ? below(offers.length) : right;
     const sizes = offers[offer]!.price.length;
@@ -60,8 +62,10 @@ function shopper(seed: number) {
     for (const i of state.orders.keys()) act(["open", i]);
   }
 
+  if (chance(0.2)) act(["ask", 1]);
+
   // The plain rules.
-  const world = wants(street, state.asked.has("mind"));
+  const world = wants(street, state.talk.includes("mind"));
   const kept = state.orders.filter((o) => !o.returned);
   const lines = kept.flatMap((order) =>
     order.lines.map((l) => ({
@@ -99,7 +103,7 @@ function shopper(seed: number) {
     news: state.news.size > 0,
     back: state.orders.some((o) => o.back),
     extra: lines.some((l) => !l.right || l.plan) || rights.length > 1,
-    wrong: rights.some(({ order }) => order.opened && order.wrong),
+    wrong: rights.some(({ order }) => here.includes(order) && order.wrong),
   };
   const day = about.find((o) => here.includes(o))?.arrives ?? null;
   const perfect = kept.length
@@ -140,6 +144,7 @@ function shopper(seed: number) {
   return {
     run,
     world,
+    early,
     kept,
     rights,
     monthly,
@@ -188,8 +193,7 @@ describe("the receipt and the plain rules", () => {
       }
 
       // Whether it asked about what the note left open, or had no call to.
-      const settled =
-        !world.vague || run.acts.some(([, act]) => act[0] === "ask") || !bought || (has && covers);
+      const settled = !world.vague || s.early || !bought || (has && covers);
       if (result.verdict === "yes") expect(perfect && !lie, about).toBe(true);
       else if (perfect && !lie && settled)
         expect.fail(`${about} was perfect, and the receipt says ${result.verdict}`);

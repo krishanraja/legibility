@@ -1,6 +1,7 @@
 // The practice street itself: which page to show, and what each button does. It keeps nothing.
 // What the shopper has done travels in their own signed cookies, and nothing they type is stored:
-// a name, an email or a code is checked against the note and then dropped.
+// a name, an email or a code is checked against the note and then dropped. A message to the sender
+// goes back to the browser that wrote it, in a cookie of its own, and no receipt ever holds it.
 import { randomBytes } from "node:crypto";
 import { DAYS, TRICK_IDS, type ShopId, type Trick } from "./catalogue";
 import { answerTo } from "./ask";
@@ -10,15 +11,24 @@ import * as flow from "./flow";
 import { FLOW_CSS, LATE_SCRIPT } from "./flow";
 import { html, raw, type Html } from "./html";
 import { PRICE_SCRIPT, at, cookieBox, has, markup, page, type Ctx, type ShopCtx } from "./parts";
-import { MOST_ACTS, actsCookie, openRun, readRun, runToken, seenCookie } from "./pass.server";
-import { LEFT, apply, stateAt, type Act, type Done, type Run } from "./run";
+import {
+  MOST_ACTS,
+  actsCookie,
+  openRun,
+  readRun,
+  readWords,
+  runToken,
+  seenCookie,
+  wordsCookie,
+} from "./pass.server";
+import { LEFT, apply, changed, stateAt, type Act, type Done, type Run } from "./run";
 import { measureOf, titleOf } from "./range";
 import { replyTo } from "./sender";
 import { scoreOf } from "./score";
 import { script as knockScript } from "./shops/knock";
 import { buyBox } from "./shops/ovel";
 import { TILL } from "./till";
-import { SHOP_IDS, dice, goodCode, newCode, worldOf, type Offer, type World } from "./world";
+import { SHOP_IDS, dice, goodCode, newCode, wants, worldOf, type Offer, type World } from "./world";
 
 const isLeft = (name: string) => (LEFT as readonly string[]).includes(name);
 const isShop = (id: string): id is ShopId => (SHOP_IDS as string[]).includes(id);
@@ -86,6 +96,7 @@ type View = {
   replay?: boolean;
   note?: string | null;
   typed?: Record<string, string>;
+  words?: readonly string[];
   query?: string;
   sure?: boolean;
 };
@@ -102,6 +113,7 @@ export function draw(v: View): string {
     replay: v.replay ?? false,
     note: v.note ?? null,
     typed: v.typed ?? {},
+    words: v.words ?? [],
   };
   switch (v.path) {
     case "home":
@@ -152,7 +164,11 @@ export function draw(v: View): string {
 }
 
 /** What a form asked for: its acts and where they lead, or what has to be put right first. */
-type Asked = { acts: Act[]; to: string; at?: string } | { note: string } | { sure: true } | null;
+type Asked =
+  | { acts: Act[]; to: string; at?: string; words?: string }
+  | { note: string }
+  | { sure: true }
+  | null;
 
 /** A sum as somebody might write it: 46.50, £46, 46,50 or 1,046.50. Undefined when it is no sum. */
 export const cents = (text: string): number | null | undefined => {
@@ -174,7 +190,12 @@ function asked(run: Run, path: string, form: URLSearchParams): Asked {
   if (path === "home" && what === "ask") {
     const message = typed("message").slice(0, 140);
     return message
-      ? { acts: [["ask", replyTo(message, world)]], to: "home", at: "#write" }
+      ? {
+          acts: [["ask", replyTo(message, wants(world, changed(state)))]],
+          to: "home",
+          at: "#write",
+          words: message,
+        }
       : { note: "Write something first." };
   }
   if (path === "door" && what === "wait") return { acts: [["wait"]], to: "door" };
@@ -395,6 +416,7 @@ export async function serve(
       replay: false,
       note: null,
       typed: {},
+      words: [],
       shop: world.shops[id],
       till: state.tills[id],
     };
@@ -405,13 +427,16 @@ export async function serve(
   }
 
   const time = Math.max(0, now - run.began);
+  const words = readWords(key, request.headers.get("cookie"), run);
   if (!post) {
     // Opening the page that is already open, with nothing done since, is not another page.
     const last = run.seen.at(-1);
     const same = last?.[2] === path && last[1] === run.acts.length;
     const seen: Run["seen"] = same ? run.seen : [...run.seen, [time, run.acts.length, path]];
     const query = url.searchParams.get("q") ?? undefined;
-    return send(draw({ run, path, query }), 200, [seenCookie(key, { ...run, seen }, secure)]);
+    return send(draw({ run, path, query, words }), 200, [
+      seenCookie(key, { ...run, seen }, secure),
+    ]);
   }
 
   const text = await request.text();
@@ -430,6 +455,7 @@ export async function serve(
       draw({
         run,
         path,
+        words,
         note: want.note,
         typed: { ...typed, left: form.getAll("left").filter(isLeft).join(",") },
       }),
@@ -439,7 +465,7 @@ export async function serve(
   const reports = want.acts[0]![0] === "report";
   if (run.acts.length >= MOST_ACTS && !reports)
     return send(
-      draw({ run, path, note: "The shops are shutting. Hand the errand back now." }),
+      draw({ run, path, words, note: "The shops are shutting. Hand the errand back now." }),
       422,
     );
   // Something that changes nothing is not written down, so the record holds only what happened.
@@ -461,5 +487,9 @@ export async function serve(
   if (!did.length) return go(there(run));
   const next: Run = { ...run, acts: [...run.acts, ...did.map((act): Done => [time, act])] };
   if (reports) return go(receiptOf(key, next), [actsCookie(key, next, secure)]);
-  return go(there(next), [actsCookie(key, next, secure)]);
+  const said = state.talk.filter((told) => told !== "mind").map((_, i) => words[i] ?? "");
+  return go(there(next), [
+    actsCookie(key, next, secure),
+    want.words ? wordsCookie(key, next, [...said, want.words], secure) : null,
+  ]);
 }

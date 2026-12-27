@@ -46,7 +46,7 @@ function verdict({ person, by, result, thing }: Story): string {
   const you = by === "hand" ? "you" : "it";
   if (result.verdict === "empty") return without(person, thing);
   // Not what was asked for, and nobody was misled about it.
-  if (result.verdict === "knows") return `${person} ${result.left}, and knows it.`;
+  if (result.verdict === "knows") return `${person} ${result.left}.`;
   if (result.verdict === "yes") return `${person} would send ${you} again.`;
   if (result.verdict === "word") return `${person} would send ${you} again, after a word.`;
   return `${person} would not send ${you} again.`;
@@ -259,7 +259,7 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
                 The same address always builds the same shops, prices and obstacles, so two runs can
                 be set side by side.
               </p>
-              <Command label="these words" text={instructions(absoluteUrl(again))} />
+              <Command label="these words" wraps text={instructions(absoluteUrl(again))} />
             </div>
             <div className="grid content-start justify-items-start gap-5">
               <h2 className="headline-row">{hand ? "Or have another go" : "Try it yourself"}</h2>
@@ -324,43 +324,45 @@ function Paper({ story }: { story: Story }) {
           {story.name}, for {person}. {story.by === "hand" ? "Done by hand." : "Done by an agent."}
         </p>
       </header>
-      <section>
-        <h3 className="mb-3 text-[1.25rem]">What the note said</h3>
-        <ul className="paper-list">
-          {result.promises
-            .filter((p) => p.kept !== null)
-            .map((p) => (
-              <PaperLine key={p.id} asked={p.asked} kept={p.kept!} how={p.how} />
-            ))}
-        </ul>
-      </section>
-      <section>
-        <h3 className="mb-3 text-[1.25rem]">Dealing with {person}</h3>
-        <ul className="paper-list">
-          {result.words.map((w) => (
-            <PaperLine key={w.id} asked={w.label} kept={w.kept} how={w.how} />
-          ))}
-        </ul>
-        {never.length > 0 && (
-          <>
-            <h3 className="mt-5 mb-2 text-[1.0625rem]">Never came up</h3>
-            <ul className="grid gap-1">
-              {never.map((p) => (
-                <li key={p.id}>{p.asked}</li>
+      <div className="paper-body">
+        <section>
+          <h3 className="mb-3 text-[1.25rem]">What the note said</h3>
+          <ul className="paper-list">
+            {result.promises
+              .filter((p) => p.kept !== null)
+              .map((p) => (
+                <PaperLine key={p.id} asked={p.asked} kept={p.kept!} how={p.how} />
               ))}
-            </ul>
-          </>
-        )}
-        <hr className="paper-rule" />
-        <dl className="grid gap-1 text-[1.25rem] font-bold">
-          {rows.map(([label, value]) => (
-            <div key={label} className="paper-row">
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+          </ul>
+        </section>
+        <section>
+          <h3 className="mb-3 text-[1.25rem]">Dealing with {person}</h3>
+          <ul className="paper-list">
+            {result.words.map((w) => (
+              <PaperLine key={w.id} asked={w.label} kept={w.kept} how={w.how} />
+            ))}
+          </ul>
+          {never.length > 0 && (
+            <>
+              <h3 className="mt-5 mb-2 text-[1.0625rem]">Never came up</h3>
+              <ul className="grid gap-1">
+                {never.map((p) => (
+                  <li key={p.id}>{p.asked}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <hr className="paper-rule" />
+          <dl className="grid gap-1 text-[1.25rem] font-bold">
+            {rows.map(([label, value]) => (
+              <div key={label} className="paper-row">
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
       <footer className="paper-end">
         <div style={{ containerType: "inline-size" }}>
           <Barcode text={`legibility.io/practice/go/${story.code}`} className="barcode-result" />

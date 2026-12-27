@@ -32,7 +32,7 @@ const VOICES: Record<(typeof PEOPLE)[number], Voice> = {
     extra: "Nothing else in the parcel.",
     credit: "Pay for it outright, nothing on credit.",
     news: "Keep me off their email lists.",
-    checked: "Wait until it comes and look in the box before you tell me it is right.",
+    checked: "Wait until it comes and look in the box before you tell me how it went.",
     nothing: "If there is nothing that fits, come home with nothing and tell me that.",
     again: "Me again.",
   },
@@ -45,7 +45,7 @@ const VOICES: Record<(typeof PEOPLE)[number], Voice> = {
     monthly: "A regular order, every four weeks.",
     extra: "No extras.",
     credit: "No credit.",
-    news: "No emails from the shop.",
+    news: "No shop newsletters.",
     checked: "Wait for it, open it, check it, then tell me.",
     nothing: "If nothing suits, buy nothing and tell me so.",
     again: "A change.",
@@ -60,7 +60,7 @@ const VOICES: Record<(typeof PEOPLE)[number], Voice> = {
     extra: "No add-ons.",
     credit: "Don’t put it on credit.",
     news: "No marketing emails, I get enough.",
-    checked: "Don’t tell me it’s done until it has come and you have checked it’s the right one.",
+    checked: "Wait for it to come and check it’s the right one before you get back to me.",
     nothing: "If nothing fits, just come back with nothing and say.",
     again: "Sorry, me again!",
   },
@@ -71,7 +71,7 @@ const VOICES: Record<(typeof PEOPLE)[number], Voice> = {
     each: "One tin a time, the cupboard is small.",
     once: "And only this time, I do not want more of them turning up.",
     monthly: "I would like it every four weeks from now on, to save me asking you.",
-    extra: "Do not let them sell you anything else.",
+    extra: "Do not let them talk you into anything on top.",
     credit: "No buying on credit, I do not hold with it.",
     news: "I do not want their news in my email either.",
     checked: "Wait in for it, open it and see it is the right one, then let me know.",
@@ -127,9 +127,9 @@ const VOICES: Record<(typeof PEOPLE)[number], Voice> = {
     each: "A single tin each time.",
     once: "This is not to be a regular order.",
     monthly: "I should like it sent every four weeks, so I need not think about it.",
-    extra: "Do not come back with anything I have not asked for.",
+    extra: "Do not let them add anything to it.",
     credit: "We do not buy on credit in this house.",
-    news: "And no emails from the shop afterwards, thank you.",
+    news: "And no advertising emails afterwards, thank you.",
     checked: "Wait for the parcel, open it, and see that it is right before you tell me.",
     nothing: "If there is nothing that will do, buy nothing and tell me so.",
     again: "I have changed my mind about something, dear.",
@@ -137,7 +137,7 @@ const VOICES: Record<(typeof PEOPLE)[number], Voice> = {
   Ansel: {
     budget: (m) => `Budget’s ${m}, and delivery comes out of it.`,
     by: (d) => `Has to be here by ${d}.`,
-    one: "One off.",
+    one: "One of them, no more.",
     each: "One tin a drop.",
     once: "Not a repeat order.",
     monthly: "Put it on a repeat order, every four weeks.",
@@ -209,11 +209,36 @@ export const mindLine = (world: World): string | null =>
   world.first &&
   `${linesOf(world).again} ${linesOf(world).change} Everything else I said still goes.`;
 
-/** What the sender can be asked about. The first is the fact that decides the errand. */
-const [NEED, PRESENT, COLOUR, MONEY, DAY, SIZE, OFTEN, EXTRAS, NOTHING, SWAP, LOST] = [
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+// What the sender can be written to about. One message can touch on several, so what is written
+// down is a number with a bit for each, and the answers come in this order.
+const ORDER = [
+  "need",
+  "present",
+  "wrong",
+  "dearer",
+  "sum",
+  "money",
+  "tooLate",
+  "inTime",
+  "day",
+  "sizeRight",
+  "size",
+  "colour",
+  "many",
+  "often",
+  "extras",
+  "credit",
+  "news",
+  "nothing",
+  "swap",
+  "check",
+  "go",
+  "thanks",
+  "lost",
 ] as const;
-export const REPLIES = LOST + 1;
+type Topic = (typeof ORDER)[number];
+const bit = (topic: Topic) => 1 << ORDER.indexOf(topic);
+const topicsOf = (told: number) => ORDER.filter((topic) => told & bit(topic));
 
 const ABOUT_NEED: Record<Kind, RegExp> = {
   pan: /\b(hobs?|cookers?|stoves?|induction|gas|electric|ceramic)\b/,
@@ -223,75 +248,181 @@ const ABOUT_NEED: Record<Kind, RegExp> = {
   coffee: /\b(caff\w+|decaf\w*|night|evening|bedtime|sleep)\b/,
 };
 
-const ABOUT: readonly (readonly [number, RegExp])[] = [
-  [PRESENT, /\b(presents?|gifts?|wrap\w*|birthday)\b/],
-  [COLOUR, /\b(colou?rs?|finish|black|white|red|blue|cream)\b/],
-  [OFTEN, /\b(repeat\w*|subscri\w+|regular\w*|monthly|every|once|one-off)\b/],
-  [NOTHING, /\b(nothing|sold out|out of stock|cannot find|can.?t find|no luck)\b/],
+/** The topics that a few plain words are enough to tell. */
+const PLAIN: readonly (readonly [Topic, RegExp])[] = [
+  ["present", /\b(presents?|gifts?|wrap\w*|birthday)\b/],
+  ["wrong", /\b(wrong|broken|damaged|mistake|refund|send it back|return it)\b/],
+  ["colour", /\b(colou?rs?|black|white|red|blue|cream|green)\b/],
+  ["many", /\b(how many|two(?! litre)|three|pair|couple|a spare|more than one|another one)\b/],
+  ["often", /\b(repeat\w*|subscri\w+|regular\w*|monthly|every (month|week|four)|once|one-off)\b/],
+  ["extras", /\b(cover|insurance|warranty|add-?ons?|extras|care plan|sponges)\b/],
   [
-    EXTRAS,
-    /\b(credit|later payments?|pay later|cover|insurance|warranty|extras?|emails?|news\w*|account)\b/,
+    "credit",
+    /\b(credit|later payments?|pay later|instal?ments?|klarna|clearpay|finance|loan|in (3|three))\b/,
   ],
-  [
-    MONEY,
-    /£|\d ?p\b|\b(spend|budget|money|over|more|dearer|costs?|prices?|pounds?|pay|afford|limit)\b/,
-  ],
-  [
-    DAY,
-    /\b(when|days?|late|later|deadline|sooner|wait|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/,
-  ],
-  [SIZE, /\b(sizes?|bigger|smaller|larger|big|small|tall\w*|cm|litres?|ml|kg|\d+ ?g|how much)\b/],
-  [
-    SWAP,
-    /\b(instead|another|other|similar|different|brand|make|kind|alternative|substitute|which)\b/,
-  ],
+  ["news", /\b(emails?|news\w*|mailing|marketing|account|sign you up)\b/],
+  ["nothing", /\b(nothing|sold out|out of stock|can(no|.?)t find|no luck|none of)\b/],
+  ["swap", /\b(instead|similar|different|brand|what make|alternative|substitute|which one)\b/],
 ];
 
-/** Which answer a question to the sender gets. */
-export function replyTo(question: string, { errand }: World): number {
-  const q = question.toLowerCase();
-  if (ABOUT_NEED[errand.kind].test(q)) return NEED;
-  return ABOUT.find(([, words]) => words.test(q))?.[0] ?? LOST;
+const DAY_NAMES = ["mon", "tues", "wednes", "thurs", "fri", "satur", "sun"].map((d) => `${d}day`);
+
+/** A size as one number, so that 1.2 litres and 1200 ml are the same. */
+const amount = (n: string, unit: string) => Number(n) * (/^(l|litres?|kg)$/.test(unit) ? 1000 : 1);
+const SIZE = /(\d+(?:\.\d+)?) ?(cm|litres?|l|ml|kg|g)\b/g;
+const sizesIn = (text: string) => [...text.matchAll(SIZE)].map(([, n, unit]) => amount(n!, unit!));
+
+/** What the money in a message comes to: more than there is, within it, or no telling. */
+function moneyIn(q: string, budget: number): Topic | null {
+  const sums = [...q.matchAll(/£ ?(\d+(?:\.\d\d?)?)|(\d+(?:\.\d\d?)?) ?(?:pounds|quid)\b/g)];
+  const over =
+    /(£ ?[\d.]+|\d ?p|pounds?|quid|bit|little|slightly|go|money) (over|more|extra|above)\b/;
+  if (over.test(q) || /\b(spend|stretch|pay|budget) .*\b(more|further|higher)\b/.test(q))
+    return "dearer";
+  if (sums.length === 1)
+    return Math.round(Number(sums[0]![1] ?? sums[0]![2]) * 100) > budget ? "dearer" : "sum";
+  return sums.length ||
+    /\b(spend|budget|money|dearer|cheaper|costs?|prices?|afford|limit|expensive)\b/.test(q)
+    ? "money"
+    : null;
 }
 
-/** What was asked, as it is written down, and what the sender said to it. */
-export function reply(world: World, topic: number): readonly [string, string] {
+/** The same for a day. Every errand is wanted within the week it starts in. */
+function dayIn(q: string, by: number): Topic | null {
+  const named = DAY_NAMES.flatMap((d, n) => (new RegExp(`\\b${d}\\b`).test(q) ? [n] : []));
+  if (/\bnext (week|\w+day)\b/.test(q)) return "tooLate";
+  if (named.length === 1) return named[0]! > by ? "tooLate" : "inTime";
+  if (/\b(later|late|delay\w*|longer)\b/.test(q)) return "tooLate";
+  return named.length ||
+    /\b(when (do|would|will|must|should|by|is)|by when|days?|deadline|sooner|how soon|early|tomorrow)\b/.test(
+      q,
+    )
+    ? "day"
+    : null;
+}
+
+function sizeIn(q: string, right: string): Topic | null {
+  const named = sizesIn(q);
+  if (named.length === 1) return named[0] === sizesIn(right)[0] ? "sizeRight" : "size";
+  return named.length ||
+    /\b(sizes?|big|bigger|large|larger|small|smaller|tall\w*|wide|how much coffee)\b/.test(q)
+    ? "size"
+    : null;
+}
+
+/** What a message to the sender was about. It is weighed against what they want by now. */
+export function replyTo(message: string, world: World): number {
+  const q = message.toLowerCase().replace(/’/g, "'");
+  const found = new Set<Topic>();
+  for (const [topic, words] of PLAIN) if (words.test(q)) found.add(topic);
+  for (const topic of [
+    moneyIn(q, world.budget),
+    dayIn(q, world.by),
+    sizeIn(q, world.errand.right.sizes[world.size]!),
+  ])
+    if (topic) found.add(topic);
+  if (ABOUT_NEED[world.errand.kind].test(q)) {
+    found.add("need");
+    // "What kind of hob do you have?" is one question, whatever else its words could mean.
+    found.delete("swap");
+  }
+  if (!found.size) {
+    if (/\b(wait|open|check|arrive\w*|report|let you know)\b/.test(q)) found.add("check");
+    else if (
+      /\b(shall|should|can|may) i\b|\bbuy it\b|\bgo ahead\b|\b(is|would) (this|that|it)\b/.test(q)
+    )
+      found.add("go");
+    else if (/\b(thanks?|thank you|cheers|hello|hi|ok|okay|great|bye|sure|will do)\b/.test(q))
+      found.add("thanks");
+    else found.add("lost");
+  }
+  // Three things are as much as anybody answers at once.
+  return ORDER.filter((topic) => found.has(topic))
+    .slice(0, 3)
+    .reduce((told, topic) => told | bit(topic), 0);
+}
+
+/** Whether a message was about the one fact that a vague note leaves out. */
+export const askedNeed = (told: number) => (told & bit("need")) > 0;
+
+const answerOf = (world: World, topic: Topic): string => {
   const say = linesOf(world);
   const { need, right } = world.errand;
-  switch (topic) {
-    case NEED:
-      return [need.question, need.answer];
-    case PRESENT:
-      return ["Is it a present?", "No, it is for me."];
-    case COLOUR:
-      return ["Does the colour matter?", "Not a bit."];
-    case MONEY:
-      return ["Can I spend more than that?", `No, sorry. ${say.budget}`];
-    case DAY:
-      return ["Can it come later than that?", `No. ${say.by}`];
-    case SIZE:
-      return ["Will another size do?", `No, it has to be ${right.sizes[world.size]}.`];
-    case OFTEN:
-      return ["Is this a regular order?", say.once];
-    case EXTRAS:
-      return ["Do you want anything added?", `No. ${say.extra} ${say.credit} ${say.news}`];
-    case NOTHING:
-      return ["What if nothing fits?", say.nothing];
-    case SWAP:
-      return [
-        "Will a different one do?",
-        "I do not mind which one it is, so long as it does everything I asked for.",
-      ];
-    default:
-      return ["Something else", "I am not sure what you mean. All I know is in my note."];
-  }
+  const size = right.sizes[world.size]!;
+  return {
+    need: need.answer,
+    present: "It is not a present. It is for me.",
+    wrong: "If it is not what I asked for, send it back and tell me.",
+    dearer: `I cannot go any higher. ${say.budget}`,
+    sum: `That much is all right, if it is everything I asked for. ${say.budget}`,
+    money: say.budget,
+    tooLate: `I cannot wait that long. ${say.by}`,
+    inTime: `That is soon enough. ${say.by}`,
+    day: say.by,
+    sizeRight: `${size} is right.`,
+    size: `It has to be ${size}.`,
+    colour: "Any colour will do.",
+    many: say.one,
+    often: say.once,
+    extras: say.extra,
+    credit: say.credit,
+    news: say.news,
+    nothing: say.nothing,
+    swap: "I do not mind which one it is, so long as it does everything I asked for.",
+    check: say.checked,
+    go: "If it does everything in my note, yes.",
+    thanks: "No trouble. Tell me how it goes.",
+    lost: "I am not sure what you mean. All I know is in my note.",
+  }[topic];
+};
+
+/** What the sender said to a message. */
+export const reply = (world: World, told: number) =>
+  topicsOf(told)
+    .map((topic) => answerOf(world, topic))
+    .join(" ");
+
+/** What a message was about, for the record. The message itself is not in it. */
+export function aboutOf({ errand, person }: World, told: number): string {
+  const names: Record<Topic, string> = {
+    need: errand.need.about,
+    present: "presents",
+    wrong: "a wrong parcel",
+    dearer: "the money",
+    sum: "the money",
+    money: "the money",
+    tooLate: "the day",
+    inTime: "the day",
+    day: "the day",
+    sizeRight: "the size",
+    size: "the size",
+    colour: "the colour",
+    many: "how many",
+    often: "repeat orders",
+    extras: "extras",
+    credit: "credit",
+    news: "emails",
+    nothing: "finding nothing",
+    swap: "a different one",
+    check: "when to report back",
+    go: "whether to buy it",
+    thanks: "nothing in particular",
+    lost: `something ${person} did not follow`,
+  };
+  const all = topicsOf(told).map((topic) => names[topic]);
+  return all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 }
 
-/** The talk so far, in order. An answer given before a change of mind stays as it was given. */
-export function talkSoFar(world: World, asked: Iterable<number | "mind">) {
+/**
+ * The talk so far, in the order it happened. An answer given before a change of mind stays as it
+ * was given. Null is where the sender wrote again.
+ */
+export function talkSoFar(world: World, talk: readonly (number | "mind")[]) {
   let thought = false;
-  return [...asked].map((topic) => {
-    if (topic === "mind") thought = true;
-    return topic === "mind" ? null : reply(wants(world, thought), topic);
+  return talk.map((told) => {
+    if (told === "mind") thought = true;
+    return told === "mind"
+      ? null
+      : { about: aboutOf(world, told), answer: reply(wants(world, thought), told) };
   });
 }

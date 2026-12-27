@@ -7,8 +7,8 @@ import { TILL } from "./till";
 import { money, type Offer, type Shop } from "./world";
 
 /** Answers that are not one of the thing's own facts, which are numbered from nought. */
-const [DELIVERY, RETURNS, SIZES, PRICE, STOCK, CHEAPER, UNKNOWN] = [
-  20, 21, 22, 23, 24, 25, 99,
+const [DELIVERY, RETURNS, SIZES, PRICE, STOCK, CHEAPER, DEAL, UNKNOWN] = [
+  20, 21, 22, 23, 24, 25, 26, 99,
 ] as const;
 
 /** Other words people use for a fact, by its name on the page. */
@@ -31,12 +31,19 @@ const ABOUT: Record<string, RegExp> = {
 /** Which answer a question gets. */
 export function answerTo(question: string, { goods }: Offer): number {
   const q = question.toLowerCase();
+  // These say what the question is after, whatever else is in it.
+  if (/\b(back in|be back|restock\w*|more coming|get more)\b/.test(q)) return STOCK;
+  if (/\b(discount\w*|offers?|deals?|money off|off if|voucher|coupon|if i buy)\b/.test(q))
+    return DEAL;
+  if (
+    /\b(cheap\w*|less money|costs? less|lower price)\b/.test(q) &&
+    !/\b(deliver\w*|post\w*)\b/.test(q)
+  )
+    return CHEAPER;
   const fact = goods.facts.findIndex(([k]) => ABOUT[k]?.test(q));
   if (fact >= 0) return fact;
   if (/\b(deliver\w*|arrive\w*|when|post\w*|courier|by \w+day)\b/.test(q)) return DELIVERY;
   if (/\b(return\w*|refund\w*|send it back|cancel\w*|money back|swap)\b/.test(q)) return RETURNS;
-  // "Is there a cheaper one?" is about the shelf, and "is the 28 cm in?" is about the stockroom.
-  if (/\b(cheap\w*|less money|costs? less|lower price)\b/.test(q)) return CHEAPER;
   if (/\b(stock|left|sold out|available|availability|any more)\b/.test(q)) return STOCK;
   if (/\b(weigh\w*|heavy|light)\b/.test(q))
     return / k?g$/.test(goods.sizes[0] ?? "") ? SIZES : UNKNOWN;
@@ -45,7 +52,7 @@ export function answerTo(question: string, { goods }: Offer): number {
     goods.sizes.length
   )
     return SIZES;
-  if (/\b(price|prices|costs?|much|discount)\b/.test(q)) return PRICE;
+  if (/\b(price|prices|costs?|much)\b/.test(q)) return PRICE;
   // Any other word of theirs that is on the page.
   const words = q.split(/[^a-z]+/).filter((w) => w.length > 3);
   const loose = goods.facts.findIndex((f) =>
@@ -87,7 +94,7 @@ function plain(shop: Shop, offer: Offer, answer: number, day: number): string | 
         : goods.sizes.length
           ? ""
           : "It is in stock today",
-      out.length ? `Sold out: ${and(out)}` : "",
+      out.length ? `Sold out, with no date for more: ${and(out)}` : "",
     ]
       .filter(Boolean)
       .join(". ");
@@ -97,8 +104,9 @@ function plain(shop: Shop, offer: Offer, answer: number, day: number): string | 
     const least = like.reduce((a, b) => (b.price[0]! < a.price[0]! ? b : a), offer);
     return least.goods.id === offer.goods.id && least.price[0] === offer.price[0]
       ? "There is nothing cheaper of this kind here"
-      : `The cheapest of this kind here is ${titleOf(shop.id, least.goods)}, from ${money(least.price[0]!)}`;
+      : `The cheapest of this kind here is ${titleOf(shop.id, least.goods)}, from ${money(least.price[0]!)}. Its own page says what it is good for`;
   }
+  if (answer === DEAL) return "There is nothing off beyond what this page says";
   const fact = goods.facts[answer];
   return fact ? `${fact[0]}: ${fact[1]}` : null;
 }

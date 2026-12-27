@@ -26,6 +26,7 @@ describe("GET /.well-known/mcp.json", () => {
     const body = JSON.parse(await res.text());
     expect(body.contact).toBe(ROLE);
     expect(body.mcp.endpoint).toBe("https://legibility.io/api/mcp");
+    expect(body.mcp.tools.map((t: { name: string }) => t.name)).toContain("can_buy");
   });
 
   it("publishes no contact when the configured one is anything else, or nothing", async () => {

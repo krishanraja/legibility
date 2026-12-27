@@ -68,14 +68,14 @@ function Verdict({
         <>
           <h2 className="mt-4">Earlier check</h2>
           <p className="mt-3 max-w-[40rem] text-muted-foreground">
-            The old checker counted tags without checking their contents. Run a new check before
-            acting on this result.
+            We made this check with an older, less careful version of our checker. Please run a new
+            check before you change anything on your site.
           </p>
           <p className="mt-4 border-t-[3px] border-ink pt-4">
-            {check.detail ?? "Evidence not recorded"}
+            For your web team: {check.detail ?? "no details recorded"}
           </p>
           <p className="mt-2 text-muted-foreground">
-            Method · {check.method}
+            Way it was read: {check.method}
             {check.http_status != null && ` · HTTP ${check.http_status}`}
           </p>
         </>
@@ -132,7 +132,8 @@ function Overview() {
       <div>
         <h1>Your sites</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          Your newest saved checks appear first. Checks for the same site are grouped on each page.
+          These are the homepage checks you have saved, with the newest first. Checks of the same
+          site are shown together.
         </p>
         {groups.length > 0 && (
           <Link
@@ -147,9 +148,9 @@ function Overview() {
 
       {openFailed && (
         <p role="alert">
-          We could not open the checker. Try again or{" "}
+          We could not open the homepage check. Please try again, or{" "}
           <a href="/#check" className="underline">
-            open a blank check
+            start a new check
           </a>
           .
         </p>
@@ -177,8 +178,9 @@ function Overview() {
         <div className="wrap-anywhere border-t-[3px] border-ink pt-5">
           <div className="font-display text-2xl">No saved checks yet.</div>
           <p className="mt-3 max-w-xl text-muted-foreground">
-            Check a homepage, then choose “Save and email this check”. Use your sign-in address to
-            see it here. We also include checks saved to this address before you signed in.
+            Check a homepage, then choose “Email me this result” and give the email address you
+            signed in with. The check will then appear here. Checks you saved with this address
+            before you signed in appear here too.
           </p>
           <Link
             to="/"
@@ -210,12 +212,12 @@ function Overview() {
                       </time>
                       <span className="font-[650]">
                         {usedTagCount(c)
-                          ? "Earlier checker · tag contents unverified"
+                          ? "Older check, made in a less careful way"
                           : verdictLabel(c.readable, c.failure_reason, c.detail)}
                       </span>
                     </div>
-                    <p>{c.detail ?? "Evidence not recorded"}</p>
-                    <p className="text-muted-foreground">Method · {c.method}</p>
+                    <p>For your web team: {c.detail ?? "no details recorded"}</p>
+                    <p className="text-muted-foreground">Way it was read: {c.method}</p>
                   </li>
                 ))}
               </ul>
@@ -229,7 +231,7 @@ function Overview() {
         behind the index rather than the headline.
       */}
       <div className="wrap-anywhere border-t-[3px] border-ink pt-5">
-        <h2>Read a product with the API</h2>
+        <h2>For developers: look up a product with your software</h2>
         <p className="mt-3 max-w-2xl">
           To read a product by URL or barcode, create a secret key on the{" "}
           <Link to="/dashboard/keys" className="underline">

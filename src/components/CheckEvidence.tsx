@@ -5,7 +5,6 @@ import {
   hasMarkupIssue,
   hasProductIssue,
 } from "@/lib/api/markup-evidence";
-import { verdictLabel } from "@/lib/api/cohort";
 import { REASON_COPY, REASON_FIX, type FailureReason } from "@/lib/api/readability";
 
 type Evidence = {
@@ -25,32 +24,22 @@ export function CheckEvidence({ readable, reason, method, detail, guidanceId }: 
         {readable
           ? hasMarkupIssue(detail)
             ? MIXED_GUIDANCE
-            : "This check covers one homepage before scripts run. Individual product prices, availability and AI citations remain unverified."
+            : "We only checked this one page. We did not check your product pages, prices or stock, and we cannot say whether an AI assistant will recommend you."
           : hasProductIssue(detail)
             ? PRODUCT_COPY
-            : (reason && REASON_COPY[reason]) || "The result was inconclusive."}
+            : (reason && REASON_COPY[reason]) || "We could not finish the check."}
       </p>
-      <dl className="mt-5 grid grid-cols-2 gap-4 border-t-[3px] border-ink pt-4 text-base">
-        <div className="col-span-2">
-          <dt className="font-[650]">Evidence</dt>
-          <dd className="mt-1">{detail ?? "Not recorded"}</dd>
-        </div>
-        <div>
-          <dt className="font-[650]">Verdict</dt>
-          <dd className="mt-1">{verdictLabel(readable, reason, detail)}</dd>
-        </div>
-        <div>
-          <dt className="font-[650]">Method</dt>
-          <dd className="mt-1">{method}</dd>
-        </div>
-      </dl>
       {!readable && reason && (
         <div className="mt-4 border-t-[3px] border-ink pt-4">
-          <p id={guidanceId} className="max-w-[38em]">
+          <h3>What to do</h3>
+          <p id={guidanceId} className="mt-2 max-w-[38em]">
             {hasProductIssue(detail) ? PRODUCT_FIX : REASON_FIX[reason]}
           </p>
         </div>
       )}
+      <p className="small-print mt-4 border-t-[3px] border-ink pt-4">
+        <b>For your web team.</b> {detail ?? "No detail was recorded."} ({method})
+      </p>
     </div>
   );
 }

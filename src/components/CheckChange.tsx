@@ -13,17 +13,17 @@ function Note({ text }: { text: string }) {
     } catch {
       field.current?.focus();
       field.current?.select();
-      setStatus("Select and copy the note manually.");
+      setStatus("Please select the note and copy it.");
     }
   }
   return (
     <details className="disclosure mt-4">
       <summary>
-        Developer note
+        Note to send to your web team
         <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
       </summary>
       <textarea
-        aria-label="Developer note"
+        aria-label="Note to send to your web team"
         readOnly
         ref={field}
         value={text}
@@ -47,14 +47,14 @@ export function CheckChange({ before, after }: { before?: Reading; after: Readin
   return (
     <>
       {change && before && (
-        <section aria-label="Check the change" className="band-ink mt-6 p-4 sm:p-6">
+        <section aria-label="What has changed" className="band-ink mt-6 p-4 sm:p-6">
           {/* An ink band inside the result: white text, gold for the two readings' names. */}
-          <p className="text-base font-[650]">Check the change</p>
+          <p className="text-base font-[650]">What has changed since your last check</p>
           <h3 className="mt-2">{change}</h3>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             {[before, after].map((r, i) => (
               <div key={r.checked_at} className="min-w-0 border-t-[3px] border-background pt-3">
-                <p className="font-[750] text-gold">{i ? "Latest" : "Before"}</p>
+                <p className="font-[750] text-gold">{i ? "Now" : "Before"}</p>
                 <time className="text-base" dateTime={r.checked_at}>
                   {new Date(r.checked_at).toISOString().slice(0, 19).replace("T", " ")} UTC
                 </time>

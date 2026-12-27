@@ -9,14 +9,16 @@ cover the schedule, read evidence and rollback.
 - **REST** for developers: `POST /api/v1/<tool>`, auth via `Authorization: Bearer lgk_...`.
 - **MCP** for agents: `POST /api/mcp` (JSON-RPC 2.0). Discovery is free. Each trusted product call counts against the plan.
 
-REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_product`, and
-`report_outcome`. MCP exposes `read_product` and `resolve_product`; `compare_products` and
+REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_product`,
+`report_outcome` and `can_buy`. MCP exposes `read_product`, `resolve_product` and `can_buy`; `compare_products` and
 `brief_product` are REST-only for now (they compose `read_product`, so MCP parity is a thin
 follow-up when an agent needs them). `report_outcome` is REST-only and never billed.
 
 Built and switched off: `seal_page`, `check_sale` and a sealed `receipt` on every read
-([shop-record.md](./shop-record.md)), and `can_buy`, the free answer on where our own AI shopper
-stopped at a shop ([ai-shopper.md](./ai-shopper.md)).
+([shop-record.md](./shop-record.md)).
+
+`can_buy` is the free answer on how far our own test shopper got at one shop. It needs no key and
+uses no trusted read ([ai-shopper.md](./ai-shopper.md)).
 
 Live host today is `https://legibility.io`, set as `APP_ORIGIN` in `src/config/product.ts`,
 which is the one place it is defined. Do not reference `onplinth.io`,

@@ -2,26 +2,23 @@ import { describe, expect, it } from "vitest";
 import { STEPS, buyAnswer, recordLimits, visitRow, type VisitRow } from "@/lib/api/shop-visit";
 import {
   agentName,
-  agentNote,
+  assistantsOf,
   briefOf,
+  buyButtonNote,
   chartOf,
-  chosenLimit,
+  chosenNote,
   cookieWords,
-  countLabel,
-  countSentences,
-  dayWords,
   daysOf,
   examplesOf,
   figuresSentence,
   findShop,
-  frameNote,
   groupsOf,
   listHeading,
-  noPurchaseSentence,
-  notesOf,
   numberWord,
   outcomeOf,
   picksCaption,
+  reasonOf,
+  resultSentences,
   shopperName,
   shopsWords,
   shortLimits,
@@ -29,15 +26,13 @@ import {
   shutStep,
   stepQuestion,
   tallyOf,
-  totalsSentence,
   triedSteps,
   typo,
+  untestedSentence,
   untriedSteps,
   verdictOf,
-  verdictText,
   visitedWords,
   visitsOf,
-  wholeQuestion,
   wholeWords,
   type Visit,
 } from "./shopper-view";
@@ -46,25 +41,33 @@ import {
 const STATE = { O: "open", X: "shut", "?": "unclear", "-": "not_tried" } as const;
 type Letter = keyof typeof STATE;
 
+// The shopper's own sentences (legibility-worker, src/shopper/doors.ts).
 const WHY: Record<string, Partial<Record<Letter, string>>> = {
-  let_in: { O: "The page opened for a shopper that gave its real name." },
-  product: { O: 'Named "Blue Kettle" in the main heading.' },
+  let_in: { O: "The product page opened." },
+  product: { O: 'The main heading says "Blue Kettle".' },
   price: {
-    O: "\u00a312.00 on the page and in the shop's data for machines.",
-    "?": "The first price beside the product's name is \u00a34.00. The shop's data for machines says \u00a39.00.",
-    X: "The shop refused to show a price to a machine.",
+    O: "\u00a312.00 on the page, which matches the price the shop gives to search engines.",
   },
   buy: {
-    O: 'A button named "Add to basket".',
-    "?": "No buy button until Size is given.",
+    O: 'It found a button marked "Add to basket".',
+    "?": "We found no buy button. The page asks for this first: postcode.",
   },
   basket_rules: {
-    O: "The shop's rules for robots let machines open /basket.",
-    "?": 'The basket opens from "Bag", which has no address to check against the shop\'s rules.',
-    X: "The shop's rules for robots ask machines not to open /basket. A shopper that obeys them stops here.",
+    O: "The shop's website settings (its robots.txt file) let automated visitors open the basket page, /basket.",
+    "?": 'The basket opens from "Bag", which has no web address for us to check.',
+    X: "The shop's website settings (its robots.txt file) ask automated visitors not to open the basket page, /basket.",
   },
-  basket: { O: "The product went into the basket.", "?": "The basket did not say what it held." },
+  basket: { O: "The product is in the basket.", "?": "The basket did not say what it held." },
   checkout: { O: "The first page of the checkout opened without an account." },
+};
+/** The rules of a shop that asks two assistants by name to stay out of its basket. */
+const NAMED = {
+  named: [
+    { name: "ChatGPT-User", basket: false },
+    { name: "Claude-User", basket: false },
+    { name: "Perplexity-User", basket: true },
+    { name: "OtherBot", basket: false },
+  ],
 };
 
 /** A visit written as seven letters, one a step: O open, X shut, ? unclear, - not tried. */
@@ -75,7 +78,10 @@ function row(shop: string, letters: string, more: Partial<VisitRow> = {}): Visit
       step,
       state: STATE[letter],
       why:
-        WHY[step]?.[letter] ?? (letter === "-" ? "Not reached." : `${step} was ${STATE[letter]}.`),
+        WHY[step]?.[letter] ??
+        (letter === "-"
+          ? "Our test shopper had already stopped."
+          : `${step} was ${STATE[letter]}.`),
     };
   });
   const shut = doors.find((d) => d.state === "shut");
@@ -96,17 +102,19 @@ const answer = (shop: string, letters: string, more: Partial<VisitRow> = {}) =>
 const one = (shop: string, letters: string, more: Partial<VisitRow> = {}): Visit =>
   visitsOf([answer(shop, letters, more)])[0]!;
 
-/** Five shops: three stopped at the basket by their own rules, one unclear, one open. */
+/** Five shops: three ask assistants to stay out of the basket, one unclear, one open. */
 const FIVE = () =>
   visitsOf([
-    answer("tea.example", "OOOOX--"),
+    answer("tea.example", "OOOOX--", NAMED),
     answer("boots.example", "OOOOO--"),
-    answer("lamps.example", "OOO?X--"),
+    answer("lamps.example", "OOO?X--", NAMED),
     answer("maps.example", "OOO??--"),
     answer("pens.example", "OOOOX--", {
+      ...NAMED,
       facts: { agentDoor: false, cookieBox: true, name: "Blue Kettle" },
     }),
   ]);
+const ASKED = "AI assistants are asked to stay out of the basket";
 
 describe("visitsOf", () => {
   it("keeps the answers that hold a visit, by shop name, with each step numbered", () => {
@@ -127,7 +135,7 @@ describe("visitsOf", () => {
       cookieBox: false,
       keptOut: [],
     });
-    expect(visits[1]!.answer).toContain("our shopper stopped at");
+    expect(visits[1]!.answer).toContain("our test shopper had to stop at tea.example.");
   });
 
   it("gives a visit with missing details nothing in their place", () => {
@@ -175,8 +183,12 @@ describe("one visit", () => {
   it("is unclear, never open, when no step was tried at all", () => {
     const empty: Visit = { ...one("a.example", "OOOOO--"), steps: [] };
     expect(outcomeOf(empty)).toBe("unclear");
-    expect(verdictOf(empty).before).toBe("No step was tried on this visit.");
-    expect(verdictOf(empty).sub).toEqual([]);
+    expect(verdictOf(empty)).toEqual({
+      outcome: "unclear",
+      headline: "Nothing was tested on this visit.",
+      sub: [],
+    });
+    expect(briefOf(empty)).toBe("Nothing was tested");
   });
 
   it("splits the steps into those tried and those not tried, from the record", () => {
@@ -190,48 +202,49 @@ describe("one visit", () => {
     expect(shutStep(one("a.example", "OOOOX--"))?.n).toBe(5);
   });
 
-  it("says in a few words how the visit went", () => {
+  it("names the assistants asked to stay out, and says AI assistants only when one is", () => {
+    const named = one("a.example", "OOOOX--", NAMED);
+    expect(assistantsOf(named)).toEqual(["ChatGPT", "Claude"]);
+    expect(assistantsOf(one("a.example", "OOOOX--"))).toEqual([]);
+    expect(briefOf(named)).toBe(ASKED);
     expect(briefOf(one("a.example", "OOOOX--"))).toBe(
-      "stopped at the basket by the shop\u2019s rules",
-    );
-    expect(briefOf(one("a.example", "OOX----"))).toBe("stopped at the price");
-    expect(briefOf(one("a.example", "OOO??--"))).toBe("no step shut, 2 unclear");
-    expect(briefOf(one("a.example", "OOOOO--"))).toBe("open at all 5 checked steps");
-    expect(briefOf(one("a.example", "OOOOOOO"))).toBe("open at all 7 checked steps");
-    expect(
-      briefOf({
-        ...one("a.example", "OOOOO--"),
-        steps: [{ n: 1, step: "Let in", state: "open", why: "x" }],
-      }),
-    ).toBe("open at the 1 checked step");
-  });
-
-  it("says a stop at the basket was the shop's own rule, and that the shop is free to set it", () => {
-    const said = verdictOf(one("a.example", "OOOOX--"));
-    expect(said.outcome).toBe("stopped");
-    expect(`${said.before}${said.where}${said.after}`).toBe(
-      "The shopper stopped at step 5 of 7, the basket, as the shop\u2019s own rules ask.",
-    );
-    expect(said.where).toBe("step 5 of 7, the basket");
-    expect(said.sub).toEqual([
-      "A shop is free to set that rule, and a shopper that obeys it stops here.",
-    ]);
-  });
-
-  it("names the unclear steps before a stop, and says unclear is not a fault", () => {
-    expect(verdictOf(one("a.example", "OO??X--")).sub).toEqual([
-      "A shop is free to set that rule, and a shopper that obeys it stops here.",
-      "Before that, the shopper could not tell at step 3, the price, and step 4, the buy button. Unclear is not a fault.",
-    ]);
-    expect(verdictOf(one("a.example", "OOO?X--")).sub[1]).toBe(
-      "Before that, the shopper could not tell at step 4, the buy button. Unclear is not a fault.",
+      "Automated visitors are asked to stay out of the basket",
     );
   });
 
-  it("does not put a stop at another step down to the shop's rules", () => {
-    const visit = one("a.example", "OOX----");
-    expect(verdictText(visit)).toBe("The shopper stopped at step 3 of 7, the price.");
-    expect(verdictOf(visit).sub).toEqual([]);
+  it("says in a few words how the visit went", () => {
+    expect(briefOf(one("a.example", "OOX----"))).toBe("Our test shopper had to stop at the price");
+    expect(briefOf(one("a.example", "OOO??--"))).toBe(
+      "Not sure about the buy button or the basket",
+    );
+    expect(briefOf(one("a.example", "OOOOO--"))).toBe("We found nothing in the way");
+  });
+
+  it("says the basket setting is a request, and that the shop may have chosen it", () => {
+    expect(verdictOf(one("a.example", "OOOOX--", NAMED))).toEqual({
+      outcome: "stopped",
+      headline: "This shop\u2019s website settings ask AI assistants to stay out of the basket.",
+      sub: [
+        "This is a request, so some assistants may still go in. One that follows it can show the product to a customer, but has to stop at the basket. The shop may have chosen this on purpose.",
+      ],
+    });
+    expect(verdictOf(one("a.example", "OOOOX--")).headline).toBe(
+      "This shop\u2019s website settings ask automated visitors to stay out of the basket.",
+    );
+  });
+
+  it("names what it was not sure about before a stop", () => {
+    expect(verdictOf(one("a.example", "OO??X--")).sub[1]).toBe(
+      "We were also not sure about the price or the buy button.",
+    );
+  });
+
+  it("does not put a stop anywhere else down to the shop's settings", () => {
+    expect(verdictOf(one("a.example", "OOX----"))).toEqual({
+      outcome: "stopped",
+      headline: "Our test shopper had to stop at the price.",
+      sub: [],
+    });
   });
 
   it("gives no reason from the record in the sentences under the headline", () => {
@@ -242,45 +255,46 @@ describe("one visit", () => {
     }
   });
 
-  it("counts the open and unclear steps when none was shut", () => {
-    const said = verdictOf(one("a.example", "OOO??--"));
-    expect(said.outcome).toBe("unclear");
-    expect(said.before).toBe(
-      "No step was shut. 3 of the 5 checked steps were open and 2 were unclear.",
-    );
-    expect(said.sub).toEqual([
-      "The shopper could not tell at step 4, the buy button, and step 5, the basket. Unclear is not a fault.",
-    ]);
-    expect(verdictOf(one("a.example", "?------")).before).toBe(
-      "No step was shut. The one step checked was unclear.",
-    );
-    const none = one("a.example", "O?-----");
-    expect(
-      verdictOf({
-        ...none,
-        steps: none.steps.map((s) => (s.n === 1 ? { ...s, state: "unclear" as const } : s)),
-      }).before,
-    ).toBe("No step was shut. All 2 checked steps were unclear.");
-    expect(verdictOf(one("a.example", "O?-----")).before).toBe(
-      "No step was shut. 1 of the 2 checked steps was open and 1 was unclear.",
-    );
+  it("says not sure is not a fault", () => {
+    expect(verdictOf(one("a.example", "OOO??--"))).toEqual({
+      outcome: "unclear",
+      headline:
+        "Nothing stopped our test shopper, but we were not sure about the buy button or the basket.",
+      sub: ["This does not mean something is wrong. The reasons are below."],
+    });
   });
 
-  it("says every step tried was open, and which steps were left alone", () => {
-    const five = verdictOf(one("a.example", "OOOOO--"));
-    expect(five.outcome).toBe("open");
-    expect(five.before).toBe("Every step the shopper could check was open, 5 of 5.");
-    expect(five.sub).toEqual(["Steps 6 and 7 were not tried in this trial."]);
-    const six = verdictOf({
-      ...one("a.example", "OOOOOO?"),
-      steps: one("a.example", "OOOOOO?").steps.map((s) =>
-        s.n === 7 ? { ...s, state: "not_tried" as const } : s,
-      ),
+  it("never lets a clean visit stand for a finished order", () => {
+    expect(verdictOf(one("a.example", "OOOOO--"))).toEqual({
+      outcome: "open",
+      headline: "We found nothing in the way at this shop.",
+      sub: [
+        "We did not test adding to the basket or the checkout. So this does not prove that an assistant could finish an order.",
+      ],
     });
-    expect(six.sub).toEqual(["Step 7 was not tried in this trial."]);
-    const seven = verdictOf(one("a.example", "OOOOOOO"));
-    expect(seven.before).toBe("Every step the shopper could check was open, 7 of 7.");
-    expect(seven.sub).toEqual([]);
+    expect(verdictOf(one("a.example", "OOOOOOO")).sub).toEqual([]);
+  });
+
+  it("splits a settings reason into the sentence for the owner and the page for the web team", () => {
+    expect(reasonOf(WHY.basket_rules!.X!)).toEqual({
+      text: "The shop\u2019s website settings ask automated visitors, such as AI assistants, not to open the basket page.",
+      page: "/basket",
+    });
+    expect(reasonOf(WHY.basket_rules!.O!)).toEqual({
+      text: "The shop\u2019s website settings let automated visitors, such as AI assistants, open the basket page.",
+      page: "/basket",
+    });
+    expect(reasonOf("The shop's page did not open.")).toEqual({
+      text: "The shop\u2019s page did not open.",
+      page: null,
+    });
+  });
+
+  it("says what was not tested, or nothing", () => {
+    expect(untestedSentence(untriedSteps(one("a.example", "OOX----")), " at any shop")).toBe(
+      "We did not test the buy button, the basket, adding to the basket or the checkout at any shop.",
+    );
+    expect(untestedSentence([])).toBeNull();
   });
 });
 
@@ -293,79 +307,52 @@ describe("every visit together", () => {
   it("groups by outcome: stopped first, then unclear, then open, each by shop name", () => {
     const groups = groupsOf(FIVE());
     expect(groups.map((g) => [g.title, g.visits.map((v) => v.shop)])).toEqual([
-      [
-        "Stopped at the basket by the shop\u2019s rules",
-        ["lamps.example", "pens.example", "tea.example"],
-      ],
-      ["No step shut, some unclear", ["maps.example"]],
-      ["Open at all five checked steps", ["boots.example"]],
+      [ASKED, ["lamps.example", "pens.example", "tea.example"]],
+      ["We could not be sure", ["maps.example"]],
+      ["We found nothing in the way", ["boots.example"]],
     ]);
-    expect(groups[0]!.note).toBe(
-      "A shop is free to set that rule, and a shopper that obeys it stops here.",
-    );
-    expect(groups.slice(1).map((g) => g.note)).toEqual([null, null]);
     expect(groups.map((g) => g.outcome)).toEqual(["stopped", "unclear", "open"]);
+    expect(groupsOf([])).toEqual([]);
   });
 
   it("makes one group for each step that stopped the shopper, the commonest first", () => {
     const groups = groupsOf(
       visitsOf([
         answer("a.example", "OOX----"),
-        answer("b.example", "OOOOX--"),
+        answer("b.example", "OOOOX--", NAMED),
         answer("c.example", "OOOOX--"),
         answer("d.example", "X------"),
       ]),
     );
-    expect(groups.map((g) => [g.title, g.visits.length, g.note !== null])).toEqual([
-      ["Stopped at the basket by the shop\u2019s rules", 2, true],
-      ["Stopped at being let in", 1, false],
-      ["Stopped at the price", 1, false],
+    expect(groups.map((g) => [g.title, g.visits.length])).toEqual([
+      // One of the two names no assistant, so the group may not say that both do.
+      ["Automated visitors are asked to stay out of the basket", 2],
+      ["Our test shopper had to stop at the product page", 1],
+      ["Our test shopper had to stop at the price", 1],
     ]);
     expect(new Set(groups.map((g) => g.key)).size).toBe(3);
   });
 
-  it("does not say all five when the open visits tried different numbers of steps", () => {
-    const title = (answers: ReturnType<typeof answer>[]) =>
-      groupsOf(visitsOf(answers)).find((g) => g.outcome === "open")!.title;
-    expect(title([answer("a.example", "OOOOO--"), answer("b.example", "OOOOOOO")])).toBe(
-      "Open at every step tried",
-    );
-    expect(title([answer("a.example", "OOOOOOO"), answer("b.example", "OOOOOOO")])).toBe(
-      "Open at all seven checked steps",
-    );
-    expect(groupsOf([])).toEqual([]);
-  });
-
-  it("writes the sentence of totals from the counts", () => {
-    expect(totalsSentence(FIVE())).toBe(
-      "At 3 of the 5 it stopped at the basket, where the shop\u2019s own rules for robots ask machines to keep out; at 1 every step it checked was open; and at 1 it could not tell.",
-    );
-    expect(
-      totalsSentence(visitsOf([answer("a.example", "OOOOO--"), answer("b.example", "OOOOO--")])),
-    ).toBe("At 2 of the 2 every step it checked was open.");
-    expect(
-      totalsSentence(
-        visitsOf([
-          answer("a.example", "OOX----"),
-          answer("b.example", "OOOOX--"),
-          answer("c.example", "OOOOX--"),
-          answer("d.example", "OOO?O--"),
-        ]),
-      ),
-    ).toBe(
-      "At 2 of the 4 it stopped at the basket, where the shop\u2019s own rules for robots ask machines to keep out; at 1 it stopped at the price; and at 1 it could not tell.",
-    );
-    expect(totalsSentence([])).toBe("");
-  });
-
-  it("writes the sentence of totals for a single shop without counting it", () => {
-    expect(totalsSentence(visitsOf([answer("a.example", "OOOOX--")]))).toBe(
-      "It stopped at the basket, where the shop\u2019s own rules for robots ask machines to keep out.",
-    );
-    expect(totalsSentence(visitsOf([answer("a.example", "OOOOO--")]))).toBe(
-      "Every step it checked was open.",
-    );
-    expect(totalsSentence(visitsOf([answer("a.example", "OOO?O--")]))).toBe("It could not tell.");
+  it("writes the result in sentences from the counts", () => {
+    expect(resultSentences(FIVE())).toEqual([
+      "At 3 of the 5, the shop\u2019s website settings ask AI assistants to stay out of the basket.",
+      "At one, we found nothing in the way.",
+      "At the other one, we could not be sure.",
+    ]);
+    const said = (...letters: string[]) =>
+      resultSentences(visitsOf(letters.map((l, i) => answer(`s${i}.example`, l))));
+    expect(said("OOOOO--", "OOOOO--")).toEqual(["At all of the 2, we found nothing in the way."]);
+    expect(said("OOOOO--", "OOO?O--", "OOOOO--")).toEqual([
+      "At 2 of the 3, we found nothing in the way.",
+      "At the other one, we could not be sure.",
+    ]);
+    expect(said("OOO?O--", "OOO?O--")).toEqual(["At all of the 2, we could not be sure."]);
+    expect(said("OOX----", "OOOOX--", "OOOOX--")).toEqual([
+      "At 2 of the 3, the shop\u2019s website settings ask automated visitors to stay out of the basket.",
+      "At one, our test shopper had to stop at the price.",
+    ]);
+    expect(said("OOOOO--")).toEqual(["We found nothing in the way at this shop."]);
+    expect(said()).toEqual([]);
   });
 
   it("counts each step, and sets apart the steps nobody tried", () => {
@@ -373,14 +360,13 @@ describe("every visit together", () => {
     expect(chart.whole).toEqual({ shops: 5, stopped: 3, unclear: 1, open: 1 });
     expect(chart.rows.map((r) => r.n)).toEqual([1, 2, 3, 4, 5]);
     expect(chart.rows[3]).toMatchObject({
-      step: "Buy button found",
-      question: "Could it find a button or a link for buying?",
+      step: "Find the buy button",
       counts: { open: 3, unclear: 2, shut: 0, not_tried: 0 },
     });
     expect(chart.rows[4]!.counts).toEqual({ open: 1, unclear: 1, shut: 3, not_tried: 0 });
     expect(chart.untried).toEqual([
-      { n: 6, step: "Item in the basket" },
-      { n: 7, step: "Checkout reached as a guest" },
+      { n: 6, step: "Put the product in the basket" },
+      { n: 7, step: "Reach the checkout without an account" },
     ]);
     for (const r of chart.rows)
       expect(Object.values(r.counts).reduce((a, b) => a + b, 0)).toBe(chart.whole.shops);
@@ -411,34 +397,11 @@ describe("every visit together", () => {
       untried: [],
     });
   });
-
-  it("writes the sentences under the count from what was counted", () => {
-    expect(countSentences(FIVE())).toEqual([
-      "At 3 shops the shopper stopped at the basket, as the shop\u2019s own rules ask.",
-      "At the other 1 shop no step was shut and at least one was unclear.",
-      "In the rows below, each mark is one shop.",
-    ]);
-    expect(
-      countSentences(visitsOf([answer("a.example", "OOX----"), answer("b.example", "OOOOX--")])),
-    ).toEqual([
-      "At 2 shops a step was shut, and the shopper stopped there.",
-      "In the rows below, each mark is one shop.",
-    ]);
-    expect(countSentences(visitsOf([answer("a.example", "OOX----")]))[0]).toBe(
-      "At 1 shop the shopper stopped at the price.",
-    );
-    expect(countSentences(visitsOf([answer("a.example", "OOO?O--")]))).toEqual([
-      "At 1 shop no step was shut and at least one was unclear.",
-      "In the rows below, each mark is one shop.",
-    ]);
-  });
 });
 
 describe("dates and names", () => {
-  it("writes a day and a time the way the page shows them", () => {
-    expect(dayWords("2026-12-26")).toBe("26 December 2026");
-    expect(dayWords("2027-01-05")).toBe("5 January 2027");
-    expect(visitedWords("2026-12-26T18:28:11.881Z")).toBe("2026-12-26 18:28 UTC");
+  it("writes a time the way the page shows it", () => {
+    expect(visitedWords("2026-12-26T18:28:11.881Z")).toBe("26 December 2026, 18:28 UTC");
   });
 
   it("shows the day of the newest visit, and whether every visit was made that day", () => {
@@ -455,27 +418,25 @@ describe("dates and names", () => {
     });
   });
 
-  it("gives the shopper's name from the newest visit, without the address it carries", () => {
-    expect(shopperName(FIVE())).toBe("ExampleBot/1.0");
+  it("gives the shopper's name from the newest visit, without its version or address", () => {
+    expect(shopperName(FIVE())).toBe("ExampleBot");
     expect(
       shopperName(
         visitsOf([
           answer("a.example", "OOOOO--"),
           answer("b.example", "OOOOO--", {
             at: "2027-01-03T09:00:00.000Z",
-            agent: "ExampleBot/2.0 (+https://bot.example/about)",
+            agent: "NewerBot/2.0 (+https://bot.example/about)",
           }),
         ]),
       ),
-    ).toBe("ExampleBot/2.0");
+    ).toBe("NewerBot");
     expect(shopperName([{ ...one("a.example", "OOOOO--"), shopper: null }])).toBeNull();
-    expect(shopperName([{ ...one("a.example", "OOOOO--"), visitedAt: null }])).toBe(
-      "ExampleBot/1.0",
-    );
+    expect(shopperName([{ ...one("a.example", "OOOOO--"), visitedAt: null }])).toBe("ExampleBot");
     const undated = { ...one("a.example", "OOOOO--"), visitedAt: null, shopper: "OldBot/0.9" };
     const dated = one("b.example", "OOOOO--");
-    expect(shopperName([undated, dated])).toBe("ExampleBot/1.0");
-    expect(shopperName([dated, undated])).toBe("ExampleBot/1.0");
+    expect(shopperName([undated, dated])).toBe("ExampleBot");
+    expect(shopperName([dated, undated])).toBe("ExampleBot");
     expect(shopperName([])).toBeNull();
   });
 
@@ -488,18 +449,16 @@ describe("dates and names", () => {
   });
 
   it("names a step in plain words, and keeps the name of a step it does not know", () => {
-    expect(shortStep("Basket open to machines")).toBe("the basket");
-    expect(shortStep("Item in the basket")).toBe("putting the item in the basket");
+    expect(shortStep("Be allowed to open the basket")).toBe("the basket");
+    expect(shortStep("Put the product in the basket")).toBe("adding to the basket");
     expect(shortStep("A new step")).toBe("\u201cA new step\u201d");
-    expect(stepQuestion("Let in")).toBe(
-      "Did the shop let a named AI shopper open the product page?",
-    );
-    expect(stepQuestion("A new step")).toBeNull();
+    expect(stepQuestion("Open the product page")).toBe("Can it open the product page?");
+    expect(stepQuestion("A new step")).toBe("A new step");
   });
 
   it("makes straight quote marks typographic and changes no word", () => {
-    expect(typo('Named "Blue Kettle" in the shop\'s main heading.')).toBe(
-      "Named \u201cBlue Kettle\u201d in the shop\u2019s main heading.",
+    expect(typo('The shop\'s main heading says "Blue Kettle".')).toBe(
+      "The shop\u2019s main heading says \u201cBlue Kettle\u201d.",
     );
     expect(typo('A 12" pan')).toBe('A 12" pan');
     expect(typo("No marks here.")).toBe("No marks here.");
@@ -507,203 +466,76 @@ describe("dates and names", () => {
 });
 
 describe("the limits in short", () => {
-  const limits = (visits: Visit[]) =>
-    recordLimits(
-      visits.map((v) => ({
-        shop: v.shop,
-        visited: true,
-        can_buy: "not_known",
-        answer: v.answer,
-        steps: v.steps,
-        limits: "",
-      })),
-    );
-
-  it("says one visit each, the steps nobody tried, and how the shops were chosen", () => {
-    const visits = FIVE();
-    expect(shortLimits(visits, limits(visits))).toEqual([
-      "One visit to each shop, on 26 December 2026.",
-      "Steps 6 and 7 were not tried at any shop.",
-      "The shops were chosen for letting a named reader in.",
+  it("says when, and that the shopper stopped before the basket", () => {
+    expect(shortLimits(FIVE())).toEqual([
+      "We did this on 26 December 2026.",
+      "We stopped before the basket and did not buy anything.",
     ]);
   });
 
-  it("stays true once the shopper presses buttons at some shops", () => {
+  it("stays true once the shopper presses buttons, over more than one day", () => {
     const visits = visitsOf([
       answer("a.example", "OOOOOO?"),
       answer("b.example", "OOOOX--", { at: "2026-12-28T10:00:00.000Z" }),
     ]);
-    expect(shortLimits(visits, limits(visits))).toEqual([
-      "One visit to each shop, the newest on 28 December 2026.",
-      "Steps 6 and 7 were not tried at every shop.",
-      "The shops were chosen for letting a named reader in.",
+    expect(shortLimits(visits)).toEqual([
+      "The latest test was on 28 December 2026.",
+      "We never buy anything.",
     ]);
-    const all = visitsOf([answer("a.example", "OOOOOOO")]);
-    expect(shortLimits(all, [])).toEqual(["One visit to the shop, on 26 December 2026."]);
-  });
-
-  it("says a single step was not tried in the singular", () => {
-    const visits = visitsOf([answer("a.example", "OOOOOO?"), answer("b.example", "OOOOOO?")]).map(
-      (v) => ({
-        ...v,
-        steps: v.steps.map((s) => (s.n === 7 ? { ...s, state: "not_tried" as const } : s)),
-      }),
-    );
-    expect(shortLimits(visits, [])[1]).toBe("Step 7 was not tried at any shop.");
-    const some = [visits[0]!, one("b.example", "OOOOOO?")];
-    expect(shortLimits(some, [])[1]).toBe("Step 7 was not tried at every shop.");
-  });
-
-  it("lists three or more steps with one and", () => {
-    const visits = visitsOf([answer("a.example", "OOX----"), answer("b.example", "OOOOOOO")]);
-    expect(shortLimits(visits, [])[1]).toBe("Steps 4, 5, 6 and 7 were not tried at every shop.");
   });
 
   it("leaves out the date when no visit is dated", () => {
-    expect(shortLimits([{ ...one("a.example", "OOOOOOO"), visitedAt: null }], [])).toEqual([]);
+    expect(shortLimits([{ ...one("a.example", "OOOOOOO"), visitedAt: null }])).toEqual([
+      "We never buy anything.",
+    ]);
   });
 
-  it("repeats how the shops were chosen only while the server's limits say so", () => {
-    const visits = FIVE();
-    expect(chosenLimit(limits(visits))).toBe(
-      "These shops were chosen because they let a named reader in.",
+  it("says how the shops were picked only while the server's limits say so", () => {
+    expect(chosenNote(recordLimits([answer("a.example", "OOOOO--")]))).toBe(
+      "We only picked shops that allow this, so every shop says yes here.",
     );
-    expect(chosenLimit(["The shops were chosen because they let a named reader in."])).toBe(
-      "The shops were chosen because they let a named reader in.",
-    );
-    expect(chosenLimit(["One visit."])).toBeNull();
-    expect(shortLimits(visits, ["One visit."])).not.toContain(
-      "The shops were chosen for letting a named reader in.",
-    );
-  });
-
-  it("says why no answer means a purchase went through, in words the visits bear out", () => {
-    expect(noPurchaseSentence(FIVE())).toBe(
-      "Steps 6 and 7 were not tried, so none of these answers says that a purchase went through.",
-    );
-    expect(noPurchaseSentence(visitsOf([answer("a.example", "OOOOOOO")]))).toBe(
-      "The shopper never pays, so none of these answers says that a purchase went through.",
-    );
-    const seventh = visitsOf([answer("a.example", "OOOOOO?")]).map((v) => ({
-      ...v,
-      steps: v.steps.map((s) => (s.n === 7 ? { ...s, state: "not_tried" as const } : s)),
-    }));
-    expect(noPurchaseSentence(seventh)).toBe(
-      "Step 7 was not tried, so none of these answers says that a purchase went through.",
-    );
+    expect(chosenNote(["We tested one product."])).toBeNull();
   });
 });
 
-describe("the findings under the count", () => {
-  it("says the basket is the only step that stopped the shopper, and that a shop may set that rule", () => {
-    const [basket] = notesOf(FIVE());
-    expect(basket).toEqual({
-      figure: 3,
-      lead: "The basket is the only step where the shopper stopped.",
-      rest: "At 3 shops the shop\u2019s rules for robots ask machines not to open the basket. A shop is free to set that rule, and a shopper that obeys it stops here. At 1 shop the rules let machines open it, and at 1 the shopper could not tell.",
-    });
-  });
-
-  it("does not call the basket the only stop when another step stopped the shopper too", () => {
-    const [basket] = notesOf(
-      visitsOf([answer("a.example", "OOX----"), answer("b.example", "OOOOX--")]),
-    );
-    expect(basket).toEqual({
-      figure: 1,
-      lead: "At 1 shop the shopper stopped at the basket.",
-      rest: "There the shop\u2019s rules for robots ask machines not to open the basket. A shop is free to set that rule, and a shopper that obeys it stops here.",
-    });
-  });
-
-  it("adds what the other shops' rules said only where there were such shops", () => {
-    const rest = (answers: ReturnType<typeof answer>[]) => notesOf(visitsOf(answers))[0]!.rest;
-    expect(rest([answer("a.example", "OOOOX--"), answer("b.example", "OOOOO--")])).toMatch(
-      /stops here\. At 1 shop the rules let machines open it\.$/,
-    );
-    expect(rest([answer("a.example", "OOOOX--"), answer("b.example", "OOOO?--")])).toMatch(
-      /stops here\. At 1 shop the shopper could not tell\.$/,
-    );
-  });
-
-  it("sorts the unclear buy buttons into kinds when every reason falls into one", () => {
-    const visits = visitsOf([
-      answer("a.example", "OOO?O--"),
-      answer("b.example", "OOO?O--"),
-      answer("c.example", "OOO?O--"),
-      answer("d.example", "OOO?O--"),
-    ]).map((v, i) => ({
+describe("why the buy button was not always found", () => {
+  /** One visit for each reason, unclear at the buy button. */
+  const because = (...reasons: string[]) =>
+    visitsOf(reasons.map((_, i) => answer(`s${i}.example`, "OOO?O--"))).map((v, i) => ({
       ...v,
-      cookieBox: i === 2,
-      steps: v.steps.map((s) =>
-        s.n !== 4
-          ? s
-          : {
-              ...s,
-              why: [
-                "No buy button until Size is given.",
-                "No buy button to press today. The page says the product cannot be bought today.",
-                "No button for buying was found. A cookie box stood in front of the page and was left unanswered.",
-                '"Add to bag" is there but switched off, until Colour is chosen.',
-              ][i]!,
-            },
-      ),
+      steps: v.steps.map((s) => (s.n === 4 ? { ...s, why: reasons[i]! } : s)),
     }));
-    const notes = notesOf(visits);
-    expect(notes[0]).toEqual({
-      figure: 4,
-      lead: "The buy button was unclear at 4 shops.",
-      rest: "At 1 the page said the product could not be bought that day. At 2 a choice had to be made or a detail given first. At 1 a cookie box stood in front of the page and was left unanswered. None of these is a fault.",
-    });
-    expect(notes[1]).toEqual({
-      figure: 1,
-      lead: "A cookie box stood in front of the page at 1 shop.",
-      rest: "The shopper pressed nothing, so every cookie box was left unanswered.",
-    });
-  });
 
-  it("gives no breakdown of the buy button when a reason is one it does not know", () => {
-    const visits = visitsOf([answer("a.example", "OOO?O--")]).map((v) => ({
-      ...v,
-      steps: v.steps.map((s) => (s.n === 4 ? { ...s, why: "Something new happened." } : s)),
-    }));
-    expect(notesOf(visits)).toEqual([
-      {
-        figure: 1,
-        lead: "The buy button was unclear at 1 shop.",
-        rest: "Each shop\u2019s record gives the reason. Unclear is not a fault.",
-      },
-    ]);
-  });
-
-  it("gives no breakdown when one reason would be counted under two kinds", () => {
-    const visits = visitsOf([answer("a.example", "OOO?O--"), answer("b.example", "OOO?O--")]).map(
-      (v) => ({
-        ...v,
-        steps: v.steps.map((s) =>
-          s.n === 4
-            ? {
-                ...s,
-                why: "No buy button until Size is given. A cookie box stood in front of the page and was left unanswered.",
-              }
-            : s,
+  it("sorts the reasons into kinds when every one falls into one", () => {
+    expect(
+      buyButtonNote(
+        because(
+          "We found no buy button. The page asks for this first: postcode.",
+          "We found no working buy button. The page says the product cannot be bought today.",
+          "We found no buy button. A cookie message was in front of the page, and our test shopper left it alone.",
+          'It found a button marked "Add to bag", but it does not work until you choose this first: Colour.',
         ),
-      }),
-    );
-    expect(notesOf(visits)[0]!.rest).toBe(
-      "Each shop\u2019s record gives the reason. Unclear is not a fault.",
+      ),
+    ).toBe(
+      "At 4 shops we were not sure about the buy button. At one, the product was not on sale that day, so we could not check. At two, the customer has to choose or type something first, such as a size. At one, a cookie message was in the way.",
     );
   });
 
-  it("stops saying the shopper pressed nothing once a visit went past the buy button", () => {
-    const visits = visitsOf([
-      answer("a.example", "OOOOOO?", {
-        facts: { agentDoor: false, cookieBox: true, name: "Blue Kettle" },
-      }),
-    ]);
-    expect(notesOf(visits)).toEqual([
-      { figure: 1, lead: "A cookie box stood in front of the page at 1 shop.", rest: "" },
-    ]);
-    expect(notesOf(visitsOf([answer("a.example", "OOOOO--")]))).toEqual([]);
+  it("gives no breakdown when a reason is new, or would be counted twice", () => {
+    const plain =
+      "At 1 shop we were not sure about the buy button. Each shop\u2019s result gives the reason.";
+    expect(buyButtonNote(because("Something new happened."))).toBe(plain);
+    expect(
+      buyButtonNote(
+        because(
+          "We found no buy button. The page asks for this first: size. A cookie message was in front of the page, and our test shopper left it alone.",
+        ),
+      ),
+    ).toBe(plain);
+  });
+
+  it("says nothing when the button was never in doubt", () => {
+    expect(buyButtonNote(visitsOf([answer("a.example", "OOOOO--")]))).toBeNull();
   });
 });
 
@@ -717,7 +549,7 @@ describe("the three records the page opens with", () => {
   });
 
   it("prefers a stopped record with no unclear step, then short reasons, then the first by name", () => {
-    const long = "x".repeat(101);
+    const long = "x".repeat(126);
     const visits = visitsOf([
       answer("a.example", "OOO?X--"),
       answer("b.example", "OOOOX--"),
@@ -800,34 +632,6 @@ describe("looking a shop up", () => {
   });
 });
 
-describe("the sentences that follow the reader", () => {
-  const [visit] = FIVE();
-
-  it("says whose row is first in the frame a paying shop would see", () => {
-    expect(frameNote({ kind: "none" })).toBe(
-      "Row one fills in when you look up a shop that has been visited. The three rival rows are empty because no rivals have been chosen.",
-    );
-    expect(frameNote({ kind: "visit", visit: visit! })).toBe(
-      "Row one is boots.example, the shop you last looked up, as the shopper found it. The three rival rows are empty because no rivals have been chosen.",
-    );
-    expect(frameNote({ kind: "unvisited", shop: "unseen.example" })).toBe(
-      "Row one is unseen.example, the shop you last looked up. This page holds no record for it, so its row is empty. The three rival rows are empty because no rivals have been chosen.",
-    );
-  });
-
-  it("says whose answer the agent section shows, and that it comes from a dated visit", () => {
-    expect(agentNote({ kind: "none" }, visit!)).toBe(
-      "This is the answer for boots.example, the record at the top of this page. It comes from one dated visit.",
-    );
-    expect(agentNote({ kind: "visit", visit: visit! }, visit!)).toBe(
-      "This is the answer for the shop you last looked up. It comes from one dated visit.",
-    );
-    expect(agentNote({ kind: "unvisited", shop: "unseen.example" }, visit!)).toBe(
-      "This is the answer for the shop you last looked up.",
-    );
-  });
-});
-
 describe("the words that carry the date and the counts", () => {
   const later = () =>
     visitsOf([
@@ -836,67 +640,54 @@ describe("the words that carry the date and the counts", () => {
     ]);
   const undated = (): Visit[] => [{ ...one("a.example", "OOOOO--"), visitedAt: null }];
 
-  it("heads the list of every shop with the day, or the newest day", () => {
-    expect(listHeading(FIVE())).toBe("The 5 shops visited on 26 December 2026, by outcome.");
-    expect(listHeading(later())).toBe("The 2 shops visited up to 3 January 2027, by outcome.");
-    expect(listHeading(undated())).toBe("The 1 shop visited, by outcome.");
-  });
-
-  it("labels the count", () => {
-    expect(countLabel(FIVE())).toBe("The count across all 5 shops, 26 December 2026");
-    expect(countLabel(later())).toBe("The count across all 2 shops, up to 3 January 2027");
-    expect(countLabel(undated())).toBe("The count across the 1 shop");
+  it("heads the list of every shop", () => {
+    expect(listHeading(FIVE())).toBe("The 5 shops we have tested");
+    expect(listHeading(undated())).toBe("The one shop we have tested");
   });
 
   it("says where every figure comes from", () => {
     expect(figuresSentence(FIVE())).toBe(
-      "Every figure on this page comes from the trial of 26 December 2026: 5 shops, one product page each, one visit.",
+      "All the shop results on this page come from our own tests of 5 shops on 26 December 2026.",
     );
     expect(figuresSentence(later())).toBe(
-      "Every figure on this page comes from visits made up to 3 January 2027: 2 shops, one product page each, one visit.",
+      "All the shop results on this page come from our own tests of 2 shops, the latest on 3 January 2027.",
     );
     expect(figuresSentence(undated())).toBe(
-      "Every figure on this page comes from the shopper\u2019s visits: 1 shop, one product page each, one visit.",
+      "All the shop results on this page come from our own tests of 1 shop.",
     );
   });
 
-  it("words the whole visit from what the visits tried", () => {
+  it("words the whole visit from what stopped the shopper", () => {
     expect(wholeWords(FIVE())).toEqual({
-      open: "open at all five",
-      unclear: "none shut, some unclear",
-      stopped: "stopped at a shut step",
+      open: "We found nothing in the way",
+      unclear: "We could not be sure",
+      stopped: "Ask AI assistants to stay out of the basket",
     });
-    expect(wholeWords(later()).open).toBe("open at every step tried");
-    expect(wholeWords(visitsOf([answer("a.example", "OOOOX--")])).open).toBe(
-      "open at every step tried",
-    );
-    expect(wholeQuestion(FIVE())).toBe(
-      "How far did the shopper get at each shop, over the 5 steps it could check?",
-    );
-    expect(wholeQuestion(later())).toBe("How far did the shopper get at each shop?");
-    expect(wholeQuestion([{ ...one("a.example", "OOOOO--"), steps: [] }])).toBe(
-      "How far did the shopper get at each shop?",
-    );
+    expect(
+      wholeWords(visitsOf([answer("a.example", "OOX----"), answer("b.example", "OOOOX--")]))
+        .stopped,
+    ).toBe("Stopped our test shopper");
   });
 
-  it("says what a record holds about a cookie box, and nothing when it holds nothing", () => {
+  it("says what a record holds about a cookie message, and nothing when it holds nothing", () => {
     const box = { facts: { agentDoor: false, cookieBox: true, name: "Blue Kettle" } };
-    expect(cookieWords(one("a.example", "OOOOX--"))).toBe("none stood in front of the page");
+    expect(cookieWords(one("a.example", "OOOOX--"))).toBe("There was none in front of the page.");
     expect(cookieWords(one("a.example", "OOOOX--", box))).toBe(
-      "stood in front of the page and was left unanswered",
+      "There was one in front of the page. We left it alone.",
     );
-    expect(cookieWords(one("a.example", "OOOOOO?", box))).toBe("stood in front of the page");
+    expect(cookieWords(one("a.example", "OOOOOO?", box))).toBe(
+      "There was one in front of the page.",
+    );
     expect(cookieWords({ ...one("a.example", "OOOOX--"), cookieBox: null })).toBeNull();
   });
 
-  it("gives a shopper's name without the address after it", () => {
-    expect(agentName("ExampleBot/1.0 (+https://bot.example/about)")).toBe("ExampleBot/1.0");
+  it("gives a shopper's name without what comes after it", () => {
+    expect(agentName("ExampleBot/1.0 (+https://bot.example/about)")).toBe("ExampleBot");
     expect(agentName("PlainBot")).toBe("PlainBot");
   });
 
-  it("captions the records the page opens with", () => {
-    expect(picksCaption(3)).toBe("Or read one of these three, picked to show one of each outcome.");
-    expect(picksCaption(2)).toBe("Or read one of these two, picked to show one of each outcome.");
-    expect(picksCaption(1)).toBe("Or read this record.");
+  it("captions the results the page opens with", () => {
+    expect(picksCaption(3)).toBe("Or see one of these three results.");
+    expect(picksCaption(1)).toBe("Or see this result.");
   });
 });

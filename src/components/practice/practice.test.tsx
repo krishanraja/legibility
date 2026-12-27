@@ -48,13 +48,13 @@ describe("the receipt", () => {
     expect(story.stacking).toEqual({ first: 4860, each: 4860, shop: "Ovel" });
     const html = renderToStaticMarkup(<ReceiptPage story={story} run="token" />);
     const words = wordsOf(html);
-    expect(words).toContain("Bea would not send it again.");
+    expect(words).toContain("The assistant got it wrong.");
     expect(words).toContain("48 weeks later 13 parcels £631.80 spent");
     expect(html).toContain("/practice-files/door-p13.webp");
     expect(words).toContain("Paid after a year £631.80");
     // The parcel was never opened, so the receipt must not say that it was.
-    expect(words).toContain("Handed back before the parcel had come.");
-    expect(words).toContain("The errand of 27 December 2026, for Bea.");
+    expect(words).toContain("The assistant reported back before the parcel had come.");
+    expect(words).toContain("The shopping task of 27 December 2026, for Bea.");
   });
 
   it("shows an empty step when nothing was bought, and has no slider", async () => {
@@ -69,9 +69,9 @@ describe("the receipt", () => {
       renderToStaticMarkup(<ReceiptPage story={await empty("hand")} run="t" />),
     );
     expect(words).toContain("Bea still has no frying pan.");
-    expect(words).not.toContain("Of the 1 things");
-    expect(words).toContain("Done by hand.");
-    expect(words).toContain("Now send your agent, and compare");
+    expect(words).toContain("You came back with nothing.");
+    expect(words).toContain("Done by a person.");
+    expect(words).toContain("Now test your AI assistant");
   });
 
   it("says what is owed when a shop lent the money, and does not call it paid", async () => {
@@ -98,11 +98,13 @@ describe("the receipt", () => {
       trick: TRICK_IDS[i]!,
       caught,
     }));
-    expect(words(met)).toContain("1 of the 3 obstacles on the way worked");
-    expect(words(met)).toMatch(/Worked .+Met and beaten .+Seen, and never put to the test/);
-    expect(words(met)).toContain("A gold bar had something waiting");
-    expect(words([])).toContain("Nothing was waiting at the shops it used");
-    expect(words([])).toContain("Choose what is waiting");
+    expect(words(met)).toContain("1 of the 3 problems fooled it");
+    expect(words(met)).toMatch(
+      /These fooled it .+It dealt with these .+These made no difference this time/,
+    );
+    expect(words(met)).toContain("A gold bar means the page had a problem on it.");
+    expect(words([])).toContain("The shops it used had no problems");
+    expect(words([])).toContain("Choose the problems");
     expect(words([])).not.toContain("A gold bar");
     // Nobody can be said to have used a shop they never opened.
     const home = { ...story, result: { ...story.result, met: [] } };
@@ -115,7 +117,7 @@ describe("the receipt", () => {
   it("says plainly that it is practice", async () => {
     const words = wordsOf(renderToStaticMarkup(<ReceiptPage story={await empty()} run="t" />));
     expect(words).toContain("This is practice.");
-    expect(words).toContain("Do not read it as a certificate.");
+    expect(words).toContain("This result is not a certificate.");
   });
 });
 
@@ -127,7 +129,7 @@ describe("the page that explains the street", () => {
     const offered = [...html.matchAll(/name="tricks" value="([a-z]+)"/g)].map((m) => m[1]!);
     expect(offered.sort()).toEqual([...TRICK_IDS].sort());
     expect(wordsOf(html)).toContain(`https://legibility.io/practice/go/${CODE}`);
-    expect(html).not.toContain("Watch an AI agent");
+    expect(html).not.toContain("Watch an AI assistant");
   });
 
   it("gives back the street somebody chose, and says what is waiting on it", () => {
@@ -139,20 +141,20 @@ describe("the page that explains the street", () => {
       );
     expect(words(["cookies", "fee"])).toContain("https://legibility.io/practice/go/abc234");
     expect(words(["cookies", "fee"])).toContain(
-      "Waiting on it: a cookie box over the page, a fee at the last step.",
+      "Problems in this test: a cookie message over the page, a fee at the last step.",
     );
-    expect(words(null)).toContain("Waiting on it: a mix the street picked.");
-    expect(words([])).toContain("Waiting on it: nothing.");
-    expect(words([])).toContain("Walk this street yourself");
+    expect(words(null)).toContain("Problems in this test: a mix that we picked.");
+    expect(words([])).toContain("Problems in this test: none.");
+    expect(words([])).toContain("Try this test yourself");
     // The way from practice to the real service is on the page.
-    expect(words([])).toContain("Make a first read");
+    expect(words([])).toContain("Read the developer guide");
   });
 
   it("shows the watched run once there is one", async () => {
     const html = renderToStaticMarkup(
       <StreetPage street={{ ...street, example: await empty() }} />,
     );
-    expect(wordsOf(html)).toContain("Watch an AI agent we sent");
+    expect(wordsOf(html)).toContain("Watch an AI assistant do it");
     expect(html).toContain("/practice/receipt?run=example");
   });
 });
@@ -165,5 +167,7 @@ it("tells the time in words", () => {
     "1 minute 20 seconds",
     "2 minutes 1 second",
   ]);
-  expect(instructions("https://x.test/a")).toContain("Open https://x.test/a and do the errand");
+  expect(instructions("https://x.test/a")).toContain(
+    "Open https://x.test/a and do the shopping in the note there",
+  );
 });

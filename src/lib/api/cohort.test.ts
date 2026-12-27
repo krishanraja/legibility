@@ -123,12 +123,13 @@ describe("the three buckets", () => {
 });
 
 it.each([
-  [true, null, "Markup found", "structured data"],
-  [false, "js_shell", "No usable markup", "very little text"],
-  [false, "no_structured_data", "No usable markup", "no usable markup"],
-  [false, "robots_disallowed", "Access restricted", "restricted"],
-  [false, "error", "Inconclusive", "inconclusive"],
-  [false, null, "Inconclusive", "inconclusive"],
+  [true, null, "Details found", "gives basic details"],
+  [false, "js_shell", "No details found", "almost no text"],
+  [false, "no_structured_data", "No details found", "does not give basic details"],
+  [false, "robots_disallowed", "Did not let us in", "asks our checker to stay out"],
+  [false, "blocked", "Did not let us in", "did not let our checker in"],
+  [false, "error", "Could not finish", "could not finish"],
+  [false, null, "Could not finish", "could not finish"],
 ] as const)("describes evidence consistently (%s, %s)", (readable, reason, label, headline) => {
   expect(verdictLabel(readable, reason)).toBe(label);
   expect(verdictHeadline(readable, reason, "this homepage")).toContain(headline);

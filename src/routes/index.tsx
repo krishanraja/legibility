@@ -6,7 +6,7 @@ import { frontPageData } from "@/lib/api/visits.functions";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  // The record of where our own AI shopper stopped, or null while that page is switched off
+  // The results of our tests of online shops, or null while that page is switched off
   // (LEGIBILITY_VISITS) and the homepage shows. If the record cannot be fetched
   // the homepage shows too, so the front door never opens on an error.
   loader: async () => {
@@ -25,10 +25,10 @@ export const Route = createFileRoute("/")({
       const shops = loaderData.answers.filter((a) => a.visited).length;
       return {
         meta: pageMeta({
-          title: "Legibility · Where an AI shopper stopped at online shops",
+          title: "Can AI assistants buy from your shop? · Legibility",
           description: shops
-            ? `An AI shopper went to ${shops} online ${shops === 1 ? "shop" : "shops"}. Read where it stopped at each one, step by step, with the limits of the trial and the count by step.`
-            : "Legibility sends an AI shopper to online shops and records, step by step, where it could and could not get on with buying.",
+            ? `We tested ${shops} online ${shops === 1 ? "shop" : "shops"} to see how far an AI assistant such as ChatGPT could get. See the results and check your own shop.`
+            : "We test online shops to see how far an AI assistant such as ChatGPT could get when a customer asks it to buy something.",
           path: "/",
         }),
       };

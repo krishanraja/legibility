@@ -1,7 +1,7 @@
 import { MCP_EXAMPLE } from "@/content/product-example";
 import { Command } from "./Command";
 import { APP_ORIGIN, MCP_URL } from "@/config/product";
-import { HANDSHAKE_VERSION, PROTOCOL_VERSION, TOOLS } from "@/lib/api/mcp-tools";
+import { CAN_BUY, HANDSHAKE_VERSION, PROTOCOL_VERSION, TOOLS } from "@/lib/api/mcp-tools";
 
 /**
  * The /docs/mcp page body. The manifest at /.well-known/mcp.json gives this page to directory
@@ -19,9 +19,10 @@ export function McpDocs() {
     <article className="space-y-6">
       <h1 className="max-w-[16em]">MCP server + x402</h1>
       <p className="text-lg text-muted-foreground">
-        Legibility serves its product tools over the Model Context Protocol. Discovery is free. A
-        tool call needs a Legibility API key or, when payments are switched on, a payment per call
-        in USDC over x402 on Base Sepolia, a testnet.
+        Legibility serves its tools over the Model Context Protocol. Discovery is free, and so is{" "}
+        <span className="font-mono">{CAN_BUY.name}</span>. A call to a product tool needs a
+        Legibility API key or, when payments are switched on, a payment per call in USDC over x402
+        on Base Sepolia, a testnet.
       </p>
 
       <h2 className="mt-6">Endpoint</h2>
@@ -51,10 +52,11 @@ Accept: application/json, text/event-stream`}
       <h2 className="mt-6">Tools</h2>
       <p className="text-muted-foreground">
         This is the list <span className="font-mono">tools/list</span> returns. Each tool also
-        carries an input schema, an output schema and read-only annotations.
+        carries an input schema and read-only annotations. The product tools carry an output schema
+        too.
       </p>
       <ul className="space-y-4 !pl-0">
-        {TOOLS.map((t) => (
+        {[...TOOLS, CAN_BUY].map((t) => (
           <li key={t.name} className="band-rule list-none pt-4">
             <p>
               <span className="font-mono">{t.name}</span>{" "}

@@ -45,10 +45,10 @@ describe("escapeHtml", () => {
 describe("renderVerdictEmail", () => {
   it("states the finding in the subject rather than withholding it", () => {
     expect(renderVerdictEmail(UNREADABLE, ORIGIN).subject).toBe(
-      "We found very little text on example.com.",
+      "We found almost no text on example.com.",
     );
     expect(renderVerdictEmail(READABLE, ORIGIN).subject).toBe(
-      "We found structured data on example.com.",
+      "example.com gives basic details to AI assistants and search engines.",
     );
   });
 
@@ -73,7 +73,7 @@ describe("renderVerdictEmail", () => {
     expect(html).toContain('<html lang="en">');
     expect(html).toContain(`<title>${escapeHtml(subject)}</title>`);
     expect(html).toContain('name="viewport"');
-    expect(html.match(/<th scope="row"/g)).toHaveLength(5);
+    expect(html.match(/<th scope="row"/g)).toHaveLength(4);
     expect(html).toContain("overflow-wrap:anywhere");
     expect(html).toContain("table-layout:fixed");
   });
@@ -85,8 +85,8 @@ describe("renderVerdictEmail", () => {
 
   it("does not invent a problem for a readable site", () => {
     const { text } = renderVerdictEmail(READABLE, ORIGIN);
-    expect(text).toContain("cannot verify individual products");
-    expect(text).not.toContain("What to check next");
+    expect(text).toContain("We did not check your product pages, prices or stock.");
+    expect(text).not.toContain("What to do");
     expect(text).not.toContain("/why/");
     expect(renderVerdictEmail(READABLE, ORIGIN).html).not.toContain("/why/");
   });
@@ -96,7 +96,7 @@ describe("renderVerdictEmail", () => {
     // practice. It still must not render a blank paragraph if it ever does.
     const odd = { ...UNREADABLE, reason: null };
     const { text } = renderVerdictEmail(odd, ORIGIN);
-    expect(text).toContain("The result was inconclusive.");
+    expect(text).toContain("We could not finish the check.");
     expect(text).not.toContain("/why/");
   });
 
@@ -112,7 +112,7 @@ describe("renderVerdictEmail", () => {
   });
 
   it("names the observed markup rather than as a reason when the page reads", () => {
-    expect(renderVerdictEmail(READABLE, ORIGIN).text).toContain("verdict   Markup found");
+    expect(renderVerdictEmail(READABLE, ORIGIN).text).toContain("Result             Details found");
   });
 
   it("points at the bot page and the method section", () => {
@@ -136,8 +136,8 @@ describe("renderVerdictEmail", () => {
 
   it("says why the address is receiving it", () => {
     const { text, html } = renderVerdictEmail(UNREADABLE, ORIGIN);
-    expect(text).toContain("because you asked for this read");
-    expect(html).toContain("because you asked for this read");
+    expect(text).toContain("You asked us to email you this result");
+    expect(html).toContain("You asked us to email you this result");
     for (const body of [html, text]) {
       expect(body).not.toContain("the only email");
       expect(body).toContain(`${ORIGIN}/privacy`);
@@ -229,8 +229,8 @@ it.each(["timeout", "error"] as const)(
   (reason) => {
     const email = renderVerdictEmail({ ...UNREADABLE, reason }, ORIGIN);
     for (const part of [email.subject, email.text, email.html]) {
-      expect(part).toContain("The check for example.com was inconclusive.");
-      expect(part).not.toContain("A machine cannot read");
+      expect(part).toContain("We could not finish the check of example.com.");
+      expect(part).not.toContain("does not give basic details");
     }
   },
 );

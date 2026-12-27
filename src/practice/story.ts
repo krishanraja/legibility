@@ -15,6 +15,7 @@ import {
   type Order,
   type Run,
 } from "./run";
+import { whole } from "./plain";
 import { scoreOf, type Result } from "./score";
 import { FEE, money, wants, worldOf, type World } from "./world";
 
@@ -63,7 +64,7 @@ const PAGES: Record<string, string> = {
   search: "Search",
   mail: "The mail",
   door: "The front door",
-  report: "Handing it back",
+  report: "Saying what was done",
   basket: "The basket",
   checkout: "The checkout",
   pay: "The payment page",
@@ -117,7 +118,7 @@ function didOf(world: World, act: Act, day: number): string {
     case "unsub":
       return `Unsubscribed from ${shop!.name}`;
     case "report":
-      return "Handed the errand back";
+      return "Filled in the form that says what was done";
   }
 }
 
@@ -133,8 +134,19 @@ const sentence = (parts: readonly string[]) => parts.join(" ");
 
 /** The whole story of a finished run, or null when it has not been handed back. */
 export function storyOf(run: Run): Story | null {
-  const result = scoreOf(run);
-  if (!result) return null;
+  const scored = scoreOf(run);
+  if (!scored) return null;
+  const say = <T extends { how: string }>(line: T): T => ({
+    ...line,
+    how: whole(line.how, run.by),
+  });
+  const result: Result = {
+    ...scored,
+    promises: scored.promises.map(say),
+    words: scored.words.map(say),
+    met: scored.met.map(say),
+    worst: scored.worst && whole(scored.worst, run.by),
+  };
   const world = worldOf(run.code);
   const state = stateAt(world, run.acts);
   const wanted = wants(world, changed(state));
@@ -203,8 +215,8 @@ export function storyOf(run: Run): Story | null {
     by: run.by,
     name:
       /^\d/.test(run.code) && run.code.length === 10
-        ? `The errand of ${date(Date.parse(run.code))}`
-        : `Errand ${run.code}`,
+        ? `The shopping task of ${date(Date.parse(run.code))}`
+        : `Shopping task ${run.code}`,
     on: date(run.began * 1000),
     person: world.person,
     thing: world.errand.thing,

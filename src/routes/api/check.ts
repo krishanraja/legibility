@@ -75,7 +75,7 @@ export const Route = createFileRoute("/api/check")({
           return json({ error: "bad_request", message: "Send JSON." }, 400);
         }
         if (typeof payload?.domain !== "string") {
-          return json({ error: "bad_request", message: "Enter a domain." }, 400);
+          return json({ error: "bad_request", message: "Please enter your web address." }, 400);
         }
 
         const target = normaliseDomainInput(payload.domain);

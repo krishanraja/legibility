@@ -83,9 +83,9 @@ export const Route = createRootRoute({
       // Site-wide defaults. Every public route overrides title, description, og:url and the
       // twitter fields through pageMeta; these cover any route that does not.
       ...pageMeta({
-        title: "Legibility · Can a machine read your website?",
+        title: "Legibility · Can AI assistants use your website?",
         description:
-          "Legibility measures whether a machine can read a website, and records why when it cannot. Enter a domain and see what an AI crawler sees. Method and sample size published with every figure.",
+          "We test how well websites work with AI assistants such as ChatGPT. Check your homepage for free and see what to ask your web team to fix.",
         path: "/",
       }),
       { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1" },

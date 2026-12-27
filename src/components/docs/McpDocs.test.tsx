@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { MCP_URL } from "@/config/product";
-import { OVERCLAIMS, TOOLS } from "@/lib/api/mcp-tools";
+import { CAN_BUY, OVERCLAIMS, TOOLS } from "@/lib/api/mcp-tools";
 import { MANIFEST_PATH, McpDocs } from "./McpDocs";
 
 /**
@@ -20,7 +20,7 @@ const decoded = html
 describe("/docs/mcp", () => {
   it("renders every tool tools/list serves, with its title", () => {
     expect(TOOLS.length).toBeGreaterThan(0);
-    for (const t of TOOLS) {
+    for (const t of [...TOOLS, CAN_BUY]) {
       expect(html).toContain(t.name);
       expect(html).toContain(t.title);
     }

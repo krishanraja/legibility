@@ -29,7 +29,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("GET /api/v1/can_buy", () => {
   it("is shut while its switch is off", async () => {
-    vi.stubEnv("LEGIBILITY_VISITS", "");
+    vi.stubEnv("LEGIBILITY_VISITS", "off");
     const res = await ask("shop=shop.example");
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
@@ -153,7 +153,7 @@ describe("POST the shopper's visits", () => {
 
 describe("the record the front page is drawn from", () => {
   it("is nothing while the page is not open, and nothing is looked up", async () => {
-    vi.stubEnv("LEGIBILITY_VISITS", "");
+    vi.stubEnv("LEGIBILITY_VISITS", "off");
     expect(await frontPage()).toBeNull();
     expect(h.rpc).not.toHaveBeenCalled();
   });
@@ -174,7 +174,7 @@ describe("the record the front page is drawn from", () => {
       ["a-shop.example", "no"],
       ["shop.example", "not_known"],
     ]);
-    expect(page!.limits).toHaveLength(5);
+    expect(page!.limits).toHaveLength(6);
   });
 
   it("waits when the database holds a visit it cannot trust", async () => {

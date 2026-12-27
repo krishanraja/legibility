@@ -240,7 +240,7 @@ describe("normaliseDomainInput: the SSRF front door", () => {
       // IPs are refused too: an IP is never a customer's marketing site, so allowing any
       // of them only widens the attack surface for no product benefit.
       expect(normaliseDomainInput(ip)).toEqual({
-        error: "Enter a domain name, not an IP address.",
+        error: "Please enter a web address with a name, such as yourshop.co.uk.",
       });
     },
   );
@@ -252,7 +252,9 @@ describe("normaliseDomainInput: the SSRF front door", () => {
   it.each(["file:///etc/passwd", "gopher://x.com", "ftp://x.com", "javascript:alert(1)"])(
     "refuses the scheme in %s by name, not by accident",
     (u) => {
-      expect(normaliseDomainInput(u)).toEqual({ error: "Only http and https are supported." });
+      expect(normaliseDomainInput(u)).toEqual({
+        error: "Please enter a web address that starts with http or https.",
+      });
     },
   );
 
@@ -276,7 +278,7 @@ describe("normaliseDomainInput: the SSRF front door", () => {
 
   it("refuses a non-default port, which would make this a port scanner", () => {
     expect(normaliseDomainInput("example.com:8080")).toEqual({
-      error: "Only the default ports are supported.",
+      error: "Please leave out the number after the colon.",
     });
   });
 

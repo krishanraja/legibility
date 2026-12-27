@@ -100,8 +100,8 @@ export function AuthModal({
           <DialogTitle className="mr-[32px]">{next.title}</DialogTitle>
           <DialogDescription>
             {destination === "starter" || destination === "growth"
-              ? "We’ll email you a sign-in link. New accounts start free. You can review the price before opening Stripe."
-              : "We’ll email you a sign-in link. If you’re new, signing in creates your free account."}
+              ? "We will email you a link to sign in. New accounts are free. You see the price before you pay anything."
+              : "We will email you a link to sign in. If you are new, this makes a free account for you."}
           </DialogDescription>
         </DialogHeader>
         {sent ? (
@@ -163,7 +163,7 @@ export function AuthModal({
               size="lg"
               className="h-auto w-full whitespace-normal"
             >
-              {sending ? "Sending…" : "Send magic link"}
+              {sending ? "Sending…" : "Email me a link"}
             </Button>
             <p className="small-print text-muted-foreground">
               By continuing you agree to the{" "}

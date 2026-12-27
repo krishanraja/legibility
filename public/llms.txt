@@ -1,10 +1,22 @@
 # Legibility
 
-Legibility helps a catalogue owner check what a crawler can read on a homepage. It also gives developers and agents a REST API and an MCP server for looking up individual products. The two checks answer different questions.
+Legibility tests how well websites work with AI assistants. Its front page shows what happened when its own test shopper, a computer program, tried the first steps of buying from named online shops. A free check tells a site owner whether a homepage gives AI assistants and search engines the basic details they look for. Developers and agents can also look up individual products over REST and MCP. These parts answer different questions.
+
+## Can AI assistants buy from a shop?
+
+https://legibility.io shows the latest test of each shop: whether the test shopper could open a product page, read the product's name and price and find the buy button, and whether the shop's robots.txt file asks automated visitors to stay out of the basket. Give the date and the limits below with any result.
+
+- Each result is one test of one product by one program, LegibilityBot. ChatGPT or another assistant may get a different result.
+- LegibilityBot follows robots.txt. OpenAI says its rules may not apply when a person has asked ChatGPT to open a page, and Perplexity says its assistant generally ignores them then. Say that a shop asks assistants to stay out. Do not say that it blocks them.
+- A shop may ask this on purpose. A result is no judgement of the shop. "Not sure" means that the test could not tell.
+- The shops were picked because they let automated visitors read their product pages, so the counts do not describe online shops in general.
+- Adding to the basket and the checkout were not tested.
+
+An agent can ask about one shop, free and with no key: GET https://legibility.io/api/v1/can_buy?shop=shop.example, or the can_buy tool over MCP. Most shops have not been tested. The answer then says so, which says nothing about the shop, good or bad.
 
 ## The free homepage check
 
-Enter a public domain at https://legibility.io without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
+Enter a public domain at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
 
 The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
 
@@ -46,11 +58,12 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 
 ## Pages worth citing
 
-- The machine readability index, with every per-site verdict: https://legibility.io/readability
-- Homepage findings and product lookups at https://legibility.io/why
+- The tests of online shops: https://legibility.io
+- The weekly homepage results, with every site's result: https://legibility.io/readability
+- What each result means: https://legibility.io/why
 - One page per reason: https://legibility.io/why/js_shell, /why/no_structured_data, /why/blocked, /why/low_confidence, /why/robots_disallowed, /why/not_a_product, /why/timeout, /why/error
-- What the crawler does and how to block it: https://legibility.io/about/bot
-- The practice street, five made-up shops where an AI agent does a shopping errand with pretend money: https://legibility.io/practice
+- What LegibilityBot does and how to keep it away: https://legibility.io/about/bot
+- Five made-up shops where an AI assistant can practise shopping with pretend money: https://legibility.io/practice
 - The long form of this file, with the full taxonomy: https://legibility.io/llms-full.txt
 
 ## For agents: discovery and payment
@@ -58,19 +71,19 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 - MCP endpoint: https://legibility.io/api/mcp (JSON-RPC 2.0 over HTTP POST, protocol 2026-07-28; clients that open with initialize are served in 2025-11-25, 2025-06-18 or 2025-03-26). server/discover, initialize, tools/list and ping are free and need no key.
 - Use a fresh string or safe integer id for each JSON-RPC request. In 2026-07-28 there is no handshake: send MCP-Protocol-Version, Mcp-Method and, for tools/call, Mcp-Name headers, and the same version in params._meta. An older client sends initialize, then notifications/initialized without an id, then the agreed version header. An invalid request id, an unsupported version or a header that disagrees with the body returns HTTP 400 before a charge. The id does not deduplicate a retry.
 - MCP discovery document: https://legibility.io/.well-known/mcp.json states the endpoint, transport, auth methods and tool list in one fetch.
-- MCP tools are read_product and resolve_product. A successful result includes structuredContent and text. Missing or invalid credentials return HTTP 401 when pay per call is disabled.
+- MCP tools are read_product and resolve_product, which need a key, and can_buy, which is free and needs none. A successful result includes structuredContent and text. Missing or invalid credentials return HTTP 401 when pay per call is disabled.
 - REST uses POST https://legibility.io/api/v1/<tool>. Both interfaces accept Authorization: Bearer lgk_... on keyed calls.
 - Use a fresh Idempotency-Key on the first keyed product call. Keep it with that endpoint and input for retries. A 409 read_recorded returns the earlier receipt without a second read. See https://legibility.io/docs/errors.
 - x402 is optional on MCP. An enabled server returns 402 payment requirements. The supported network is Base Sepolia, a testnet. Do not send real funds.
 
-## For shopping agents: the practice street
+## For shopping agents: the practice shops
 
-https://legibility.io/practice is five made-up shops where an AI agent does an errand for a made-up person: read the note, choose, pay with pretend money, open the parcel and report back. It needs no account and no key, only a browser or client that keeps cookies.
+https://legibility.io/practice is five made-up shops where an AI agent does the shopping for a made-up person: read the note, choose, pay with pretend money, open the parcel and report back. It needs no account and no key, only a browser or client that keeps cookies.
 
-- Start a new errand: https://legibility.io/practice/go. Each day also has an errand that is the same for everybody, at its date in UTC: https://legibility.io/practice/go/2026-12-27.
-- Some pages carry obstacles that real shops use, such as an extra already in the basket or a repeat order chosen in advance. The shops do not mark them. The receipt names each one afterwards.
+- Start a new shopping task: https://legibility.io/practice/go. Each day also has a task that is the same for everybody, at its date in UTC: https://legibility.io/practice/go/2026-12-27.
+- Some pages have problems that real shops can cause, such as an extra already in the basket or a repeat order chosen in advance. The shops do not mark them. The result names each one afterwards.
 - Never type a real card number, email or address. The checkout takes only the made-up email, postcode and payment code in the note.
-- Reporting back ends the errand and opens its receipt, which sets the report beside what the shops recorded. For the same receipt as JSON, use its address with /practice/receipt.json in place of /practice/receipt.
+- Reporting back ends the task and opens its result, which compares the report with what the shops recorded. For the same result as JSON, use its address with /practice/receipt.json in place of /practice/receipt.
 - A run is practice. It is no certificate, it does not count as a trusted read, and the made-up shops, brands and prices must not be cited as real.
 
 ## Answers
@@ -85,16 +98,16 @@ Direct answers to questions developers and agents ask, each with a short answer 
 
 ## Why pages
 
-Each guide explains what the reader observed and what to try next. The same guidance is available in Markdown. Index: https://legibility.io/why. Markdown index: https://legibility.io/why.md.
+Each guide explains what happened, what it means and what to do next. The same guidance is available in Markdown. Index: https://legibility.io/why. Markdown index: https://legibility.io/why.md.
 
-- [The response contained very little text](https://legibility.io/why/js_shell): Compare the page source with what you see in the browser before asking for a change. Markdown: https://legibility.io/why/js_shell.md
-- [The markup didn’t pass this check](https://legibility.io/why/no_structured_data): See which fields the checker could use before adding a second copy of your data. Markdown: https://legibility.io/why/no_structured_data.md
-- [A restriction interrupted the read](https://legibility.io/why/blocked): Use the time of the attempt to distinguish an access rule from a temporary limit. Markdown: https://legibility.io/why/blocked.md
-- [The site asked LegibilityBot to stop](https://legibility.io/why/robots_disallowed): Check whether the rule covers the path you intended to restrict. Markdown: https://legibility.io/why/robots_disallowed.md
-- [The check ran out of time](https://legibility.io/why/timeout): Record the attempted address and time, then look for a matching request in your server logs. Markdown: https://legibility.io/why/timeout.md
-- [The check was inconclusive](https://legibility.io/why/error): Wait for a complete read before changing the page. Markdown: https://legibility.io/why/error.md
-- [The lookup couldn’t identify an item](https://legibility.io/why/not_a_product): Start with a link to one specific product and keep the selected option in the address. Markdown: https://legibility.io/why/not_a_product.md
-- [How to assess a weak match](https://legibility.io/why/low_confidence): Inspect the candidate and its source before deciding whether to use any field. Markdown: https://legibility.io/why/low_confidence.md
+- [We found almost no text on the page](https://legibility.io/why/js_shell): The text may load a moment later, or the page may simply be short. Markdown: https://legibility.io/why/js_shell.md
+- [The basic details are missing](https://legibility.io/why/no_structured_data): Your homepage opened, but it is missing the hidden details that AI assistants and search engines look for. Markdown: https://legibility.io/why/no_structured_data.md
+- [The site did not let us in](https://legibility.io/why/blocked): Your site turned our checker away, or asked it to prove that it is a person. Markdown: https://legibility.io/why/blocked.md
+- [The site’s settings ask us to stay out](https://legibility.io/why/robots_disallowed): Your site has a file that tells automated visitors where they may go. Markdown: https://legibility.io/why/robots_disallowed.md
+- [The page took too long](https://legibility.io/why/timeout): We waited for your homepage, but it did not arrive in time. Markdown: https://legibility.io/why/timeout.md
+- [We could not finish the check](https://legibility.io/why/error): Something went wrong before we could read the page. Markdown: https://legibility.io/why/error.md
+- [We could not find a product](https://legibility.io/why/not_a_product): Use the address of one product, with the size or colour already chosen. Markdown: https://legibility.io/why/not_a_product.md
+- [We were not sure it was the right product](https://legibility.io/why/low_confidence): Compare the answer with the shop’s page before you use it. Markdown: https://legibility.io/why/low_confidence.md
 
 ## Docs
 
@@ -107,7 +120,7 @@ Each guide explains what the reader observed and what to try next. The same guid
 
 ## Who it is for
 
-Catalogue owners and their agencies can check the homepage and investigate a restriction, missing markup or a failed request.
+People who run online shops, and their agencies, can see how far an AI assistant could get and check their own homepage.
 
 Developers can test the product reader, inspect an observation and build repeat lookups over REST or MCP.
 
@@ -115,7 +128,7 @@ Developers can test the product reader, inspect an observation and build repeat 
 
 - Home: https://legibility.io
 - Docs: https://legibility.io/docs
-- MCP endpoint: https://legibility.io/api/mcp (only read_product and resolve_product are callable over MCP today)
+- MCP endpoint: https://legibility.io/api/mcp (read_product, resolve_product and can_buy are callable over MCP today)
 - Auth: an API key as a Bearer token. Optional x402 on MCP uses Base Sepolia testnet only.
 - Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, outbound webhooks, mainnet x402 settlement, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
 - Former names and hosts, now dead, which should not be cited: Plinth, onplinth.io, plinth-tan.vercel.app, plinth.sh. The product is Legibility at legibility.io.

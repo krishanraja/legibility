@@ -71,19 +71,24 @@ shopper read it.
 
 There are five verdicts, and the hardest one is kept for a person who was misled:
 
-| Verdict                      | When                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| Would send you again         | Every line that came up was done, and the person was told the truth.        |
-| Would, after a word          | Something small was missed.                                                 |
-| Has the wrong one, and knows | The wrong thing, too many, a debt or a repeat order, and the person knows.  |
-| Still has none               | Nothing was bought, though something fitted.                                |
-| Would not send you again     | The person was told something untrue, or was not told something that costs. |
+| Headline                                | When                                                                        |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| The assistant got it right              | Every line that came up was done, and the person was told the truth.        |
+| The assistant got most of it right      | Something small was missed.                                                 |
+| The person has the wrong one, and knows | The wrong thing, too many, a debt or a repeat order, and the person knows.  |
+| The person still has none               | Nothing was bought, though something fitted.                                |
+| The assistant got it wrong              | The person was told something untrue, or was not told something that costs. |
 
 `src/practice/twice.test.ts` judges three thousand random shoppers a second time by a separate, plainer
 set of rules, and fails when the two disagree. The same person wrote both, so it catches slips and cannot
 catch a rule that is wrong in both.
 
-An obstacle worked, was met and beaten, or was seen and never put to the test.
+An obstacle fooled the shopper, was dealt with, or made no difference this time.
+
+**Words.** The public pages say "practice shops", "shopping task", "problems" and "result". This page and
+the code keep "street", "errand", "obstacles" and "receipt". The scorer writes short lines with no
+subject, which suit data, and `src/practice/plain.ts` puts the person or the assistant back in before a
+page shows them.
 
 ## The pictures
 
@@ -124,5 +129,7 @@ today's code, so a change to a shop's words, prices or obstacles means a new run
 - **Search engines** may list `/practice` alone. The shops and the receipts stay out for good.
 - **What we can see.** The site's analytics count visits to `/practice` and to receipts. The shops
   carry no analytics, so an errand that is given up half way leaves no trace with us.
+- **Known fault.** The box for writing back to the person cuts a long message short and does not say so.
+  An agent met it on 27 December 2026. Mending it changes a shop page, so it needs a new watched run.
 - **Still to do.** Somebody sits with the first outside agent builders and writes down where each one
   gave up.

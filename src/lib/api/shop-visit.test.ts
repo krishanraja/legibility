@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   buyAnswer,
+  dayWords,
   hiddenAnswer,
+  listWords,
   recordLimits,
   shopOf,
   STEPS,
+  STEP_SHORT,
   STEP_WORDS,
   visitRow,
   VISIT_LIMITS,
@@ -30,6 +33,24 @@ export const visit = (states: State[], over: object = {}) => {
 };
 const FIVE: State[] = ["open", "open", "open", "open", "open"];
 const NOW = Date.parse("2026-12-27T09:00:00Z");
+
+describe("the words an answer is made of", () => {
+  it("writes a day and a list the way a person would", () => {
+    expect(dayWords("2026-12-26")).toBe("26 December 2026");
+    expect(dayWords("2027-01-05")).toBe("5 January 2027");
+    expect(listWords([])).toBe("");
+    expect(listWords(["the price"])).toBe("the price");
+    expect(listWords(["the price", "the basket"], "or")).toBe("the price or the basket");
+    expect(listWords(["a", "b", "c"])).toBe("a, b and c");
+  });
+
+  it("names every step twice, once as a task and once inside a sentence", () => {
+    for (const step of STEPS) {
+      expect(STEP_WORDS[step]).toMatch(/^[A-Z][a-z ]+$/);
+      expect(STEP_SHORT[step]).toMatch(/^[a-z ]+$/);
+    }
+  });
+});
 
 describe("a shop's name", () => {
   it("is its web address without www, from an address or a page on it", () => {
@@ -85,7 +106,7 @@ describe("the answer for one shop", () => {
       shop: "shop.example",
       visited: false,
       can_buy: "not_known",
-      answer: "We have not visited shop.example. That says nothing about the shop, good or bad.",
+      answer: "We have not tested shop.example. That says nothing about the shop, good or bad.",
       limits: VISIT_LIMITS,
     });
   });
@@ -104,12 +125,12 @@ describe("the answer for one shop", () => {
   it("says it could not tell when the door itself was unclear", () => {
     const row = visit(["unclear"]);
     row.doors[0]!.why =
-      "We could not fetch the shop's rules for robots, so the shopper did not go in.";
+      "We could not read the shop's website settings (its robots.txt file), so our test shopper did not go in.";
     expect(buyAnswer("shop.example", visitRow.parse(row), NOW)).toMatchObject({
       can_buy: "not_known",
       stopped_at: null,
       answer:
-        "On 2026-12-26 our shopper could not tell whether shop.example would let it in. We could not fetch the shop's rules for robots, so the shopper did not go in.",
+        "On 26 December 2026 our test shopper could not get far enough to test shop.example. We could not read the shop's website settings (its robots.txt file), so our test shopper did not go in.",
     });
   });
 
@@ -118,9 +139,9 @@ describe("the answer for one shop", () => {
     expect(a).toMatchObject({
       visited: true,
       can_buy: "no",
-      stopped_at: "Price shown",
+      stopped_at: "Read the price",
       answer:
-        'On 2026-12-26 our shopper stopped at "Price shown" at shop.example. No price beside the product\'s name.',
+        "On 26 December 2026 our test shopper had to stop at shop.example. No price beside the product's name.",
       days_old: 0,
       agent_door: true,
       cookie_box: false,
@@ -139,7 +160,7 @@ describe("the answer for one shop", () => {
     expect(five.can_buy).toBe("not_known");
     expect(five.stopped_at).toBeNull();
     expect(five.answer).toBe(
-      'On 2026-12-26 no step at shop.example was shut to our shopper: 5 of the 5 steps it tried were open. It did not try "Item in the basket" and "Checkout reached as a guest".',
+      "On 26 December 2026 nothing stopped our test shopper at shop.example. It passed 5 of the 5 checks we made. We did not test adding to the basket or the checkout.",
     );
     const unsure = buyAnswer(
       "shop.example",
@@ -148,7 +169,7 @@ describe("the answer for one shop", () => {
     );
     expect(unsure.can_buy).toBe("not_known");
     expect(unsure.answer).toBe(
-      'On 2026-12-26 no step at shop.example was shut to our shopper: 3 of the 6 steps it tried were open, and it could not tell at "Price shown", "Buy button found" and "Basket open to machines". It did not try "Checkout reached as a guest".',
+      "On 26 December 2026 nothing stopped our test shopper at shop.example. It passed 3 of the 6 checks we made. We were not sure about the price, the buy button or the basket. We did not test the checkout.",
     );
   });
 
@@ -159,7 +180,7 @@ describe("the answer for one shop", () => {
     expect(buyAnswer("shop.example", tried, NOW)).toMatchObject({
       can_buy: "not_known",
       answer:
-        'On 2026-12-26 no step at shop.example was shut to our shopper: 6 of the 7 steps it tried were open, and it could not tell at "Buy button found".',
+        "On 26 December 2026 nothing stopped our test shopper at shop.example. It passed 6 of the 7 checks we made. We were not sure about the buy button.",
     });
   });
 
@@ -168,11 +189,11 @@ describe("the answer for one shop", () => {
     expect(buyAnswer("shop.example", all, NOW)).toMatchObject({
       can_buy: "yes",
       answer:
-        "On 2026-12-26 our shopper got through every step at shop.example, up to the checkout. It did not pay.",
+        "On 26 December 2026 our test shopper reached the checkout at shop.example. It did not pay.",
     });
     const later = buyAnswer("shop.example", all, Date.parse("2027-01-05T10:00:00Z"));
     expect(later.days_old).toBe(10);
-    expect(later.answer.endsWith("This visit is 10 days old.")).toBe(true);
+    expect(later.answer.endsWith("This test is 10 days old.")).toBe(true);
     expect(buyAnswer("shop.example", all, 0).days_old).toBe(0);
     expect(buyAnswer("shop.example", all).visited).toBe(true);
   });
@@ -212,15 +233,15 @@ describe("the limits of the whole record", () => {
       buyAnswer("shop.example", visitRow.parse(visit(FIVE)), NOW),
       buyAnswer("other.example", null),
     ]);
-    expect(limits).toHaveLength(5);
-    expect(limits[2]).toContain("The shopper pressed nothing");
+    expect(limits).toHaveLength(6);
+    expect(limits[3]).toContain("Our test shopper did not press anything.");
   });
 
   it("say what was pressed once a visit tried the basket", () => {
     const limits = recordLimits([
       buyAnswer("shop.example", visitRow.parse(visit([...FIVE, "unclear"])), NOW),
     ]);
-    expect(limits[2]).toContain("pressed the button that puts the product in the basket");
-    expect(limits.join(" ")).not.toContain("pressed nothing");
+    expect(limits[3]).toContain("pressed the button that adds the product to the basket");
+    expect(limits.join(" ")).not.toContain("did not press anything");
   });
 });

@@ -1,9 +1,11 @@
 # Legibility
 
-Legibility checks the structured markup in the first HTML a homepage sends. A catalogue
-owner can run that check without an account, see the evidence and request a saved copy.
+Legibility tests how well websites work with AI assistants. The front page shows how far its own
+test shopper, a computer program, got at named online shops
+([how it works](./docs-internal/ai-shopper.md)). At `/check` anybody can see, free and without an
+account, whether a homepage gives AI assistants and search engines the basic details they look for.
 Developers can look up a specific product by URL, barcode or name with REST or MCP.
-A readable homepage cannot establish catalogue coverage or recommendation by an assistant.
+A homepage that passes cannot establish catalogue coverage or recommendation by an assistant.
 
 **What it is here to achieve:** outside production agents that make trusted reads every week and pay
 per call. The number and its deadline are in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's
@@ -36,11 +38,11 @@ See [the internal API guide](./docs-internal/api.md) and
 
 ## Check a homepage after a change
 
-1. Open **Developer note** on the result and choose **Copy note**. If copying is blocked,
-   select the text manually. The note includes the host, UTC time, response and next step.
-2. After the developer updates the site, sign in and open **Your sites**. Choose
-   **Check this site again** on the saved result. Confirm the domain and press **Check homepage**.
-3. Read **Before** and **Latest** under **Check the change**. If the request failed or
+1. Open **Note to send to your web team** on the result and choose **Copy note**. If copying is
+   blocked, select the text manually. The note includes the host, UTC time, response and next step.
+2. After the web team updates the site, sign in and open **Your sites**. Choose
+   **Check this site again** on the saved result. Confirm the domain and press **Check my homepage**.
+3. Read **Before** and **Now** under **What has changed since your last check**. If the request failed or
    the destination host changed, inspect the page before drawing conclusions. If the
    checker now finds markup, test a specific product separately before relying on its offer.
 

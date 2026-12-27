@@ -36,9 +36,6 @@ function sitemapPlugin(origin: string): Plugin {
           base.includes("$")
         )
           continue;
-        // /check only leads to the front page until LEGIBILITY_VISITS is on, so it is not offered yet.
-        // Take this line out on the day it opens (docs-internal/ai-shopper.md).
-        if (base === "check") continue;
         // A page that asks search engines to leave it alone is not offered to them here either.
         if (/"noindex/.test(readFileSync(resolve(routesDir, f), "utf8"))) continue;
         let p = "/" + base.split(".").join("/");

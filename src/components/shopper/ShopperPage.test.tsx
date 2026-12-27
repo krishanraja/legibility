@@ -34,10 +34,10 @@ function answer(shop: string, letters: string, more: Partial<VisitRow> = {}): Bu
       state,
       why:
         step === "basket_rules" && state === "shut"
-          ? "The shop's rules for robots ask machines not to open /basket. A shopper that obeys them stops here."
+          ? "The shop's website settings (its robots.txt file) ask automated visitors not to open the basket page, /basket."
           : state === "not_tried"
-            ? "Not reached."
-            : `The step "${step}" was ${state} at ${shop}.`,
+            ? "Our test shopper had already stopped."
+            : `The check "${step}" was ${state} at ${shop}.`,
     };
   });
   const row = visitRow.parse({
@@ -67,42 +67,46 @@ function page(answers: BuyAnswer[]) {
   return { html, text };
 }
 
+const NAMED = {
+  named: [
+    { name: "ChatGPT-User", basket: false },
+    { name: "OtherBot", basket: false },
+  ],
+};
 const FIVE = [
-  answer("tea.example", "OOOOX--", {
-    named: [
-      { name: "FirstBot", basket: false },
-      { name: "SecondBot", basket: false },
-    ],
-  }),
+  answer("tea.example", "OOOOX--", NAMED),
   answer("boots.example", "OOOOO--"),
-  answer("lamps.example", "OOO?X--"),
+  answer("lamps.example", "OOO?X--", NAMED),
   answer("maps.example", "OOO??--"),
-  answer("pens.example", "OOOOX--"),
+  answer("pens.example", "OOOOX--", NAMED),
 ];
 
 describe("the front page of the shopper's visits, as the server draws it", () => {
   it("opens on the commonest outcome with every figure counted from the answers", () => {
     const { html, text } = page(FIVE);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(text).toContain("An AI shopper went to 5 online shops. This is where it stopped.");
+    expect(text).toContain("Can AI assistants buy from your shop?");
     expect(text).toContain(
-      "At 3 of the 5 it stopped at the basket, where the shop\u2019s own rules for robots ask machines to keep out; at 1 every step it checked was open; and at 1 it could not tell.",
+      "to a product page at 5 online shops. At 3 of the 5, the shop\u2019s website settings ask AI assistants to stay out of the basket. At one, we found nothing in the way. At the other one, we could not be sure.",
     );
     expect(text).toContain(
-      "One visit to each shop, on 26 December 2026. Steps 6 and 7 were not tried at any shop. The shops were chosen for letting a named reader in.",
+      "We did this on 26 December 2026. We stopped before the basket and did not buy anything.",
     );
-    expect(text).toContain("All five limits.");
-    // The first record is in the page before any script runs: a shop stopped at the basket.
-    expect(html).toMatch(/<span class="v-name">pens\.example<\/span>/);
+    // The first result is in the page before any script runs: a shop that asks assistants to stay out.
+    expect(html).toMatch(/<p class="v-shop">pens\.example<\/p>/);
     expect(text).toContain(
-      "The shopper stopped at step 5 of 7, the basket, as the shop\u2019s own rules ask.",
+      "This shop\u2019s website settings ask AI assistants to stay out of the basket.",
     );
+    expect(text).toContain("The shop may have chosen this on purpose.");
+    expect(text).toContain("The request is addressed to ChatGPT, among others.");
     expect(text).toContain(
-      "A shop is free to set that rule, and a shopper that obeys it stops here.",
+      "covers /basket . It applies to ChatGPT-User and OtherBot.".replace(" .", "."),
     );
-    expect(text).toContain("1 of the 5 shops were open at every step the shopper could check.");
-    expect(text).toContain("The count across all 5 shops, 26 December 2026");
-    expect(text).toContain("This page makes no claim about any other shop or any other day.");
+    expect(text).toContain("Results for all 5 shops");
+    expect(text).toContain("We did not test adding to the basket or the checkout at any shop.");
+    expect(text).toContain(
+      "All the shop results on this page come from our own tests of 5 shops on 26 December 2026.",
+    );
     expect(html).toContain('href="/about/bot"');
     expect(html).toContain('href="/takedown"');
     // Every link to a part of the page has that part to land on.
@@ -112,12 +116,14 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
   it("offers one record of each outcome, the one on show pressed", () => {
     const { html } = page(FIVE);
     const picks = [
-      ...html.matchAll(/class="pick" aria-pressed="(true|false)" aria-label="([^"]+)"/g),
-    ].map((m) => `${m[1]} ${m[2]}`);
+      ...html.matchAll(
+        /class="pick" aria-pressed="(true|false)"><span class="pick-name">([^<]+)<\/span>([\s\S]*?)<\/button>/g,
+      ),
+    ].map((m) => `${m[1]} ${m[2]}: ${m[3]!.replace(/<[^>]+>/g, "").trim()}`);
     expect(picks).toEqual([
-      "true pens.example: stopped at the basket by the shop\u2019s rules",
-      "false maps.example: no step shut, 2 unclear",
-      "false boots.example: open at all 5 checked steps",
+      "true pens.example: AI assistants are asked to stay out of the basket",
+      "false maps.example: Not sure about the buy button or the basket",
+      "false boots.example: We found nothing in the way",
     ]);
   });
 
@@ -129,35 +135,32 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
       ),
     ];
     expect(steps.map((m) => `${m[1]}:${m[2]}`)).toEqual([
-      "open:open",
-      "open:open",
-      "open:open",
-      "open:open",
-      "shut:shut",
+      "open:Yes",
+      "open:Yes",
+      "open:Yes",
+      "open:Yes",
+      "shut:No",
     ]);
     expect(html).toMatch(/<ol class="steps">/);
-    expect(html).toMatch(/<h3 class="part-name" id="part-untried">Not tried in this trial<\/h3>/);
-    expect(html.match(/<ol class="untried">[\s\S]*?<\/ol>/)![0].match(/<li>/g)).toHaveLength(2);
-    expect(html).toMatch(/<label for="shop-input">Type your shop\u2019s address<\/label>/);
+    expect(html).toMatch(/<label for="shop-input">Is your shop one of the 5\?<\/label>/);
   });
 
-  it("draws steps 6 and 7 with the checked steps once a visit has tried them", () => {
+  it("asks about the basket and the checkout once a visit has tried them", () => {
+    expect(page(FIVE).text).toContain("We did not test adding to the basket or the checkout.");
     const { html, text } = page([answer("tea.example", "OOOOOO?")]);
     expect(html.match(/<li class="step s-/g)).toHaveLength(7);
-    expect(html).not.toContain("Not tried in this trial");
-    expect(text).toContain("An AI shopper went to 1 online shop. This is where it stopped.");
-    expect(text).toContain("It could not tell.");
-    expect(text).not.toContain("pressed nothing");
-    expect(text).toContain(
-      "The shopper never pays, so none of these answers says that a purchase went through.",
-    );
-    expect(text).not.toMatch(/Steps? [\d and]+ w(as|ere) not tried/);
+    expect(text).toContain("Can it reach the checkout without an account?");
+    expect(text).toContain("to a product page at 1 online shop. Nothing stopped our test shopper");
+    expect(text).toContain("Is your shop the one we have tested?");
+    expect(text).toContain("We never buy anything.");
+    expect(text).not.toContain("did not press anything");
+    expect(text).not.toContain("We did not test");
   });
 
   it("says honestly that there is nothing to show before the shopper has been anywhere", () => {
     const { html, text } = page([]);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(text).toContain("The shopper has not visited any shop yet.");
+    expect(text).toContain("We have not tested any shops yet.");
     expect(html).not.toContain('id="shop-input"');
     // No link on the empty page points at a part that is not there.
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) expect(html).toContain(`id="${id}"`);
@@ -176,10 +179,12 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
     const { html, text } = page(FIVE);
     const named = text.match(/\b[a-z0-9-]+\.(?:example|com|co\.uk|org|net|io)\b/g) ?? [];
     expect(named.length).toBeGreaterThan(5);
-    // The one other address is the site's own, in the title of the barcode across the top.
-    expect(named.filter((n) => !n.endsWith(".example"))).toEqual(["legibility.io"]);
+    // The others are the site's own, and the made-up one that shows where robots.txt is kept.
+    expect(new Set(named.filter((n) => !n.endsWith(".example")))).toEqual(
+      new Set(["legibility.io", "yourshop.co.uk"]),
+    );
     expect(html).toContain("<title>Barcode that reads legibility.io</title>");
-    // The one address written in the page itself is the hint inside the empty box.
+    // It is also the hint inside the empty box.
     expect(html).toContain('placeholder="yourshop.co.uk"');
   });
 });

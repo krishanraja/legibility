@@ -42,18 +42,6 @@
   margin: calc(var(--mk) * 0.3);
   background: currentColor;
 }
-.shopper-page .strip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-}
-.shopper-page .strip .mk {
-  --edge: 2px;
-}
-.shopper-page .strip .sep {
-  width: 0.25rem;
-}
 @media (forced-colors: active) {
   .shopper-page .mk {
     forced-color-adjust: none;
@@ -61,8 +49,8 @@
   }
 }
 
-/* The opening. The barcode gives up height, never width, so the record starts on the first
-   screen. The headline follows the window so each of its two sentences keeps one line on a desk. */
+/* The opening. The barcode gives up height, never width, so the result starts on the first
+   screen. The headline follows the window so it keeps one line on a desk. */
 .shopper-page .barcode-hero svg {
   height: clamp(3.5rem, 100svh - 50rem, 8rem);
 }
@@ -145,9 +133,8 @@
 /* A shop to pick. The one on show is filled with ink. */
 .shopper-page .pick {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.125rem 0.875rem;
+  align-content: center;
+  gap: 0.125rem;
   width: 100%;
   min-height: 2.75rem;
   border-bottom: 1px solid var(--hairline);
@@ -170,22 +157,13 @@
   color: var(--background);
 }
 .shopper-page .pick-words {
-  display: none;
-  grid-column: 1 / -1;
   font-size: 1rem;
 }
-@media (min-width: 64rem) {
-  .shopper-page .pick-words {
-    display: block;
-  }
-}
-@media (max-width: 380px) {
-  .shopper-page .strip .mk {
-    --mk: 0.6875rem;
-  }
-  .shopper-page .pick {
-    padding-inline: 0.5rem;
-  }
+.shopper-page .pick-words .mk {
+  --mk: 0.75rem;
+  --edge: 2px;
+  margin-inline-end: 0.25rem;
+  vertical-align: baseline;
 }
 
 /* The record: one square frame, the result, then the steps down a rail. */
@@ -198,16 +176,8 @@
   padding: 1.125rem var(--pad) 1.25rem;
 }
 .shopper-page .v-shop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.375rem 1rem;
   font-weight: 750;
   line-height: 1.3;
-}
-.shopper-page .v-name {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 .shopper-page .v-meta {
@@ -260,15 +230,6 @@
   line-height: 1.4;
   letter-spacing: 0;
   word-spacing: 0;
-}
-.shopper-page .key {
-  display: inline-flex;
-  gap: 0.875rem;
-}
-.shopper-page .key span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
 }
 .shopper-page .steps {
   padding: 0.25rem var(--pad) 0.75rem;
@@ -361,27 +322,8 @@
   margin-top: 0.25rem;
   line-height: 1.4;
 }
-.shopper-page .part-untried {
-  padding-bottom: 0.875rem;
-}
 .shopper-page .untried {
-  padding: 0.25rem var(--pad) 0;
-}
-.shopper-page .untried li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.625rem;
-  font-size: 1.0625rem;
-}
-.shopper-page .untried .mk {
-  align-self: center;
-}
-.shopper-page .untried .why {
-  flex-basis: 100%;
-}
-.shopper-page .untried-why {
-  padding: 0.25rem var(--pad) 0;
+  padding: 0.875rem var(--pad);
 }
 .shopper-page .about.disclosure {
   padding-inline: var(--pad);
@@ -423,10 +365,6 @@
   margin-inline-start: auto;
   font-size: 1.5rem;
 }
-.shopper-page .outcome-note {
-  border-bottom: 1px solid var(--hairline);
-  padding: 0.625rem var(--pad);
-}
 .shopper-page .index .pick {
   padding-inline: var(--pad);
 }
@@ -441,20 +379,8 @@
   border-top: 3px solid currentColor;
 }
 .shopper-page .limit-list li {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  column-gap: 0.75rem;
-  align-items: baseline;
   border-bottom: 1px solid var(--stone);
   padding-block: 0.75rem;
-}
-.shopper-page .limit-list .k {
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-stretch: 125%;
-  font-weight: 850;
-  line-height: 1;
 }
 .shopper-page .states {
   display: grid;
@@ -463,7 +389,7 @@
 }
 .shopper-page .states li {
   display: grid;
-  grid-template-columns: 1rem 4.75rem minmax(0, 1fr);
+  grid-template-columns: 1rem 5.5rem minmax(0, 1fr);
   column-gap: 0.625rem;
 }
 .shopper-page .states .mk {
@@ -472,16 +398,6 @@
 }
 .shopper-page .states .mk-not_tried {
   margin-top: 0.5rem;
-}
-.shopper-page .terms {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-  border-top: 3px solid currentColor;
-  padding-top: 1rem;
-}
-.shopper-page .terms dt {
-  font-weight: 700;
 }
 /* On an ink band the ink edge of a shut mark falls away, so its gold reaches the full size. */
 .shopper-page .band-ink .mk-shut,
@@ -554,6 +470,7 @@
   gap: 0.4375rem;
 }
 .shopper-page .c b {
+  white-space: nowrap;
   font-size: 1.1875rem;
   font-weight: 850;
 }
@@ -582,67 +499,48 @@
   }
 }
 
-/* What the count adds up to: a large figure and what it means. */
-.shopper-page .notes {
+/* What a shop can check for itself, on gold. */
+.shopper-page .own-grid {
   display: grid;
-  gap: 2rem 2.75rem;
-  margin-top: 2.5rem;
+  gap: 2.5rem 3.5rem;
+  margin-top: 2rem;
 }
-.shopper-page .note p {
-  margin-top: 0.75rem;
+.shopper-page .gets > li {
+  border-top: 3px solid var(--ink);
+  padding-block: 1.125rem 1.5rem;
+}
+.shopper-page .own-grid h3 + p {
+  margin-top: 0.5rem;
+}
+.shopper-page .makers {
+  border-top: 3px solid var(--ink);
+  padding-top: 1.125rem;
+}
+.shopper-page .makers ul {
+  margin-top: 1rem;
+}
+.shopper-page .makers li {
+  border-top: 1px solid var(--ink);
+  padding-block: 0.75rem;
 }
 @media (min-width: 64rem) {
-  .shopper-page .notes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 3.5rem;
+  .shopper-page .own-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    margin-top: 2.75rem;
   }
 }
 
-/* What a paying shop gets, on gold. The empty table is a white sheet with an ink edge. */
-.shopper-page .gets > li {
+.shopper-page .own-more {
+  margin-top: 2.5rem;
   border-top: 3px solid var(--ink);
-  padding-block: 1.125rem 1.75rem;
+  padding-top: 1.125rem;
 }
-.shopper-page .gets h3 + p {
-  margin-top: 0.625rem;
-}
-.shopper-page .frame {
-  width: 100%;
-  margin-top: 1.25rem;
-  table-layout: fixed;
-  border-collapse: collapse;
-  border: 3px solid var(--ink);
-  background: var(--background);
-  font-size: 1rem;
-  line-height: 1.3;
-}
-.shopper-page .frame :is(th, td) {
-  border-bottom: 1px solid var(--hairline);
-  padding: 0.625rem 0;
-  text-align: center;
-}
-.shopper-page .frame thead th {
-  width: 7.5%;
-  border-bottom: 3px solid var(--ink);
-  font-weight: 750;
-}
-.shopper-page .frame :is(.f-shop, th[scope="row"]) {
-  width: auto;
-  padding-inline: 0.75rem;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.shopper-page .frame th[scope="row"] {
-  font-weight: 500;
-}
-.shopper-page .frame .f-own th {
-  font-weight: 750;
-}
-.shopper-page .frame td[colspan] {
-  color: var(--muted-foreground);
+.shopper-page .own-more p {
+  max-width: 43.5rem;
+  margin-block: 0.5rem 1.25rem;
 }
 
-/* What an agent is told, on ink. */
+/* What an assistant is told, on ink. */
 .shopper-page .qa {
   border-top: 3px solid currentColor;
 }

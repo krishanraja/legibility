@@ -1351,67 +1351,6 @@ aside li > a {
   font-weight: 650;
 }
 
-/* How the reading is judged: the figure, what it means beside it, the rest beneath. */
-.method-fig {
-  margin: 0 0 1.875rem -0.045em;
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-size: 11.125rem;
-  font-stretch: 125%;
-  font-weight: 900;
-  line-height: 0.74;
-  letter-spacing: -0.05em;
-}
-.method-side h2 {
-  margin-bottom: 1rem;
-  /* The largest that keeps "How the reading" on one line of a phone. */
-  font-size: 2.2rem;
-  line-height: 1.05;
-}
-.method-side h3 {
-  margin-block: 1.5rem 0.625rem;
-}
-.method-side p {
-  font-size: 1.125rem;
-  line-height: 1.42;
-}
-.method-rest {
-  margin-top: 1.875rem;
-}
-.method-rest > * + * {
-  margin-top: 0.75rem;
-}
-@media (min-width: 701px) {
-  .method-side h2 {
-    margin-bottom: 1.5rem;
-    font-size: 2.8rem;
-  }
-  .method-side p {
-    font-size: 1.25rem;
-  }
-}
-@media (min-width: 64rem) {
-  .method {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 3.25rem 2.75rem;
-    padding-bottom: 0.5rem;
-  }
-  .method-fig {
-    grid-column: 1 / 3;
-    align-self: start;
-    /* In em, so the figure hangs on the page's left edge at every size it is drawn. */
-    margin: -0.5rem 0 0 -0.048em;
-    font-size: min(36rem, 34.7vw);
-  }
-  .method-rest {
-    display: contents;
-  }
-  .method-rest > * + * {
-    margin-top: 0;
-  }
-}
-
 /* Plans: one full-width row each, with a block for every thousand reads it includes.
    The row goes wide by the room it has, so enlarged text stacks it sooner. */
 .plan-rows {

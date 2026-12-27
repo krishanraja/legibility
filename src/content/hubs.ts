@@ -14,10 +14,10 @@ export const ANSWERS_HUB = {
 };
 
 export const WHY_HUB = {
-  eyebrow: "Field guide",
-  heading: "What stopped the read?",
+  eyebrow: "The homepage check",
+  heading: "What does my result mean?",
   intro:
-    "A crawler can miss a product for several reasons. Check what it received before asking anyone to change the site.",
+    "Choose your result to see what happened, what it means and what to do next. This list only has the results where something was missing or went wrong. If your check found everything, you can skip this page.",
   scope:
-    "Six findings explain a homepage check that didn’t find usable markup or couldn’t finish. Two more guides cover individual product lookups.",
+    "The first six results come from the homepage check. The last two are only for developers whose software looks up products with our service.",
 };

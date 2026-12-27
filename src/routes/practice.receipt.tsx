@@ -16,9 +16,9 @@ export const Route = createFileRoute("/practice/receipt")({
   head: () => ({
     meta: [
       ...pageMeta({
-        title: "A receipt from the practice street · Legibility",
+        title: "Result from the practice shops · Legibility",
         description:
-          "What an AI agent did on a made-up shopping errand, set beside what it said it did.",
+          "What an AI assistant did on a made-up shopping task, and what it said it did.",
         path: "/practice/receipt",
       }),
       { name: "robots", content: "noindex, nofollow" },

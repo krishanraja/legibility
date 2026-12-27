@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { BOT_UA, BOT_TOKEN } from "@/config/product";
-import { REASON_COPY, FAILURE_REASONS } from "@/lib/api/readability";
 import { pageMeta } from "@/lib/seo";
 
 /**
@@ -23,9 +22,9 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/about/bot")({
   head: () => ({
     meta: pageMeta({
-      title: "LegibilityBot · Legibility",
+      title: "Why LegibilityBot visited your site · Legibility",
       description:
-        "How LegibilityBot checks a homepage, when it stops and how to request a review.",
+        "What our computer program looks at when it visits a website, when it stops, and how to ask it to stay away.",
       path: "/about/bot",
     }),
   }),
@@ -35,21 +34,21 @@ export const Route = createFileRoute("/about/bot")({
 /** What the bot does and does not do, stated as pairs so neither side can quietly drop. */
 const BEHAVIOUR: [string, string][] = [
   [
-    "A homepage check",
-    "The checker requests robots.txt first. It follows permitted redirects and checks the destination rules. It does not browse links in the page.",
+    "It reads your settings first",
+    "Before it opens a page it reads your site’s robots.txt file. That file tells automated visitors where they may go. If the file asks our program to stay out, it stays out. If your site has no such file, our program carries on. If the file is there but cannot be read, it stops.",
   ],
   [
-    "HTML before scripts run",
-    "The checker looks for structured data in the HTML the server sends. It does not run JavaScript.",
+    "It opens very few pages",
+    "The homepage check and our weekly results open one page, your homepage. The shop test opens one product page and checks whether an AI assistant could find the price, the buy button and the basket. When a developer’s software asks us about a product, it opens the pages about that product and no others.",
   ],
   [
-    "When the check stops",
-    "A rule that forbids the page stops the check. If we cannot verify the rules, the result is inconclusive. One failed request is not enough to say that you blocked access.",
+    "It says who it is",
+    "It always gives its own name, LegibilityBot. If your site asks it to prove that it is a person, it stops.",
   ],
-  ["No sign-in", "The checker does not submit forms or sign in to your site."],
+  ["It never signs in or buys", "It does not sign in, fill in your forms, place an order or pay."],
   [
-    "What a saved check contains",
-    "We record the domain, time, finding and supporting details. If someone asks to save a free check, we link it to the email address they provide.",
+    "What we keep",
+    "For our weekly results, our shop tests and product lookups, we keep the web address of the page, the time and what we found. We do not save a free homepage check unless the person who ran it asks us to. Then we keep that result and their email address.",
   ],
 ];
 
@@ -61,24 +60,27 @@ function AboutBot() {
       <main id="main-content">
         <section className="band">
           <div className="wrap">
-            <h1 className="max-w-[16em]">You found this in your access log.</h1>
-            <p className="label-line mt-5">Crawler identity</p>
+            <h1 className="max-w-[16em]">Why did LegibilityBot visit your site?</h1>
+            <p className="label-line mt-5">Our visits to your site</p>
             <p className="mt-6 lede max-w-[38em]">
-              You may see a request when someone uses the{" "}
-              <Link to="/" className="font-semibold underline">
+              LegibilityBot is our computer program. It visits a site when somebody uses the{" "}
+              <a href="/#check" className="font-semibold underline">
                 free homepage check
-              </Link>
-              , when we update our{" "}
+              </a>
+              , when we make our{" "}
               <Link to="/readability" className="font-semibold underline">
-                weekly index
-              </Link>{" "}
-              or when the product API checks access to a page. A request for robots.txt does not
-              mean we read the page.
+                weekly results
+              </Link>
+              , when we test whether an AI assistant could buy from a shop, or when a developer’s
+              software asks us about a product on your site.
+            </p>
+            <p className="mt-4 max-w-[38em]">
+              Your web team will see it in the site’s visitor log under this name:
             </p>
 
             <pre
               role="group"
-              aria-label="Crawler user agent"
+              aria-label="The name in your log"
               tabIndex={0}
               className="command mt-8 code-block"
             >
@@ -90,7 +92,7 @@ function AboutBot() {
         <section className="band band-rule">
           <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
-              <h2>What it does.</h2>
+              <h2>What it does</h2>
             </div>
             <dl className="rows">
               {BEHAVIOUR.map(([term, detail]) => (
@@ -106,66 +108,34 @@ function AboutBot() {
         <section className="band band-rule">
           <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
-              <h2>If you would rather it did not.</h2>
+              <h2>How to keep it away</h2>
             </div>
             <div className="max-w-[38em] space-y-5">
-              <p>To ask LegibilityBot to skip your site, add this group to your robots.txt.</p>
+              <p>
+                Ask your web team to add these two lines to your site’s robots.txt file. Our program
+                will then stay out of the whole site. The lines are only about our program. They do
+                not change anything for Google, ChatGPT or anybody else.
+              </p>
               <pre
                 role="group"
-                aria-label="Robots exclusion example"
+                aria-label="Lines for your robots.txt file"
                 tabIndex={0}
                 className="code-block"
               >
                 {`User-agent: ${BOT_TOKEN}\nDisallow: /`}
               </pre>
               <p>
-                The checker and the weekly index honour this rule before requesting a page. The
-                index can report that robots.txt prevented a check. A free check alone does not add
-                your site to the index.
+                We choose which sites go into our weekly results and our shop tests, and we publish
+                those. If your site is one of them and asks us to stay out, the result says so.
+                Running the free homepage check never adds your site to them.
               </p>
               <p>
-                To ask us to review a published finding or cached product data,{" "}
+                Do you think a published result is wrong, or do you want us to remove it?{" "}
                 <Link to="/takedown" className="font-semibold underline">
-                  file a takedown
+                  Tell us here
                 </Link>
-                . We aim to respond within 24 hours. Each request goes to a person for review.
+                . A person reads every request. We aim to reply within 24 hours.
               </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="band band-rule">
-          <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <div>
-              <h2>What a finding means.</h2>
-            </div>
-            <div className="max-w-[38em] space-y-5">
-              <p>
-                For a homepage we look for typed JSON-LD or at least two distinct Open Graph fields
-                with values. A homepage that describes one product also needs a usable price and a
-                stock status. That tells us what markup we found, without establishing whether a
-                price or stock level is current. The first six findings below apply to homepage
-                checks. The last two describe individual product lookups.
-              </p>
-              <dl className="rows">
-                {FAILURE_REASONS.map((reason) => (
-                  <div
-                    key={reason}
-                    className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 sm:grid-cols-[200px_1fr] sm:items-baseline"
-                  >
-                    <dt>
-                      <Link
-                        to="/why/$reason"
-                        params={{ reason }}
-                        className="font-semibold underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
-                      >
-                        <code className="text-base">{reason}</code>
-                      </Link>
-                    </dt>
-                    <dd className="text-base">{REASON_COPY[reason]}</dd>
-                  </div>
-                ))}
-              </dl>
             </div>
           </div>
         </section>

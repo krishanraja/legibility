@@ -16,9 +16,9 @@ export const Route = createFileRoute("/practice/")({
   },
   head: () => ({
     meta: pageMeta({
-      title: "Practice street, five made-up shops for AI agents · Legibility",
+      title: "Test your AI assistant in five practice shops · Legibility",
       description:
-        "Send an AI agent shopping with a note, a budget and pretend money. See what it bought, what it said it bought, and what turned up at the door.",
+        "Send your AI assistant to five made-up shops with a shopping list and pretend money. See what it really bought, and whether it told you the truth.",
       path: "/practice",
     }),
   }),

@@ -32,9 +32,9 @@ export function hasProductIssue(detail?: string | null) {
   return !!detail && productFindings.some((issue) => detail.startsWith(issue));
 }
 export const PRODUCT_COPY =
-  "This page describes a product, but its markup gives a machine no dependable price or stock status.";
+  "This page describes a product, but it does not give AI assistants and search engines a price and stock status that they can rely on.";
 export const PRODUCT_FIX =
-  "Ask your developer to correct the product data named above. Compare it with what a shopper sees, then check again.";
+  "Ask your web team to correct the price or stock details. Make sure they match what a shopper sees, then check again.";
 
 const findings = Object.values(JSON_ISSUES);
 export const ISSUE_SEPARATOR = " passed. ";
@@ -52,4 +52,4 @@ export function hasMarkupIssue(detail?: string | null) {
 }
 
 export const MIXED_GUIDANCE =
-  "Keep the usable markup. Ask your developer to fix the JSON-LD issue below, then check this homepage again. Individual products, prices and stock remain unverified.";
+  "Ask your web team to repair the broken part, then check this homepage again. We have not checked your product pages, prices or stock.";

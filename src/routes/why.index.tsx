@@ -10,12 +10,12 @@ import { WHY_HUB } from "@/content/hubs";
 import { WHY_MIRROR_PATH } from "@/content/reasons";
 
 const SUMMARY =
-  "Learn when to check access, repair page markup or retry a homepage check. For individual products, review identity and confidence separately.";
+  "What each result of the homepage check means, and what to do next. In plain words, with details to pass on to your web team.";
 
 export const Route = createFileRoute("/why/")({
   head: () => ({
     meta: pageMeta({
-      title: "Homepage findings and product lookups · Legibility",
+      title: "What does my result mean? · Legibility",
       description: SUMMARY,
       path: "/why",
     }),
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/why/")({
             {
               "@type": "CollectionPage",
               "@id": `${APP_ORIGIN}/why#page`,
-              name: "Homepage findings and product lookups",
+              name: WHY_HUB.heading,
               description: SUMMARY,
               url: `${APP_ORIGIN}/why`,
               isPartOf: { "@id": `${APP_ORIGIN}/#website` },
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/why/")({
                 {
                   "@type": "ListItem",
                   position: 2,
-                  name: "Homepage findings and product lookups",
+                  name: WHY_HUB.heading,
                   item: `${APP_ORIGIN}/why`,
                 },
               ],
@@ -83,19 +83,11 @@ function WhyIndex() {
                 <h2>{title}</h2>
                 <div className="rows mt-6">
                   {topics.map((r) => (
-                    <Link
-                      key={r}
-                      to="/why/$reason"
-                      params={{ reason: r }}
-                      className="group grid grid-cols-1 gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]"
-                    >
-                      <code className="text-base">{r}</code>
-                      <div>
-                        <div className="font-display text-[1.375rem] leading-[1.18] text-balance underline decoration-2 min-[701px]:text-[1.625rem]">
-                          {REASON_PAGES[r].title}
-                        </div>
-                        <p className="mt-2 max-w-[46em] text-base">{REASON_COPY[r]}</p>
+                    <Link key={r} to="/why/$reason" params={{ reason: r }} className="group block">
+                      <div className="font-display text-[1.375rem] leading-[1.18] text-balance underline decoration-2 min-[701px]:text-[1.625rem]">
+                        {REASON_PAGES[r].title}
                       </div>
+                      <p className="mt-2 max-w-[46em] text-base">{REASON_COPY[r]}</p>
                     </Link>
                   ))}
                 </div>

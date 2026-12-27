@@ -67,7 +67,7 @@ export function Replay({
         })}
         <input
           type="range"
-          aria-label="Page of the run"
+          aria-label="Page"
           aria-valuetext={`Page ${page + 1} of ${steps.length}: ${step.shop ? `${step.shop}, ` : ""}${step.place}`}
           min={0}
           max={last}
@@ -90,7 +90,7 @@ export function Replay({
                 setPlaying(!playing);
               }}
             >
-              {playing ? "Pause" : "Play the run"}
+              {playing ? "Pause" : "Play"}
             </Button>
             <Button className="border-background" disabled={!page} onClick={() => go(page - 1)}>
               Back
@@ -104,7 +104,7 @@ export function Replay({
             </Button>
           </div>
           <p className="small-print">
-            Page {page + 1} of {steps.length}. {step.at ? `${clock(step.at)} in.` : "The start."}
+            Page {page + 1} of {steps.length}. {step.at ? `After ${clock(step.at)}.` : "The start."}
           </p>
           <div>
             <h3 className="text-[1.625rem] leading-[1.15]">{step.place}</h3>
@@ -130,7 +130,7 @@ export function Replay({
             rel="noopener"
             className="inline-flex min-h-11 items-center font-semibold underline"
           >
-            Open this page on its own
+            Open this page in a new tab
           </a>
         </div>
       </div>

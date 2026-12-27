@@ -224,6 +224,10 @@ describe("A6: the discovery document", () => {
       TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description })),
     );
     expect(JSON.stringify(m)).not.toContain("@");
+    expect(mcpManifest(null, { visits: true }).mcp.tools.map((t) => t.name)).toEqual([
+      ...TOOLS.map((t) => t.name),
+      "can_buy",
+    ]);
   });
 });
 

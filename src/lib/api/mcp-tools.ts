@@ -239,12 +239,12 @@ export const CHECK_SALE = {
   },
 } as const;
 
-/** Where our own AI shopper stopped at a shop. Listed only while its switch is on. */
+/** What our own test shopper could do at a shop. Listed only while its switch is on. */
 export const CAN_BUY = {
   name: "can_buy",
-  title: "Ask where an AI shopper stopped at a shop",
+  title: "Ask whether an AI assistant can buy from a shop",
   description:
-    "Supply one shop's web address. Returns what happened the last time our own AI shopper, which gives its real name, tried the steps of buying one product there: whether it was let in, whether it could read the product's name and price, whether it found a buy button, and whether the shop's rules let a machine open the basket, each with the reason. Free, with no key. Most shops have not been visited: then it says so, which says nothing about the shop. It reports one visit by one named shopper. Another agent may be treated differently.",
+    "Give one shop's web address. Returns the latest test of that shop by our own test shopper, a computer program that gives its real name: whether it could open a product page, read the product's name and price and find the buy button, and whether the shop's robots.txt file asks automated visitors to stay out of the basket, each with the reason. Free, with no key. We have not tested most shops: then it says so, which says nothing about the shop, good or bad. It is one test of one product. Another assistant may be treated differently, or may not follow robots.txt.",
   inputSchema: {
     type: "object",
     properties: {
@@ -258,7 +258,7 @@ export const CAN_BUY = {
     additionalProperties: false,
   },
   annotations: {
-    title: "Ask where an AI shopper stopped at a shop",
+    title: "Ask whether an AI assistant can buy from a shop",
     readOnlyHint: true,
     destructiveHint: false,
     openWorldHint: false,
@@ -363,7 +363,7 @@ export function contactFrom(env: Record<string, string | undefined>): string | n
 }
 
 /** /.well-known/mcp.json, built from the same tool list the server serves. */
-export function mcpManifest(contact: string | null) {
+export function mcpManifest(contact: string | null, open: { visits?: boolean } = {}) {
   return {
     schema_version: "1.0",
     name: "legibility",
@@ -381,7 +381,7 @@ export function mcpManifest(contact: string | null) {
         {
           type: "bearer_api_key",
           prefix: "lgk_",
-          description: `Create a key at ${APP_ORIGIN} in the dashboard. Required for tools/call unless paying per call over x402.`,
+          description: `Create a key at ${APP_ORIGIN} in the dashboard. Required to call a product tool unless paying per call over x402. A tool that says it is free needs no key.`,
         },
         {
           type: "x402",
@@ -391,7 +391,11 @@ export function mcpManifest(contact: string | null) {
             "Optional testnet payments. Without a valid key, tools/call returns 401 when disabled or a 402 payment request when enabled.",
         },
       ],
-      tools: TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description })),
+      tools: [...TOOLS, ...(open.visits ? [CAN_BUY] : [])].map((t) => ({
+        name: t.name,
+        title: t.title,
+        description: t.description,
+      })),
     },
     rest_api: {
       base_url: `${APP_ORIGIN}/api/v1`,

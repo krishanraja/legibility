@@ -124,7 +124,7 @@ export function Doorstep({
               setPlaying(!playing);
             }}
           >
-            {playing ? "Stop" : "Play the year"}
+            {playing ? "Stop" : "Watch them arrive"}
           </Button>
         </div>
       </div>

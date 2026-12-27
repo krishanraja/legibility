@@ -165,7 +165,8 @@ sign-in emails have been switched, because emails already sent load it by name.
 draws it as one SVG. It is a real symbol: a scanner reads the text back.
 
 - Draw one only for an address the page is really about. Today that is `legibility.io` across the
-  top of the homepage and on the social cards, and the domain just checked on a result card.
+  top of the homepage, the shopper's front page and the social cards, and the domain just checked
+  on a result card.
   Not on index rows, findings pages or anywhere without a checked domain.
 - Bars are ink on white, always. Never recolour, animate, crop or overlap it, and never invert
   it for an ink band.
@@ -197,6 +198,24 @@ large gold figure beside the sentence that states it, the plans are a gold band 
 block for every thousand trusted reads a plan includes, counted from `src/data/plans.json`, and
 the questions are white. The weekly index is separate and uses its own dated records. A failed
 or stale run needs a visible status.
+
+### The front page that shows where the shopper stopped
+
+Drawn only while `LEGIBILITY_VISITS` is on ([ai-shopper.md](ai-shopper.md)). It uses the shared
+header, footer, bands, form and folds. `src/components/shopper/shopper.css` holds only what this
+page alone needs: the marks, the record, the count and the empty table.
+
+- A step's state is told by shape first: a solid square is open, an outline is unclear, a gold
+  square with an ink bar across it is shut, a small square is not tried. The word is always beside
+  the mark or in the name of the control that holds it. Gold is a fill under ink here as elsewhere.
+  Shut is not red, because a shop that sets a rule has done nothing wrong.
+- The barcode is lower than on the homepage, so the record, the box to type in and the limits are on
+  the first screen of a desk. Its width never changes. It read back from screenshots at nine sizes
+  from 320 to 1920 pixels wide on 27 December 2026.
+- The bands run white (the record), ink (the limits), white (the count), gold (what a paying shop
+  gets), ink (what an agent is told), white (who the shopper is and the ways on).
+- The homepage check, the method, the plans and the questions are at `/check` while this page is on.
+  Links to those parts of the homepage are sent on to `/check`.
 
 ### Mobile front door
 

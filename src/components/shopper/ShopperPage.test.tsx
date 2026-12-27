@@ -11,12 +11,15 @@ import {
 } from "@/lib/api/shop-visit";
 import { ShopperPage } from "./ShopperPage";
 
+type LinkProps = { to: string; hash?: string; id?: string; children: ReactNode };
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
-    <a href={to} className={className}>
+  Link: ({ to, hash, id, children }: LinkProps) => (
+    <a href={hash ? `${to}#${hash}` : to} id={id}>
       {children}
     </a>
   ),
+  useHydrated: () => true,
+  useNavigate: () => () => Promise.resolve(),
 }));
 
 // Every shop here is made up. No real shop's name or result belongs in this repository.
@@ -92,7 +95,7 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
     // The first record is in the page before any script runs: a shop stopped at the basket.
     expect(html).toMatch(/<span class="v-name">pens\.example<\/span>/);
     expect(text).toContain(
-      "The shopper stopped at step 5 of 7, the basket , as the shop\u2019s own rules ask.",
+      "The shopper stopped at step 5 of 7, the basket, as the shop\u2019s own rules ask.",
     );
     expect(text).toContain(
       "A shop is free to set that rule, and a shopper that obeys it stops here.",
@@ -135,7 +138,7 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
     expect(html).toMatch(/<ol class="steps">/);
     expect(html).toMatch(/<h3 class="part-name" id="part-untried">Not tried in this trial<\/h3>/);
     expect(html.match(/<ol class="untried">[\s\S]*?<\/ol>/)![0].match(/<li>/g)).toHaveLength(2);
-    expect(html).toMatch(/<label class="label" for="shop-input">/);
+    expect(html).toMatch(/<label for="shop-input">Type your shop\u2019s address<\/label>/);
   });
 
   it("draws steps 6 and 7 with the checked steps once a visit has tried them", () => {
@@ -162,11 +165,20 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
     expect(html).toContain('href="/takedown"');
   });
 
+  it("keeps a way to every part of the homepage that the site's menu and footer point at", () => {
+    const { html } = page(FIVE);
+    const parts = new Set([...html.matchAll(/href="\/#([a-z]+)"/g)].map((m) => m[1]!));
+    expect([...parts].sort()).toEqual(["check", "faq", "method", "pricing"]);
+    for (const part of parts) expect(html).toContain(`<a href="/check#${part}" id="${part}">`);
+  });
+
   it("names no shop that is not in the answers it was given", () => {
     const { html, text } = page(FIVE);
     const named = text.match(/\b[a-z0-9-]+\.(?:example|com|co\.uk|org|net|io)\b/g) ?? [];
     expect(named.length).toBeGreaterThan(5);
-    expect(named.filter((n) => !n.endsWith(".example"))).toEqual([]);
+    // The one other address is the site's own, in the title of the barcode across the top.
+    expect(named.filter((n) => !n.endsWith(".example"))).toEqual(["legibility.io"]);
+    expect(html).toContain("<title>Barcode that reads legibility.io</title>");
     // The one address written in the page itself is the hint inside the empty box.
     expect(html).toContain('placeholder="yourshop.co.uk"');
   });

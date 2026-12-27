@@ -36,6 +36,9 @@ function sitemapPlugin(origin: string): Plugin {
           base.includes("$")
         )
           continue;
+        // /check only leads to the front page until LEGIBILITY_VISITS is on, so it is not offered yet.
+        // Take this line out on the day it opens (docs-internal/ai-shopper.md).
+        if (base === "check") continue;
         // A page that asks search engines to leave it alone is not offered to them here either.
         if (/"noindex/.test(readFileSync(resolve(routesDir, f), "utf8"))) continue;
         let p = "/" + base.split(".").join("/");
@@ -107,8 +110,10 @@ function sitemapPlugin(origin: string): Plugin {
           `src/routes/${base}.index.tsx`,
           ...dynamic,
         ]) {
+          // What the front page says is in its own component, so it dates from whichever changed later.
+          const files = p === "/" ? [candidate, "src/components/home/HomePage.tsx"] : [candidate];
           try {
-            const iso = execFileSync("git", ["log", "-1", "--format=%cI", "--", candidate], {
+            const iso = execFileSync("git", ["log", "-1", "--format=%cI", "--", ...files], {
               cwd: __dirname,
               encoding: "utf8",
               stdio: ["ignore", "pipe", "ignore"],

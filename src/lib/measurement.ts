@@ -7,6 +7,7 @@ import { GA_MEASUREMENT_ID, GA_SCRIPT_SRC } from "./google-tag";
 // when its address is safe for a page-view provider to see.
 const pages = new Set([
   "/",
+  "/check",
   "/about/bot",
   "/answers",
   "/docs",

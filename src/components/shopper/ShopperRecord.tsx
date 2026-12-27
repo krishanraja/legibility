@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Plus } from "lucide-react";
 import {
   STATE_WORDS,
   agentName,
@@ -9,6 +10,7 @@ import {
   typo,
   untriedSteps,
   verdictOf,
+  verdictText,
   visitedWords,
   type Visit,
   type VisitStep,
@@ -17,7 +19,7 @@ import { STEP_WORDS } from "@/lib/api/shop-visit";
 import { Mark, Pick, Strip } from "./ShopperMarks";
 
 /** The width from which the record stands beside the controls and has room to spare. */
-export const WIDE = "(min-width: 980px)";
+export const WIDE = "(min-width: 64rem)";
 
 /** The named agents a shop's rules keep out, folded away on a narrow screen and open on a wide one. */
 function KeptOut({ names }: { names: string[] }) {
@@ -27,8 +29,11 @@ function KeptOut({ names }: { names: string[] }) {
     if (fold.current && window.matchMedia(WIDE).matches) fold.current.open = true;
   }, []);
   return (
-    <details className="more agents-out" ref={fold}>
-      <summary>{names.length} named agents are kept out</summary>
+    <details className="disclosure agents-out" ref={fold}>
+      <summary>
+        {names.length} named agents are kept out
+        <Plus aria-hidden />
+      </summary>
       <p>{names.join(", ")}</p>
     </details>
   );
@@ -59,7 +64,7 @@ function CheckedStep({
           <span className="name">{typo(step.step)}</span>
           <span className="state">{STATE_WORDS[step.state]}</span>
         </p>
-        <p className="why">{typo(step.why)}</p>
+        <p className="why small-print">{typo(step.why)}</p>
         {stopsHere && step.step === STEP_WORDS.basket_rules && visit.keptOut.length > 0 && (
           <KeptOut names={visit.keptOut} />
         )}
@@ -80,21 +85,19 @@ export function RecordSheet({ visit }: { visit: Visit }) {
   const cookie = cookieWords(visit);
   return (
     <article className="sheet" aria-label={`Record of the visit to ${visit.shop}`}>
-      <header className={`verdict verdict-${said.outcome}`}>
+      <header className="verdict">
         <p className="v-shop">
           <span className="v-name">{visit.shop}</span>
           <Strip visit={visit} />
         </p>
         {(visit.product || visit.visitedAt) && (
-          <p className="v-meta">
+          <p className="v-meta small-print">
             {visit.product && <span>{typo(visit.product)}</span>}
             {visit.visitedAt && <span>Visited {visitedWords(visit.visitedAt)}</span>}
           </p>
         )}
         <h2 className="v-head" id="verdict-head" tabIndex={-1}>
-          {said.before}
-          {said.where && <span className="where">{said.where}</span>}
-          {said.after}
+          {verdictText(visit)}
         </h2>
         {said.sub.map((sentence) => (
           <p className="v-sub" key={sentence}>
@@ -109,7 +112,7 @@ export function RecordSheet({ visit }: { visit: Visit }) {
             <h3 className="part-name" id="part-checked">
               Checked in this trial
             </h3>
-            <p className="key" aria-hidden="true">
+            <p className="key small-print" aria-hidden="true">
               <span>
                 <Mark state="open" />
                 open
@@ -151,17 +154,20 @@ export function RecordSheet({ visit }: { visit: Visit }) {
                 <Mark state="not_tried" />
                 <span className="n">{step.n}</span>
                 <span className="name">{typo(step.step)}</span>
-                {!oneReason && <span className="why">{typo(step.why)}</span>}
+                {!oneReason && <span className="why small-print">{typo(step.why)}</span>}
               </li>
             ))}
           </ol>
-          {oneReason && <p className="untried-why">{typo(untried[0]!.why)}</p>}
+          {oneReason && <p className="untried-why small-print">{typo(untried[0]!.why)}</p>}
         </section>
       )}
 
-      <details className="more about">
-        <summary>About this visit</summary>
-        <dl className="kv">
+      <details className="disclosure about">
+        <summary>
+          About this visit
+          <Plus aria-hidden />
+        </summary>
+        <dl className="kv small-print">
           {visit.page && /^https?:\/\//.test(visit.page) && (
             <div>
               <dt>page</dt>
@@ -219,7 +225,7 @@ export function ShopList({
   const shops = `${n} ${n === 1 ? "shop" : "shops"}`;
   return (
     <article className="sheet sheet-index" aria-label={`The ${shops} in the trial`}>
-      <header className="verdict verdict-none">
+      <header className="verdict">
         {head.kind === "missing" && (
           <>
             <p className="v-shop">
@@ -269,10 +275,10 @@ export function ShopList({
             <span>{group.title}</span>
             <span className="outcome-n">
               {group.visits.length}
-              <span className="sr"> {group.visits.length === 1 ? "shop" : "shops"}</span>
+              <span className="sr-only"> {group.visits.length === 1 ? "shop" : "shops"}</span>
             </span>
           </h3>
-          {group.note && <p className="outcome-note">{group.note}</p>}
+          {group.note && <p className="outcome-note small-print">{group.note}</p>}
           <ul className="index">
             {group.visits.map((visit) => (
               <li key={visit.shop}>

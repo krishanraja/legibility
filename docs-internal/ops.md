@@ -503,8 +503,9 @@ A failed job can occur before a run row exists. Treat a missing run, a run still
 after 20 minutes, a capped run or a latest complete run older than eight days as degraded.
 Eight days allows one day beyond the weekly cadence. This is an operational threshold.
 
-1. Read the failed step and its error annotation. A robots policy failure stops the sweep
-   before writing. More than 25% errors and timeouts also stop recording. Check source
+1. Read the failed step and its error annotation. More than 25% errors, timeouts and
+   unread robots policies stop the sweep before writing. A single unread policy leaves that
+   site inconclusive and its page is not requested. Check source
    availability and the runner network before attributing any change to a publisher.
 2. Run `bun test scripts/sweep-offline.test.ts` locally. Its child processes replace fetch,
    use synthetic data and exercise a clean cycle, policy and timeout failures, recovery

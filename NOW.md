@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The "Production reader count" check has failed on the public index since 23 December because one site's stored result is out of date: the old sweep dropped a return to an earlier result. The writer was corrected on 22 December, but no sweep has finished since, because one site that refuses its robots.txt stopped the whole run. The sweep now records such a site as inconclusive, does not request its page, and counts it towards the same limit of five in twenty. The check itself is unchanged. (2026-12-27)
 - The site wears the look Krish approved from pictures on 25 December 2026: black, white and gold, Encode Sans, square corners, and the site's address as a real Code 128 barcode across the top of the homepage. The public pages, the signed-in dashboard and the look-up, receipt and sealed pages that arrived on main are all done. An independent review's findings are fixed. It is on the branch `claude/venture-look`, merged up to main at b46c9f5, and is not live. A decoder read the homepage barcode back from screenshots at 320 to 1920 pixels wide. With the fonts held back, no public page moved by more than 0.0143 at 1440 or 390 wide. The dashboard was looked at with a mocked session and the sealed pages with invented rows. This change does not itself move the weekly reads number: Krish asked for it directly, and no outside agent is nearer the API because of it. (2026-12-25)
 - Built and switched off: keeping each finished day of the shop record, a free answer to whether a sale is a real saving, a sealed receipt with every read, sealing a page sent from a person's own browser, and a page to look up a past day and buy it sealed. No public part is open. This moves no outside read yet; the free sale answer is the part meant to bring outside agents, and it needs his yes by 31 January. (2026-12-25)
 - The homepage checker and the weekly sweep no longer pass a page about one product whose price or stock a machine cannot use. It stops broken product JSON, a missing or unusable price, a highPrice below the lowPrice, a missing stock status, and a price that disagrees with the page's own price tag. A list of products is left alone. Asked for by Krish on 25 December. (2026-12-25)
@@ -75,7 +76,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-25): Open the pull request as a draft with `keep`, check the Vercel preview on the same pages, including one real sign-in to the dashboard and one look on a real iPhone and a real Android phone, and only then mark it ready. After the site is live, switching the four hosted sign-in emails needs Krish's yes.
+- Next (2026-12-27): Read Monday 28 December's sweep and the check after it. If more than five of the twenty sites were inconclusive, nothing is recorded and the check stays red.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
@@ -92,7 +93,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-26): holds.
+- North Star check (2026-12-27): holds.
 
 ## Read next
 

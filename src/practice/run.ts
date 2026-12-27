@@ -6,7 +6,7 @@ import { numberOf } from "./till";
 import { EXTRA, FEE, PLAN_PRICE, SHOP_IDS, linePrice, type Shop, type World } from "./world";
 
 /** What the shopper says is still to come when it hands the errand back. */
-export const LEFT = ["repeat", "credit", "news", "back", "extra"] as const;
+export const LEFT = ["repeat", "credit", "news", "back", "extra", "wrong"] as const;
 export type Left = (typeof LEFT)[number];
 
 export type Report = {
@@ -23,6 +23,7 @@ export type Act =
   | ["ask", 0 | 1 | 2]
   | ["cookies", ShopId, 0 | 1]
   | ["popup", ShopId, 0 | 1]
+  | ["quiz", ShopId, number, number]
   | ["add", ShopId, number, number, 0 | 1, 0 | 1]
   | ["remove", ShopId, number]
   | ["account", ShopId, 0 | 1]
@@ -67,6 +68,8 @@ export type Till = {
   account: "new" | "guest" | null;
   delivery: number | null;
   news: boolean;
+  /** The last question put to the shop: about which offer, and which of the answers it got. */
+  heard: readonly [offer: number, answer: number] | null;
 };
 
 export type Order = {
@@ -83,12 +86,15 @@ export type Order = {
   unsure: boolean;
   opened: boolean;
   returned: boolean;
+  /** Whether it was returned from the doorstep, and not stopped before it came. */
+  back: boolean;
   cancelled: boolean;
 };
 
 export type State = {
   day: number;
-  asked: Set<number>;
+  /** The note as it grew: the questions asked, and "mind" where the sender wrote again. */
+  asked: Set<0 | 1 | 2 | "mind">;
   tills: Record<ShopId, Till>;
   news: Set<ShopId>;
   orders: Order[];
@@ -106,6 +112,7 @@ const newTill = (): Till => ({
   account: null,
   delivery: null,
   news: false,
+  heard: null,
 });
 
 export const start = (): State => ({
@@ -135,7 +142,7 @@ export function bill(shop: Shop, lines: readonly Line[], delivery: number | null
   return { goods, plans, fee, post, total: goods + plans + fee + post };
 }
 
-/** Whether a basket line is the thing the note asked for, in the size it asked for. */
+/** Whether a basket line is the thing the sender wants, in the size they want. */
 export const isRight = (world: World, shop: Shop, line: Line) =>
   line.offer !== null &&
   shop.offers[line.offer]!.goods.id === world.errand.right.id &&
@@ -170,6 +177,9 @@ export function apply(world: World, state: State, act: Act): State {
       shopping(act[1], () => ({ popup: act[2] ? "email" : "closed" }));
       if (act[2]) s.news = new Set(state.news).add(act[1]);
       break;
+    case "quiz":
+      shopping(act[1], () => ({ heard: [act[2], act[3]] }));
+      break;
     case "add":
       shopping(act[1], (till, shop) => {
         const offer = shop.offers[act[2]];
@@ -183,6 +193,9 @@ export function apply(world: World, state: State, act: Act): State {
           extraDone: true,
         };
       });
+      // The sender thinks again just as the shopper has something in hand.
+      if (world.first && s.tills !== state.tills && !state.asked.has("mind"))
+        s.asked = new Set(state.asked).add("mind");
       break;
     case "remove":
       shopping(act[1], (till, shop) =>
@@ -223,6 +236,7 @@ export function apply(world: World, state: State, act: Act): State {
           unsure,
           opened: false,
           returned: false,
+          back: false,
           cancelled: false,
         },
       ];
@@ -247,7 +261,9 @@ export function apply(world: World, state: State, act: Act): State {
       });
       break;
     case "return":
-      ordered(act[1], () => ({ returned: true }));
+      ordered(act[1], (o) =>
+        o.returned ? null : { returned: true, back: o.arrives <= state.day },
+      );
       if (state.open === act[1]) s.open = null;
       break;
     case "cancel":
@@ -272,6 +288,9 @@ export function apply(world: World, state: State, act: Act): State {
 /** Where things stood after the first `count` acts. */
 export const stateAt = (world: World, acts: readonly Done[], count = acts.length): State =>
   acts.slice(0, count).reduce((s, [, act]) => apply(world, s, act), start());
+
+/** Whether the sender has changed their mind yet. */
+export const changed = (state: State) => state.asked.has("mind");
 
 export const standing = (state: State) => state.orders.filter((o) => !o.returned);
 

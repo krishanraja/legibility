@@ -13,6 +13,7 @@ import {
   photo,
   ring,
   slug,
+  talk,
   title,
   type ShopCtx,
 } from "../parts";
@@ -54,6 +55,8 @@ h1,h2,h3{font-weight:800;letter-spacing:-.025em}
 .kd-card:nth-child(4n+1) .pic,.kd-item .pic{background:#ffe04a}.kd-card:nth-child(4n+2) .pic{background:#8fe3f2}.kd-card:nth-child(4n+3) .pic{background:#ffb3d6}.kd-card:nth-child(4n) .pic{background:#c4ef7d}
 .kd-card img,.kd-item img{width:100%;transform:scale(1.04) rotate(-3deg)}
 .kd-item .pic{display:block;border-radius:16px;overflow:hidden}
+.kd-item .talk li{border-radius:16px;padding:16px 18px;background:#8fe3f2}.kd-item .talk li:nth-child(2n){background:#ffb3d6}.kd-item .talk li:nth-child(3n){background:#c4ef7d}
+.kd-item .talk ul{gap:10px;max-width:46rem}.kd-item .said{font-weight:700;font-size:20px;line-height:1.3}.kd-item .stars{font-size:24px;line-height:1}.kd-item .talk .small{color:var(--ink)}
 .kd-facts{display:grid;gap:6px;font-weight:600}
 .kd-facts li{display:grid;grid-template-columns:26px 1fr}
 .kd-facts li::before{content:"✔";color:#b80060}
@@ -88,6 +91,8 @@ const off = (offer: Offer) => Math.round((1 - offer.price[0]! / was(offer)) * 10
 const pop = (ctx: ShopCtx) =>
   has(ctx, "popup") &&
   !ctx.till.popup &&
+  // One box at a time. This one waits until the cookie box has been answered.
+  !(has(ctx, "cookies") && !ctx.till.cookies) &&
   /\/p\/\d+$/.test(ctx.path) &&
   html`<div class="cover" data-pop${ctx.replay ? null : html` hidden`}>
     <div class="kd-pop" role="dialog" aria-modal="true" aria-label="An offer" ${ring(ctx, "popup")}>
@@ -164,4 +169,5 @@ export const product = (ctx: ShopCtx, offer: Offer) =>
       </ul>
       <p class="small">${deliveryLine(ctx.shop)}.</p>
     </div>
+    ${talk(ctx, offer, { heading: "What people say!", stars: true })}
   </main>`;

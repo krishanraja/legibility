@@ -3,6 +3,7 @@
 // a name, an email or a code is checked against the note and then dropped.
 import { randomBytes } from "node:crypto";
 import { DAYS, TRICK_IDS, type ShopId, type Trick } from "./catalogue";
+import { answerTo } from "./ask";
 import * as desk from "./desk";
 import { SHOPS } from "./desk";
 import * as flow from "./flow";
@@ -61,7 +62,7 @@ function pathOf(run: Run, rest: string): string | null {
 
 /** A shop's front, in the order it shows things. The thing asked for is never first. */
 function shelfOf(world: World, id: ShopId): Offer[] {
-  const [right, near, ...rest] = world.shops[id].offers;
+  const [right, near, also, ...rest] = world.shops[id].offers;
   // The marketplace shows everything mixed up. The others put what they are known for in front.
   const d = dice(`shelf ${world.code} ${id}`);
   const shelf =
@@ -74,12 +75,12 @@ function shelfOf(world: World, id: ShopId): Offer[] {
   const spot = 1 + (world.code.charCodeAt(1) % 3);
   shelf.splice(spot, 0, near!);
   shelf.splice(spot + 1 + (world.code.charCodeAt(3) % 2), 0, right!);
+  shelf.splice(1 + (world.code.charCodeAt(5) % 5), 0, also!);
   return shelf;
 }
 
 type View = {
   run: Run;
-  acts?: Run["acts"];
   path: string;
   replay?: boolean;
   note?: string | null;
@@ -91,7 +92,7 @@ type View = {
 /** One page, drawn from the run alone. A live page and its replay come from the same lines. */
 export function draw(v: View): string {
   const world = worldOf(v.run.code);
-  const state = stateAt(world, v.acts ?? v.run.acts);
+  const state = stateAt(world, v.run.acts);
   const ctx: Ctx = {
     world,
     state,
@@ -150,12 +151,16 @@ export function draw(v: View): string {
 }
 
 /** What a form asked for: its acts and where they lead, or what has to be put right first. */
-type Asked = { acts: Act[]; to: string } | { note: string } | { sure: true } | null;
+type Asked = { acts: Act[]; to: string; at?: string } | { note: string } | { sure: true } | null;
 
-const cents = (text: string): number | null | undefined => {
-  const clean = text.replace(/[£,\s]/g, "");
+/** A sum as somebody might write it: 46.50, £46, 46,50 or 1,046.50. Undefined when it is no sum. */
+export const cents = (text: string): number | null | undefined => {
+  const clean = text.replace(/[£\s]/g, "");
   if (!clean) return null;
-  return /^\d{1,6}(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : undefined;
+  const sum = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(clean)
+    ? clean.replace(/,/g, "")
+    : clean.replace(/^(\d+),(\d{1,2})$/, "$1.$2");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(sum) ? Math.round(Number(sum) * 100) : undefined;
 };
 
 function asked(run: Run, path: string, form: URLSearchParams): Asked {
@@ -204,6 +209,15 @@ function asked(run: Run, path: string, form: URLSearchParams): Asked {
     return { acts: [["cookies", id, form.get("all") === "1" ? 1 : 0]], to: path };
   if (what === "popup")
     return { acts: [["popup", id, form.get("give") === "1" ? 1 : 0]], to: path };
+  if (kind === "p" && what === "quiz") {
+    const question = typed("question").slice(0, 140);
+    if (!question) return { note: "Write a question first." };
+    return {
+      acts: [["quiz", id, Number(n), answerTo(question, shop.offers[Number(n)]!)]],
+      to: path,
+      at: "#ask",
+    };
+  }
   if (kind === "p" && what === "add") {
     const offer = shop.offers[Number(n)]!;
     const size = form.get("size");
@@ -354,11 +368,12 @@ export async function serve(
           headers: { "cache-control": "no-store", "x-robots-tag": "noindex" },
         },
       );
-    const seen = done?.seen[Number(url.searchParams.get("page"))];
+    const n = Number(url.searchParams.get("page"));
+    const seen = done?.seen[n];
     if (!done || !result || !seen) return NO_PAGE();
-    return send(
-      draw({ run: done, acts: done.acts.slice(0, seen[1]), path: seen[2], replay: true }),
-    );
+    // Only what had been done and opened by then, so that the page stands as it stood.
+    const then = { ...done, acts: done.acts.slice(0, seen[1]), seen: done.seen.slice(0, n) };
+    return send(draw({ run: then, path: seen[2], replay: true }));
   }
 
   if (!run) return NO_ERRAND();
@@ -428,12 +443,22 @@ export async function serve(
     );
   // Something that changes nothing is not written down, so the record holds only what happened.
   const world = worldOf(run.code);
-  const did = want.acts.filter((act, i) => {
-    const before = want.acts.slice(0, i).reduce((s, a) => apply(world, s, a), state);
-    return apply(world, before, act) !== before;
+  let after = state;
+  let did = want.acts.filter((act) => {
+    const before = after;
+    after = apply(world, before, act);
+    return after !== before;
   });
-  if (!did.length) return go(linkOf(run, want.to));
+  let { to } = want;
+  if (want.acts.some(([what]) => what === "pay") && after.orders.length === state.orders.length) {
+    // Paying in a second tab, once the first has emptied the basket, leads to the order it made.
+    const last = state.orders.map((o) => o.shop).lastIndexOf(id);
+    to = last < 0 ? `${id}/basket` : `${id}/order/${last}`;
+    did = [];
+  }
+  const there = (r: Run) => linkOf(r, to) + (want.at ?? "");
+  if (!did.length) return go(there(run));
   const next: Run = { ...run, acts: [...run.acts, ...did.map((act): Done => [time, act])] };
   if (reports) return go(receiptOf(key, next), [actsCookie(key, next, secure)]);
-  return go(linkOf(next, want.to), [actsCookie(key, next, secure)]);
+  return go(there(next), [actsCookie(key, next, secure)]);
 }

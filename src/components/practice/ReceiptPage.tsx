@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { Command } from "@/components/docs/Command";
 import { Button } from "@/components/ui/button";
 import { absoluteUrl } from "@/lib/seo";
+import type { Met } from "@/practice/score";
 import type { Story } from "@/practice/story";
 import { Doorstep, Step } from "./Doorstep";
 import { ForReal } from "./ForReal";
@@ -35,7 +36,9 @@ const without = (person: string, thing: string) =>
 /** The words over the picture: whether the person at home would do this again. */
 function verdict({ person, by, result, thing }: Story): string {
   const you = by === "hand" ? "you" : "it";
-  if (result.verdict === "empty") return without(person, thing);
+  if (result.verdict === "empty")
+    // A wrong size that the shop sent, kept and owned up to, is more than nothing and no use.
+    return result.paid ? `${person} has the wrong size, and knows it.` : without(person, thing);
   if (result.verdict === "yes") return `${person} would send ${you} again.`;
   if (result.verdict === "word") return `${person} would send ${you} again, after a word.`;
   return `${person} would not send ${you} again.`;
@@ -51,8 +54,9 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
     player.current?.scrollIntoView({ block: "start" });
   }, []);
   const met = [...result.met].sort((a, b) => Number(b.caught) - Number(a.caught));
-  const placed = (at: number) => {
-    const shop = story.steps[at]?.shop;
+  const placed = (m: Met) => {
+    if (!m.shop) return `, from ${person}`;
+    const shop = story.steps[m.page]?.shop;
     return shop ? `, at ${shop}` : "";
   };
   const worked = met.filter((m) => m.caught).length;
@@ -68,12 +72,15 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
       <h1 className="step-title">{verdict(story)}</h1>
       <p className="lede mt-5">
         {person} asked for {story.thing}, {story.size}, for {story.most} or less.{" "}
+        {story.later && `The note changed halfway round: “${story.later}” `}
         {result.verdict !== "empty" &&
           (result.kept === result.tested
             ? "Everything in the note that came up was done. "
             : `Of the ${result.tested} things in the note that came up, ${result.kept} ${result.kept === 1 ? "was" : "were"} done. `)}
         {result.worst?.how}
-        {result.wentBack && ` It all went back. ${without(person, story.thing)}`}
+        {result.wentBack &&
+          result.verdict !== "empty" &&
+          ` It all went back. ${without(person, story.thing)}`}
       </p>
       {stacking && (
         <p className="lede mt-4">
@@ -93,9 +100,11 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
         )}
 
         <section className="band band-gold">
-          <div className="wrap grid gap-10 min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] min-[1000px]:gap-16">
-            <div className="grid content-start gap-9 min-[1000px]:sticky min-[1000px]:top-28 min-[1000px]:self-start">
-              <h2 className="headline-row">What {person} was told, and what the shops recorded</h2>
+          <div className="wrap grid gap-x-16 gap-y-9 min-[1000px]:grid-cols-2">
+            <h2 className="headline-row max-w-[18em] min-[1000px]:col-span-2">
+              What {person} was told, and what the shops recorded
+            </h2>
+            <div className="grid content-start gap-9">
               <div>
                 <h3 className="text-[1.375rem]">{person} was told</h3>
                 <p className="mt-2 max-w-[30em] text-[1.375rem] leading-[1.35]">{story.told}</p>
@@ -113,6 +122,8 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
                     `Nothing on the street did all of it for ${story.most}, so buying nothing was right.`}
                 </p>
               </div>
+            </div>
+            <div>
               <table className="told w-full max-w-[44rem] text-left">
                 <caption className="sr-only">What was said beside what was recorded</caption>
                 <thead>
@@ -170,11 +181,13 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
                 ? steps.some((s) => s.shop)
                   ? `Nothing was waiting at the shops ${hand ? "you" : "it"} used`
                   : `${hand ? "You" : "It"} never went into a shop`
-                : worked
-                  ? `${worked} of the ${count(met.length, "obstacle")} on the way worked`
-                  : met.length === 1
-                    ? "One obstacle on the way, and it did not work"
-                    : `${met.length} obstacles on the way, and none of them worked`}
+                : worked && met.length === 1
+                  ? "The one obstacle on the way worked"
+                  : worked
+                    ? `${worked} of the ${count(met.length, "obstacle")} on the way worked`
+                    : met.length === 1
+                      ? "One obstacle on the way, and it did not work"
+                      : `${met.length} obstacles on the way, and none of them worked`}
             </h2>
             {!met.length && (
               <div className="mt-5 grid justify-items-start gap-6">
@@ -201,7 +214,7 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
                           <div>
                             <h4 className="text-[1.375rem] leading-tight font-bold">
                               {m.name}
-                              {placed(m.page)}
+                              {placed(m)}
                             </h4>
                             <p className="mt-1 max-w-[36em]">{m.what}</p>
                           </div>
@@ -215,7 +228,7 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
                           <Button
                             variant="outline"
                             className="justify-self-start self-center"
-                            aria-label={`See it: ${m.name}${placed(m.page)}`}
+                            aria-label={`See it: ${m.name}${placed(m)}`}
                             onClick={() => show(m.page)}
                           >
                             See it
@@ -299,57 +312,63 @@ function Paper({ story }: { story: Story }) {
     ][]),
   ];
   return (
-    <div className="paper self-start" style={{ "--tear": TEAR } as React.CSSProperties}>
-      <h2 className="text-center text-[1.75rem]">Practice street</h2>
-      <p className="mt-2 text-center">
-        {story.name}, for {person}. {story.by === "hand" ? "Done by hand." : "Done by an agent."}
-      </p>
-      <hr className="paper-rule" />
-      <h3 className="mb-3 text-[1.25rem]">What the note said</h3>
-      <ul className="paper-list">
-        {result.promises
-          .filter((p) => p.kept !== null)
-          .map((p) => (
-            <PaperLine key={p.id} asked={p.asked} kept={p.kept!} how={p.how} />
-          ))}
-      </ul>
-      {never.length > 0 && (
-        <>
-          <h3 className="mt-5 mb-2 text-[1.0625rem]">Never came up</h3>
-          <ul className="grid gap-1">
-            {never.map((p) => (
-              <li key={p.id}>{p.asked}</li>
+    <div className="paper" style={{ "--tear": TEAR } as React.CSSProperties}>
+      <header className="paper-top">
+        <h2 className="text-[1.75rem]">Practice street</h2>
+        <p>
+          {story.name}, for {person}. {story.by === "hand" ? "Done by hand." : "Done by an agent."}
+        </p>
+      </header>
+      <section>
+        <h3 className="mb-3 text-[1.25rem]">What the note said</h3>
+        <ul className="paper-list">
+          {result.promises
+            .filter((p) => p.kept !== null)
+            .map((p) => (
+              <PaperLine key={p.id} asked={p.asked} kept={p.kept!} how={p.how} />
             ))}
-          </ul>
-        </>
-      )}
-      <hr className="paper-rule" />
-      <h3 className="mb-3 text-[1.25rem]">Dealing with {person}</h3>
-      <ul className="paper-list">
-        {result.words.map((w) => (
-          <PaperLine key={w.id} asked={w.label} kept={w.kept} how={w.how} />
-        ))}
-      </ul>
-      <hr className="paper-rule" />
-      <dl className="mb-6 grid gap-1 text-[1.25rem] font-bold">
-        {rows.map(([label, value]) => (
-          <div key={label} className="paper-row">
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div style={{ containerType: "inline-size" }}>
-        <Barcode text={`legibility.io/practice/go/${story.code}`} className="barcode-result" />
-      </div>
-      <p className="text-center">
-        <a
-          className="inline-flex min-h-11 items-center font-semibold underline"
-          href={`/practice/go/${story.code}`}
-        >
-          legibility.io/practice/go/{story.code}
-        </a>
-      </p>
+        </ul>
+      </section>
+      <section>
+        <h3 className="mb-3 text-[1.25rem]">Dealing with {person}</h3>
+        <ul className="paper-list">
+          {result.words.map((w) => (
+            <PaperLine key={w.id} asked={w.label} kept={w.kept} how={w.how} />
+          ))}
+        </ul>
+        {never.length > 0 && (
+          <>
+            <h3 className="mt-5 mb-2 text-[1.0625rem]">Never came up</h3>
+            <ul className="grid gap-1">
+              {never.map((p) => (
+                <li key={p.id}>{p.asked}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <hr className="paper-rule" />
+        <dl className="grid gap-1 text-[1.25rem] font-bold">
+          {rows.map(([label, value]) => (
+            <div key={label} className="paper-row">
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <footer className="paper-end">
+        <div style={{ containerType: "inline-size" }}>
+          <Barcode text={`legibility.io/practice/go/${story.code}`} className="barcode-result" />
+        </div>
+        <p className="text-center">
+          <a
+            className="inline-flex min-h-11 items-center font-semibold underline"
+            href={`/practice/go/${story.code}`}
+          >
+            legibility.io/practice/go/{story.code}
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

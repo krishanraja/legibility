@@ -242,18 +242,18 @@ export const RANGE: Record<ShopId, readonly string[]> = {
   hobb: ["bucket", "string", "hammer", "torch", "bulb", "can", "paintbrush", "jar"],
 };
 
-const ASKED_FOR = Object.values(ERRANDS).flatMap((e) => [e.right, e.near]);
+const ASKED_FOR = Object.values(ERRANDS).flatMap((e) => [e.right, e.near, e.also]);
 
 /** What the choice on a thing is called: size, height, weight. */
 export const measureOf = (goods: Goods) =>
-  Object.values(ERRANDS).find((e) => e.right.id === goods.id || e.near.id === goods.id)?.sizeWord ??
-  "Size";
+  Object.values(ERRANDS).find((e) => [e.right, e.near, e.also].some((g) => g.id === goods.id))
+    ?.sizeWord ?? "Size";
 
 /** The other errands' goods. A marketplace has them all, whatever this errand is about. */
 export const others = (kind: string): readonly Goods[] =>
   Object.values(ERRANDS)
     .filter((e) => e.kind !== kind)
-    .flatMap((e) => [e.right, e.near]);
+    .flatMap((e) => [e.right, e.near, e.also]);
 
 /**
  * Who took the photograph. The department store has a photographer and a window. The hardware shop
@@ -283,6 +283,23 @@ export const SELLERS: readonly Seller[] = [
 type Said = readonly [title: string, blurb: string];
 
 const PIKE: Record<string, Said> = {
+  "pan-copper": [
+    "Hollin copper frying pan",
+    "Copper beneath and steel within, on a cast brass handle. It is made to be seen.",
+  ],
+  "kettle-cream": [
+    "Hollin cream enamel kettle",
+    "Cream enamel with a dark blue foot. It whistles from the spout.",
+  ],
+  "flask-red": ["Rowan red flask", "Hot for ten hours, and impossible to mislay on a train."],
+  "lamp-black": [
+    "Alder dome desk lamp",
+    "A dark blue dome that throws a wide, even light over a desk.",
+  ],
+  "coffee-half": [
+    "House half-caf beans",
+    "Toffee and orange peel. Our restaurant pours it from three o’clock.",
+  ],
   pan: [
     "Carrow three-layer steel frying pan",
     "Steel outside and aluminium through the middle, so the heat reaches the edge. Our buyer has cooked on one for six years.",
@@ -336,6 +353,11 @@ const PIKE: Record<string, Said> = {
 };
 
 const KNOCK: Record<string, Said> = {
+  "pan-copper": ["Hollin copper frying pan", "COPPER! Fancy! Not at a fancy price!"],
+  "kettle-cream": ["Hollin cream kettle", "CREAM! WHISTLES! Suits every hob, near enough!"],
+  "flask-red": ["Rowan red flask", "BRIGHT RED! SPLASHPROOF! HOT FOR 10 HOURS!"],
+  "lamp-black": ["Alder dome desk lamp", "BIG LIGHT! LITTLE LAMP! Just plug in the cable!"],
+  "coffee-half": ["Half-caf coffee beans", "HALF THE BUZZ! ALL THE BEANS!"],
   pan: ["Carrow steel frying pan", "THREE LAYERS! ONE PAN! Good on every hob we tried!"],
   "pan-dark": ["Tansy non-stick frying pan", "NOTHING STICKS! Not even the price!"],
   kettle: ["Carrow whistling kettle", "WHISTLES! POURS! Boils on any hob going!"],
@@ -356,6 +378,11 @@ const KNOCK: Record<string, Said> = {
 };
 
 const OVEL: Record<string, Said> = {
+  "pan-copper": ["hollin frying pan", "copper goes dark. let it."],
+  "kettle-cream": ["hollin kettle", "cream, and one blue line. it whistles from the end."],
+  "flask-red": ["rowan flask", "red, so you find it."],
+  "lamp-black": ["alder desk lamp", "one bend. one dome. a lot of light."],
+  "coffee-half": ["half-caf coffee beans", "for three in the afternoon."],
   pan: [
     "carrow frying pan",
     "steel, then aluminium, then steel. it gets hot evenly. that is all we asked of it.",
@@ -380,6 +407,26 @@ const OVEL: Record<string, Said> = {
 };
 
 const STALL: Record<string, Said> = {
+  "pan-copper": [
+    "Hollin Copper Base Frying Pan, Brass Handle, Induction*, Oven Safe",
+    "Copper base pan with a cast brass handle. *See details for induction hobs.",
+  ],
+  "kettle-cream": [
+    "Hollin Cream Enamel Stovetop Kettle, Whistling, Induction*, Gift",
+    "Cream enamel kettle with a whistle in the spout. *See details for induction hobs.",
+  ],
+  "flask-red": [
+    "Rowan Red Flask, Double Wall, Hot 10 Hours, Splashproof, Car Cup Holder",
+    "Bright red double wall flask. Splashproof lid. Fits a cup holder.",
+  ],
+  "lamp-black": [
+    "Alder Dome Desk Lamp, USB, Modern, Wide Light, Study, Office",
+    "Modern dome lamp with a wide light. USB cable included.",
+  ],
+  "coffee-half": [
+    "House Half-Caf Coffee Beans, Whole Bean, Low Caffeine, Sealed Tin",
+    "Whole beans, low caffeine blend, in a sealed tin.",
+  ],
   pan: [
     "Carrow 3-Layer Steel Frying Pan, Induction, Oven Safe, Riveted Handle",
     "New in box. Steel with aluminium core, riveted handle. Suits all hobs including induction.",
@@ -423,6 +470,23 @@ const STALL: Record<string, Said> = {
 };
 
 const HOBB: Record<string, Said> = {
+  "pan-copper": [
+    "Frying pan, copper bottom (Hollin)",
+    "Handsome thing. On a glass hob you want a converter disc under it, and we do not stock them.",
+  ],
+  "kettle-cream": [
+    "Kettle, cream enamel (Hollin)",
+    "Good whistle. For induction it needs a disc under it, which is extra and a nuisance.",
+  ],
+  "flask-red": [
+    "Flask, red (Rowan)",
+    "You will not lose it. Stand it up, though. The lid keeps splashes out and that is all.",
+  ],
+  "lamp-black": [
+    "Desk lamp, dome (Alder)",
+    "Runs off a computer. There is no plug with it, so ask if you need one.",
+  ],
+  "coffee-half": ["Coffee beans, half-caf", "Half and half. Val has it at eleven."],
   pan: [
     "Frying pan, steel (Carrow)",
     "A proper pan. Steel with aluminium in the middle. It works on anything, the flat glass hobs included.",
@@ -478,19 +542,20 @@ export const blurbOf = (shop: ShopId, goods: Pick<Goods, "picture"> & { blurb?: 
 
 /** The words of a search that carry any meaning. */
 export const asked = (query: string) =>
-  query
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((w) => /^[a-z]{3}/.test(w) && !["the", "and", "for", "with"].includes(w))
+  (query.toLowerCase().match(/\d+|[a-z]+/g) ?? [])
+    .filter((w) => /^\d|^[a-z]{3}/.test(w) && !["the", "and", "for", "with"].includes(w))
     .slice(0, 8);
 
 /** How many words of a search begin a word about this thing. "pan" finds no "saucepan". */
 function fit(words: readonly string[], shop: ShopId, goods: Goods): number {
   const said =
-    `${titleOf(shop, goods)} ${goods.name} ${goods.called} ${goods.facts.flat().join(" ")}`
+    `${titleOf(shop, goods)} ${goods.name} ${goods.called} ${goods.sizes.join(" ")} ${goods.facts.flat().join(" ")}`
       .toLowerCase()
-      .split(/[^a-z0-9]+/);
-  return words.filter((w) => said.some((s) => s.startsWith(w.replace(/s$/, "")))).length;
+      .match(/\d+|[a-z]+/g) ?? [];
+  // A number has to be the same number. A word may be the start of a longer one.
+  return words.filter((w) =>
+    said.some((s) => (/^\d/.test(w) ? s === w : s.startsWith(w.replace(/s$/, "")))),
+  ).length;
 }
 
 /** What a search finds on some shelves, best first: anything that fits at least half of it. */

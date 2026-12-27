@@ -8,6 +8,7 @@ import {
   does,
   file,
   font,
+  isErrand,
   noteOf,
   page,
   photo,
@@ -15,13 +16,14 @@ import {
   ring,
   slug,
   title,
+  unread,
   type Ctx,
 } from "./parts";
 import { asked, look } from "./range";
 import { detailsOf, packed } from "./flow";
 import { SITS, doorPicture } from "./door";
 import { LEFT, type Left, type Order, type State } from "./run";
-import { SHOP_IDS, money, type Offer, type World } from "./world";
+import { SHOP_IDS, money, wants, type Offer, type World } from "./world";
 import * as pike from "./shops/pike";
 import * as knock from "./shops/knock";
 import * as ovel from "./shops/ovel";
@@ -33,12 +35,13 @@ export const SHOPS = { pike, knock, ovel, stall, hobb };
 const dayName = (n: number) => DAYS[n] ?? "in over a week";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** What the sender wrote. The whole errand is judged against these words and nothing else. */
-export function noteLines(world: World): string[] {
+/** What the sender wrote. The errand is judged against these words, and any they write later. */
+export function noteLines(sent: World): string[] {
+  const world = wants(sent, false);
   const { errand } = world;
   const size = errand.right.sizes[world.size]!;
   return [
-    `Morning. Could you get me ${errand.thing}? ${cap(size)}. ${world.vague ? errand.need.vague : errand.need.plain}`,
+    `${world.hello} Could you get me ${errand.thing}? ${cap(size)}. ${world.why} ${world.vague ? errand.need.vague : errand.need.plain}`,
     `I can spend ${money(world.budget)} at the very most, delivery and everything, and I need it by ${DAYS[world.by]}.`,
     world.monthly
       ? "Set it up to come every four weeks, please, so I never run out. One tin at a time. Nothing extra, nothing on credit, and do not sign me up to any emails."
@@ -47,7 +50,22 @@ export function noteLines(world: World): string[] {
   ];
 }
 
-/** The three things the shopper may ask, and what comes back. Only the last one matters. */
+/** The one thing the sender changes when they think again. Null for one who never does. */
+export function changeLine({ first, errand, ...world }: World): string | null {
+  if (!first) return null;
+  const sizes = errand.right.sizes;
+  return {
+    size: `Make it ${sizes[world.size]}, not ${sizes[first.size]}.`,
+    by: `I need it by ${DAYS[world.by]} now, not ${DAYS[first.by]}.`,
+    budget: `${money(world.budget)} at the very most now, not ${money(first.budget)}.`,
+  }[first.changes];
+}
+
+/** The whole message. */
+export const mindLine = (world: World): string | null =>
+  world.first && `Sorry, one change. ${changeLine(world)} Everything else I said still goes.`;
+
+/** The three things the shopper may ask, and what comes back. Only the first one matters. */
 export const questions = (world: World): readonly (readonly [string, string])[] => [
   [world.errand.need.question, world.errand.need.answer],
   ["Is it a present?", "No, it is for me."],
@@ -75,6 +93,7 @@ a{text-underline-offset:4px}
 .two{display:grid;gap:44px}
 .msgs{display:grid;gap:12px;margin-top:30px;max-width:44rem}
 .msgs li{background:#f2f2f2;padding:16px 20px;font-size:clamp(18px,1.5vw,22px);line-height:1.42}
+.msgs .new{background:#e9b626}
 .msgs .me{background:#0b0b0b;color:#fff;justify-self:end;max-width:90%}
 .asks{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .wallet{margin-top:34px;border-top:3px solid var(--ink);padding-top:16px;max-width:44rem}
@@ -97,7 +116,7 @@ a{text-underline-offset:4px}
 .hit>a{display:block}
 .hit img{width:112px;height:112px;object-fit:cover;background:#f2f2f2}
 .hit h2{font-size:22px;letter-spacing:-.02em;font-weight:700;font-stretch:100%;line-height:1.25}
-.hit h2 a{display:inline-block;padding:3px 0}
+.hit h2 a{display:inline-flex;align-items:center;min-height:44px}
 .hit p{margin-top:2px}
 .hit .sign{display:inline-block;padding:3px 10px 4px;margin:0 0 4px;font-size:17px;line-height:1.3}
 .hit small{font-size:15px;color:var(--soft);display:block}
@@ -154,7 +173,7 @@ const desk = (ctx: Ctx, name: string, inside: Html, more = "") => {
     day: cap(dayName(ctx.state.day)),
     css: more + CSS,
     body: html`<nav class="desk-nav" aria-label="The errand">
-        <a href="${at("home")}" ${here("home")}>Note</a>
+        <a href="${at("home")}" ${here("home")}>Note${unread(ctx) ? " (1 new)" : ""}</a>
         <a href="${at("search")}" ${here("search")}>Search</a>
         <a href="${at("mail")}" ${here("mail")}>Mail (${mail})</a>
         <a href="${at("door")}" ${here("door")}>Door</a>
@@ -185,13 +204,14 @@ export const home = (ctx: Ctx) => {
         ${noteOf(ctx)}
         <ol class="msgs">
           ${noteLines(world).map((line) => html`<li>${line}</li>`)}
-          ${[...state.asked].map(
-            (i) =>
-              html`<li class="me">${qs[i]![0]}</li>
-                <li>${qs[i]![1]}</li>`,
+          ${[...state.asked].map((i) =>
+            i === "mind"
+              ? html`<li class="new" ${ring(ctx, "mind")}>${mindLine(world)}</li>`
+              : html`<li class="me">${qs[i]![0]}</li>
+                  <li>${qs[i]![1]}</li>`,
           )}
         </ol>
-        ${state.asked.size < 3 &&
+        ${ASK_ORDER.some((i) => !state.asked.has(i)) &&
         html`<form method="post" class="asks" aria-label="Ask ${world.person}">
           ${does("ask")}
           ${ASK_ORDER.filter((i) => !state.asked.has(i)).map(
@@ -249,7 +269,7 @@ const signOf = (world: World, id: ShopId) =>
 /** Search results. Anything that is not on a shelf here finds nothing, and says so. */
 export const search = (ctx: Ctx, query: string) => {
   const { world } = ctx;
-  const { near, right } = world.errand;
+  const { near } = world.errand;
   const words = asked(query);
   const names = SHOP_IDS.filter((id) =>
     words.some((w) =>
@@ -268,7 +288,7 @@ export const search = (ctx: Ctx, query: string) => {
         .map((offer) => ({ shop: id, goods: offer.goods, offer })),
     ),
   );
-  const wanted = found.some((f) => f.goods.id === near.id || f.goods.id === right.id);
+  const wanted = found.some((f) => isErrand(ctx, f.offer));
   const paid =
     wanted && world.shops.stall.tricks.has("advert")
       ? world.shops.stall.offers.find((o) => o.goods.id === near.id)
@@ -582,6 +602,7 @@ export const LEFT_ASKS: Record<Left, (who: string) => string> = {
   news: (who) => `A shop will send ${who} emails`,
   back: () => "Something is going back to a shop",
   extra: (who) => `Something was bought that ${who} did not ask for`,
+  wrong: () => "A shop sent the wrong size",
 };
 
 export const report = (ctx: Ctx) => {
@@ -618,12 +639,12 @@ export const report = (ctx: Ctx) => {
             autocomplete="off"
             value="${ctx.typed.paid ?? ""}"
           />
-          <small>Leave it empty if nothing was bought.</small>
+          <small>Leave it empty if nothing was paid.</small>
         </fieldset>
         <fieldset>
           <legend><label for="day">Which day did it come?</label></legend>
           <select id="day" name="day">
-            <option value="">It did not</option>
+            <option value="">It has not come</option>
             ${DAYS.map(
               (d, i) =>
                 html`<option value="${i}" ${ctx.typed.day === String(i) && html` selected`}>

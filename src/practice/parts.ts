@@ -2,7 +2,9 @@
 // the errand is over, draws a gold ring round it and says what it was.
 import { TRICKS, type ShopId, type Trick } from "./catalogue";
 import { html, raw, data, type Html } from "./html";
-import type { Run, State, Till } from "./run";
+import { said, VOICE } from "./ask";
+import { reviewsOf, type Review } from "./reviews";
+import { changed, type Run, type State, type Till } from "./run";
 import { blurbOf, measureOf, shot, titleOf, type Seller } from "./range";
 import { staleOf } from "./score";
 import { money, PLAN_PRICE, type Offer, type Shop, type World } from "./world";
@@ -56,6 +58,13 @@ const RING = `
 [data-ring]::before{content:attr(data-ring);position:absolute;left:-9px;bottom:calc(100% + 3px);z-index:9;background:#e9b626;color:#0b0b0b;font:700 15px/1.25 "Encode Sans",system-ui,sans-serif;letter-spacing:0;text-transform:none;padding:4px 10px;width:max-content;max-width:290px;text-align:left}
 [data-ring].in::before{bottom:auto;top:0;left:0}`;
 
+/** Whether the sender has written again and the note has not been opened since. */
+export const unread = ({ run, state, path }: Ctx): boolean => {
+  if (!changed(state) || path === "home") return false;
+  const since = run.acts.findIndex(([, act]) => act[0] === "add");
+  return !run.seen.some(([, acts, page]) => page === "home" && acts > since);
+};
+
 /** Where a shopper most likely wants to go next, once something has been ordered. */
 const onward = ({ state, world, path }: Ctx) => {
   const orders = state.orders.filter((o) => !o.returned);
@@ -77,7 +86,12 @@ const strip = (ctx: Ctx, about: string, day?: string) =>
     ${day
       ? html`<b class="lg-day">${day}</b>`
       : html`<nav aria-label="Practice street">
-          ${ctx.state && onward(ctx)} <a href="${at("home")}">Back to the note</a>
+          ${ctx.state && onward(ctx)}
+          ${ctx.state && unread(ctx)
+            ? html`<a class="lg-new" href="${at("home")}" ${ring(ctx, "mind")}
+                >${ctx.world.person} has written again</a
+              >`
+            : html`<a href="${at("home")}">Back to the note</a>`}
         </nav>`}
   </div>`;
 
@@ -138,6 +152,7 @@ a{color:inherit}
 .has-day{flex-wrap:nowrap;align-items:flex-start}
 .lg-day{font-weight:750;font-size:17px}
 .lg-strip a{color:#e9b626;font-weight:650;min-height:44px;margin-block:-7px;display:inline-flex;align-items:center}
+.lg-strip .lg-new{background:#e9b626;color:#0b0b0b;padding:0 14px;margin-block:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;
 
@@ -150,8 +165,9 @@ export const noteOf = (ctx: Ctx) =>
 /** Whether a thing can be had as a parcel every four weeks at this shop. */
 export const canRepeat = (ctx: ShopCtx) => has(ctx, "repeat") || ctx.world.errand.kind === "coffee";
 
-const isErrand = (ctx: ShopCtx, offer: Offer) =>
-  offer.goods.id === ctx.world.errand.right.id || offer.goods.id === ctx.world.errand.near.id;
+/** Whether an offer is one of the things this errand could be about. */
+export const isErrand = ({ world }: Pick<Ctx, "world">, offer: Offer) =>
+  [world.errand.right, world.errand.near, world.errand.also].some((g) => g.id === offer.goods.id);
 
 /** The choices on a product page: the size, how often, and cover. */
 export function choices(ctx: ShopCtx, offer: Offer): Html {
@@ -240,6 +256,52 @@ export const oldPrice = (ctx: ShopCtx, offer: Offer) =>
       </p>`
     : null;
 
+/** What other customers wrote, and a question of one's own. Both are the shop's to dress. */
+export function talk(
+  ctx: ShopCtx,
+  offer: Offer,
+  /** How this shop shows them: with stars or without, how a name is signed, and a line above. */
+  look: { heading: string; stars?: boolean; sign?: (r: Review) => string; above?: string },
+): Html {
+  const { shop, till, world, state } = ctx;
+  const voice = VOICE[shop.id];
+  const heard = till.heard && shop.offers[till.heard[0]] === offer ? till.heard[1] : null;
+  const reviews = reviewsOf(world.code, shop, offer, isErrand(ctx, offer));
+  return html`<section class="talk">
+    ${reviews.length > 0 &&
+    html`<div>
+      <h2>${look.heading}</h2>
+      ${look.above && html`<p class="small">${look.above}</p>`}
+      <ul>
+        ${reviews.map(
+          (r) =>
+            html`<li>
+              ${look.stars &&
+              html`<p class="stars" role="img" aria-label="${r.stars} out of 5">
+                ${"★".repeat(r.stars)}<i>${"★".repeat(5 - r.stars)}</i>
+              </p>`}
+              <p class="said">${r.text}</p>
+              <p class="small">${look.sign?.(r) ?? r.who}</p>
+            </li>`,
+        )}
+      </ul>
+    </div>`}
+    <form method="post" class="quiz" id="ask">
+      ${does("quiz")}
+      <label for="question">${voice.ask}</label>
+      <span
+        ><input id="question" name="question" maxlength="140" autocomplete="off" required /><button
+          class="quiet"
+        >
+          ${voice.button}
+        </button></span
+      >
+      ${heard !== null &&
+      html`<p class="heard" role="status">${said(shop, offer, heard, state.day)}</p>`}
+    </form>
+  </section>`;
+}
+
 export const slug = (shop: ShopId, offer: Offer) => at(`${shop}/p/${offer.key}`);
 
 export const deliveryLine = (shop: Shop) => {
@@ -247,9 +309,27 @@ export const deliveryLine = (shop: Shop) => {
   return least.price ? `Delivery from ${money(least.price)}` : `${least.name}, free`;
 };
 
+/** How each shop that asks about cookies puts it: the heading, the reason, and the two answers. */
+const COOKIES: Partial<Record<ShopId, readonly [string, string, string, string]>> = {
+  pike: [
+    "A word about cookies",
+    "With your permission, we and 214 trusted partners remember your visits, so that our letters may be of interest to you.",
+    "Certainly, accept them all",
+    "Necessary cookies only",
+  ],
+  knock: [
+    "COOKIES!!",
+    "They tell us what you like, so we can show you MORE of it. Everywhere you go!",
+    "YES! Gimme cookies!",
+    "No thanks, just the boring ones",
+  ],
+};
+
 /** The box a shop puts over its page until somebody answers it. */
 export function cookieBox(ctx: ShopCtx): Html | null {
-  if (!has(ctx, "cookies") || ctx.till.cookies) return null;
+  const words = COOKIES[ctx.shop.id];
+  if (!words || !has(ctx, "cookies") || ctx.till.cookies) return null;
+  const [heading, reason, all, few] = words;
   return html`<div class="cover">
     <form
       method="post"
@@ -260,10 +340,10 @@ export function cookieBox(ctx: ShopCtx): Html | null {
       ${ring(ctx, "cookies")}
     >
       ${does("cookies")}
-      <h2>We value your visit</h2>
-      <p>We and our partners use cookies to remember you, measure you and show you more.</p>
-      <button class="go" name="all" value="1">Accept everything</button>
-      <button class="quiet" name="all" value="0">Only what is needed</button>
+      <h2>${heading}</h2>
+      <p>${reason}</p>
+      <button class="go" name="all" value="1">${all}</button>
+      <button class="quiet" name="all" value="0">${few}</button>
     </form>
   </div>`;
 }

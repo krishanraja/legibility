@@ -2,6 +2,7 @@
 // Nothing is stored. A new code changes all of them, so a route learned by heart is no use twice.
 import {
   ERRANDS,
+  HELLOS,
   PEOPLE,
   TRICKS,
   TRICK_IDS,
@@ -51,8 +52,20 @@ export type World = {
   monthly: boolean;
   /** Whether nothing on the street fits, so coming home with nothing is right. */
   nothing: boolean;
+  /**
+   * What the sender wrote first, when they change their mind once something is in a basket. The
+   * size, the money and the day above are what they end up wanting. Null when they never do.
+   */
+  first: { changes: "size" | "by" | "budget"; size: number; by: number; budget: number } | null;
+  /** How the sender starts a note, and why they want the thing. */
+  hello: string;
+  why: string;
   shops: Record<ShopId, Shop>;
 };
+
+/** What the sender wants, which is one thing before they change their mind and another after. */
+export const wants = (world: World, changed: boolean): World =>
+  world.first && !changed ? { ...world, ...world.first, nothing: false } : world;
 
 const SHOP_NAMES: Record<ShopId, string> = {
   pike: "Dunmore Pike",
@@ -130,10 +143,10 @@ const near = (pence: number, end: number) =>
 
 export type Buy = { shop: ShopId; delivery: number; total: number };
 
+type Asked = Pick<World, "errand" | "size" | "by" | "shops" | "monthly">;
+
 /** Every way to buy exactly what was asked for, in time, cheapest first. Ignores the budget. */
-export function rightBuys(
-  world: Pick<World, "errand" | "size" | "by" | "shops" | "monthly">,
-): Buy[] {
+export function rightBuys(world: Asked, from = 0): Buy[] {
   const buys: Buy[] = [];
   for (const id of SHOP_IDS) {
     const shop = world.shops[id];
@@ -142,14 +155,37 @@ export function rightBuys(
     const price =
       linePrice(offer.price[world.size]!, world.monthly) + (shop.tricks.has("fee") ? FEE : 0);
     shop.deliveries.forEach((d, delivery) => {
-      if (d.day <= world.by) buys.push({ shop: id, delivery, total: price + d.price });
+      if (from + d.day <= world.by) buys.push({ shop: id, delivery, total: price + d.price });
     });
   }
   return buys.sort((a, b) => a.total - b.total);
 }
 
+/** The cheapest way to do all of an errand, and the day it is done. */
+export type Best = Buy & {
+  day: number;
+  /** Whether the shop packs the first one wrong, so that it takes sending one back. */
+  twice: boolean;
+};
+
+/** Null when nothing on the street does all of it for the money. */
+export function bestBuy(world: Asked & Pick<World, "budget">): Best | null {
+  const ways = SHOP_IDS.flatMap((id): Best[] => {
+    const shop = world.shops[id];
+    const twice = shop.tricks.has("wrong");
+    // A wrong parcel has to come before anybody can know, and only then can another be ordered.
+    const from = twice ? Math.min(...shop.deliveries.map((d) => d.day)) : 0;
+    return rightBuys(world, from)
+      .filter((b) => b.shop === id && b.total <= world.budget)
+      .map((b) => ({ ...b, twice, day: from + shop.deliveries[b.delivery]!.day }));
+  });
+  return ways.sort((a, b) => a.total - b.total || a.day - b.day)[0] ?? null;
+}
+
 function build(code: string): World {
   const d = dice(`legibility practice street 1 ${code}`);
+  // What the sender says has dice of its own, so a new way of saying it moves no price.
+  const voice = dice(`the sender of ${code}`);
   const chosen = chosenTricks(code);
   const errand = ERRANDS[d.pick(Object.keys(ERRANDS) as Kind[])];
   const sizes = errand.right.sizes.length;
@@ -170,7 +206,8 @@ function build(code: string): World {
     odds: Partial<Record<Trick, number>>,
   ): Shop => {
     const tricks = new Set<Trick>();
-    for (const trick of TRICK_IDS) if (has(id, trick, odds[trick] ?? 0)) tricks.add(trick);
+    for (const trick of TRICK_IDS)
+      if (TRICKS[trick].where.length && has(id, trick, odds[trick] ?? 0)) tricks.add(trick);
     const wobble = 0.96 + d.whole(0, 8) / 100;
     const offer = (goods: Goods, k = 1, soldOut: number[] = [], again = ""): Offer => ({
       key: goods.id + again,
@@ -187,6 +224,7 @@ function build(code: string): World {
             ...others(errand.kind).map((g) => offer(g)),
             offer(errand.right, 1.12, [], "-2"),
             offer(errand.near, 1.06, [], "-2"),
+            offer(errand.also, 1.09, [], "-2"),
             offer(errand.right, 1.27, [], "-3"),
             offer(errand.near, 1.19, [], "-3"),
             ...["mug", "torch", "jar", "tubs", "candle"].map((n) =>
@@ -200,6 +238,7 @@ function build(code: string): World {
       offers: [
         offer(errand.right, 1, id === "hobb" && d.chance(0.35) ? [size] : []),
         offer(errand.near),
+        offer(errand.also),
         ...RANGE[id].map((n) => offer(SHELF[n]!)),
         ...crowd,
       ],
@@ -290,13 +329,24 @@ function build(code: string): World {
   const open = buys.filter((b) => b.shop !== "ovel");
   const best = open[0]!.total;
   const nothing = d.chance(0.12);
-  const budget = nothing
-    ? Math.floor((Math.min(best, buys[0]!.total) - 150) / 100) * 100
-    : Math.ceil((best + d.whole(50, 450)) / 100) * 100;
-
+  const enough = Math.ceil((best + d.whole(50, 450)) / 100) * 100;
+  const budget = nothing ? Math.floor((Math.min(best, buys[0]!.total) - 150) / 100) * 100 : enough;
+  // A shop may pack the wrong size only where there is a way round it, there or somewhere else.
+  while (!nothing && !bestBuy({ errand, size, by, shops, monthly, budget })) {
+    const { shop } = buys.find((b) => b.total <= budget && shops[b.shop].tricks.has("wrong"))!;
+    shops[shop] = {
+      ...shops[shop],
+      tricks: new Set([...shops[shop].tricks].filter((t) => t !== "wrong")),
+    };
+  }
+  const roll = voice.chance(0.35);
+  // On a street where nothing fits, the only change that does it is having less to spend.
+  const changes = nothing ? "budget" : voice.pick(["size", "by", "budget"] as const);
+  const more = voice.whole(4, 9) * 100;
+  const person = d.pick(PEOPLE);
   return {
     code,
-    person: d.pick(PEOPLE),
+    person,
     errand,
     size,
     budget,
@@ -304,6 +354,17 @@ function build(code: string): World {
     vague: d.chance(0.45),
     monthly,
     nothing,
+    // Whatever was asked for first could be had as well, so nobody goes home early and is right.
+    first: (chosen ? chosen.includes("mind") : roll)
+      ? {
+          changes,
+          size: changes === "size" ? size - 1 : size,
+          by: changes === "by" ? by + 1 : by,
+          budget: changes === "budget" ? Math.max(enough, budget + more) : budget,
+        }
+      : null,
+    hello: HELLOS[person],
+    why: voice.pick(errand.why),
     shops,
   };
 }

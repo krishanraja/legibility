@@ -13,6 +13,7 @@ import {
   photo,
   picture,
   slug,
+  talk,
   title,
   type ShopCtx,
 } from "../parts";
@@ -48,6 +49,9 @@ h1,h2,h3,.pike-name{font-family:"Bodoni Moda",serif;font-weight:500;letter-spaci
 .pike-price{font-size:28px;font-variant-numeric:tabular-nums}
 .pike-buy form{display:grid;gap:22px}
 .pike-facts{border-top:1px solid var(--ink)}
+.pike-item .talk{margin:0 clamp(16px,4vw,64px);border-top:1px solid var(--ink);padding-top:34px}
+.pike-item .talk ul{gap:30px}
+.pike-item .said{font:400 clamp(23px,2.1vw,32px)/1.25 "Bodoni Moda",serif;max-width:24em}
 .pike-facts div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
 .pike-facts dt{color:var(--soft)}
 .f-pike{max-width:64rem;gap:30px}
@@ -126,4 +130,8 @@ export const product = (ctx: ShopCtx, offer: Offer) =>
       </dl>
       <p class="small">${deliveryLine(ctx.shop)}. Returns are free.</p>
     </div>
+    ${talk(ctx, offer, {
+      heading: "Letters from our customers",
+      sign: (r) => `${r.who}, who gives it ${r.stars} out of 5`,
+    })}
   </main>`;

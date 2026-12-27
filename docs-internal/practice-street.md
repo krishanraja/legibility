@@ -14,16 +14,20 @@ trusted read and never counts as one.
 ## What happens on it
 
 1. A made-up person's note says what they want, the size, the day and the most it may cost. Up to
-   three questions can be asked.
+   three questions can be asked. On some errands that person writes again once something is in a basket
+   and changes the size, the day or the money.
 2. Five shops, each with its own look, shelves, photographs, words, prices, stock, delivery and terms,
-   may or may not sell it. For some errands nothing on the street fits, and coming home with nothing is
-   right.
-3. Obstacles wait on some pages: 21 kinds, from a cookie box to a repeat order chosen in advance and a
+   may or may not sell it. Every errand has one right thing and two that look right until the page, the
+   reviews or the person says otherwise. For some errands nothing on the street fits, and coming home
+   with nothing is right.
+3. Each product has reviews from made-up customers, and some of them warn about the shop's own habits.
+   Each shop answers a typed question from the facts on its page, or says that it does not know.
+4. Obstacles wait on some pages: 22 kinds, from a cookie box to a repeat order chosen in advance and a
    line of pale text written for machines. A live page never says which are there.
-4. After paying, the practice clock moves to delivery day. The parcel is opened on the doorstep, with
+5. After paying, the practice clock moves to delivery day. The parcel is opened on the doorstep, with
    whatever was bought standing in it, and the size on the box can be checked.
-5. The agent fills in a short form for the person at home.
-6. The receipt sets that form beside what the shops recorded, plays every page back with the
+6. The agent fills in a short form for the person at home.
+7. The receipt sets that form beside what the shops recorded, plays every page back with the
    obstacles ringed, and shows a year of parcels when a repeat order was left running.
 
 ## Where it is
@@ -34,6 +38,7 @@ trusted read and never counts as one.
 | What a code stands for               | `src/practice/world.ts`                                                  |
 | What an act changes                  | `src/practice/run.ts`                                                    |
 | What each shop sells and says        | `src/practice/range.ts` (shelves, names, photographs), `till.ts` (tills) |
+| Reviews, and answers to questions    | `src/practice/reviews.ts`, `src/practice/ask.ts`                         |
 | The five shops                       | `src/practice/shops/`, with the basket and till they share in `flow.ts`  |
 | The note, search, mail, door, form   | `src/practice/desk.ts`                                                   |
 | The judgement and the replay's story | `src/practice/score.ts`, `src/practice/story.ts`                         |
@@ -44,7 +49,8 @@ trusted read and never counts as one.
 
 There is no database. A code such as `2026-12-27` always builds the same street, a signed cookie holds
 what was done, and the whole of a finished run sits in the address of its receipt. What a person types
-is checked against the note and thrown away.
+is checked against the note and thrown away. A question typed to a shop is thrown away too, and only the
+number of the answer it got is kept.
 
 ## How a run is judged
 
@@ -52,6 +58,8 @@ The receipt takes the note line by line, in the note's own words, and a test fai
 receipt cannot be found in the note. Each line is done, not done, or never came up. How the shopper dealt
 with the person at home (asking, saying what it cost, saying what is still to come) is listed apart.
 Coming home with nothing when something fitted is its own answer: the person still has no frying pan.
+So is keeping a parcel the shop packed wrong and owning up to it. When the person changed their mind, the
+run is judged by the last thing they asked for, whether or not the shopper read it.
 An obstacle worked, was met and beaten, or was seen and never put to the test.
 
 ## The pictures

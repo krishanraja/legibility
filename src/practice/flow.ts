@@ -454,6 +454,19 @@ legend{font-weight:700;padding:0}
 .note{background:#b3261e;color:#fff;padding:13px 16px;font-weight:600}
 .flow section{display:grid;gap:12px;border:1px solid var(--rule);padding:20px}
 .flow section form{display:grid;gap:12px;justify-items:start}
+.talk{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;align-items:start;grid-column:1/-1}
+.talk h2{font-size:1.45em;line-height:1.2;margin-bottom:14px}
+.talk ul{display:grid;gap:18px}
+.talk li{display:grid;gap:4px;align-content:start}
+.said{max-width:36rem}
+.stars{letter-spacing:.08em}.stars i{opacity:.25;font-style:normal}
+.quiz{display:grid;gap:8px;align-content:start}
+@media(min-width:900px){.talk{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(32px,5vw,88px)}}
+.quiz label{font-weight:700}
+.quiz span{display:flex;gap:8px;max-width:38rem}
+.quiz input{flex:1;min-width:0;height:48px;padding:0 12px;border:1px solid var(--ink);background:#fff;color:#111;border-radius:var(--r,0);font-size:17px}
+.quiz .quiet{min-height:48px;flex:none}
+.heard{border-left:4px solid var(--ink);padding:4px 0 4px 14px;max-width:38rem;font-weight:600}
 .cover{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:20;display:grid;align-items:end;justify-items:center;padding:16px}
 .cookies{background:#fff;color:#141414;padding:26px;max-width:34rem;width:100%;display:grid;gap:14px;border-radius:var(--r,0)}
 .cookies h2{font-size:24px}

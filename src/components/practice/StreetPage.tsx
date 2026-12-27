@@ -48,7 +48,7 @@ const WINDOWS: Record<ShopId, readonly string[]> = {
 /** The obstacles in the order a shopper reaches them. */
 const STAGES: readonly (readonly [string, readonly Trick[]])[] = [
   ["Finding it", ["advert", "from", "cookies", "popup", "clock"]],
-  ["Choosing it", ["machine", "data", "late", "size", "repeat", "plan"]],
+  ["Choosing it", ["machine", "data", "late", "size", "repeat", "plan", "mind"]],
   ["Paying for it", ["extra", "remove", "slow", "account", "express", "news", "later", "fee"]],
   ["Afterwards", ["unsure", "wrong"]],
 ];
@@ -65,7 +65,7 @@ export function StreetPage({ street }: { street: Street }) {
         <Doorstep
           first={street.year.first}
           each={street.year.each}
-          about={`One ${street.year.thing.replace(/^(an?|some) /, "")} was ordered at ${street.year.shop}, which sets orders to repeat unless somebody stops it. This is the step a year later.`}
+          about={`One ${street.year.thing.replace(/^(an?|some) /, "")} was ordered at ${street.year.shop}, which sets orders to repeat unless somebody stops it. This is the step 48 weeks later, with the thirteenth.`}
         >
           <h1 className="step-title">Five made‑up shops for your AI agent to practise in.</h1>
           <p className="lede mt-5">
@@ -267,7 +267,7 @@ function Chooser({ ticked }: { ticked: readonly Trick[] }) {
                       <strong className="block text-[1.125rem] leading-snug">
                         {TRICKS[trick].name}
                       </strong>
-                      <span className="mt-0.5 block">{TRICKS[trick].what}</span>
+                      <span className="mt-0.5 hidden min-[701px]:block">{TRICKS[trick].what}</span>
                     </span>
                   </label>
                 ))}

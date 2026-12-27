@@ -13,6 +13,7 @@ import {
   photo,
   ring,
   slug,
+  talk,
   title,
   type ShopCtx,
 } from "../parts";
@@ -46,6 +47,9 @@ h1,h2,h3{font-weight:400;letter-spacing:-.025em}
 .ov-buy h1{font-size:clamp(42px,5.4vw,86px);line-height:.94;text-wrap:balance;letter-spacing:-.045em}
 .ov-buy form,.ov-live{display:grid;gap:24px}
 .ov-price{font-size:30px}
+.ov-buy .talk{grid-template-columns:minmax(0,1fr);gap:40px;margin-top:20px}
+.ov-buy .talk h2{font-size:19px;margin-bottom:10px}
+.ov-buy .said{font-size:clamp(25px,2.1vw,34px);line-height:1.18;letter-spacing:-.02em}
 .ov-wait{min-height:290px;display:grid;place-content:center;justify-items:center;gap:16px;color:var(--soft)}
 .ov-wait i{width:34px;height:34px;border:2px solid var(--ink);border-right-color:transparent;border-radius:50%;animation:ov 1s linear infinite}
 @keyframes ov{to{rotate:1turn}}
@@ -130,5 +134,6 @@ export const product = (ctx: ShopCtx, offer: Offer) =>
           </div>`
         : html`<div${has(ctx, "late") ? ring(ctx, "late") : null}>${buyBox(ctx, offer)}</div>`}
       <p class="ov-facts">${offer.goods.facts.map(([k, v]) => `${k}: ${v}`).join(". ")}.</p>
+      ${talk(ctx, offer, { heading: "people said" })}
     </div>
   </main>`;

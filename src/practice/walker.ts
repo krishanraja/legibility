@@ -42,7 +42,7 @@ export class Walker {
       const pair = c.split(";")[0]!;
       this.jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
     }
-    const to = response.headers.get("location");
+    const to = response.headers.get("location")?.split("#")[0];
     this.url = path;
     this.status = response.status;
     if (to) {
@@ -83,13 +83,21 @@ export class Walker {
     return { action: attr(found.split(">")[0]!, "action"), fields };
   }
 
-  /** Presses the button of a form, with some of its fields changed. Null takes a field away. */
-  press(what: string, change: Record<string, string | null> = {}) {
+  /**
+   * Presses the button of a form, with some of its fields changed. Null takes a field away, and
+   * `ticks` are the boxes ticked where one name has several.
+   */
+  press(
+    what: string,
+    change: Record<string, string | null> = {},
+    ticks: Record<string, readonly string[]> = {},
+  ) {
     const { action, fields } = this.form(what);
     for (const [k, v] of Object.entries(change)) {
       if (v === null) fields.delete(k);
       else fields.set(k, v);
     }
+    for (const [k, all] of Object.entries(ticks)) for (const v of all) fields.append(k, v);
     return this.send(action ?? this.url, fields);
   }
 

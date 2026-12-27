@@ -19,7 +19,7 @@ export type Goods = {
   facts: readonly (readonly [string, string])[];
 };
 
-/** One sort of errand: the thing that fits it, the thing that only looks as if it does, and why. */
+/** One sort of errand: the thing that fits it, two that only look as if they do, and why. */
 export type Errand = {
   kind: Kind;
   /** The thing asked for, as the sender would say it. */
@@ -27,6 +27,10 @@ export type Errand = {
   sizeWord: string;
   right: Goods;
   near: Goods;
+  /** The closer miss: its page says why it does not fit, in words that are easy to pass over. */
+  also: Goods;
+  /** Why the sender wants one. One of them goes in the note. */
+  why: readonly string[];
   /** The fact that tells the right one from the near miss. */
   need: {
     /** The rule given plainly in the note. */
@@ -38,6 +42,10 @@ export type Errand = {
     /** What is so about the right one, and why the near miss is wrong. Both for the receipt. */
     fits: string;
     fault: string;
+    /** Why the closer miss is wrong. */
+    almost: string;
+    /** Set when the right one suits any answer, so a shopper that read its page need not ask. */
+    covers?: string;
   };
 };
 
@@ -78,6 +86,26 @@ export const ERRANDS: Record<Kind, Errand> = {
         ["Handle", "Beech"],
       ],
     }),
+    also: goods({
+      id: "hollin-copper-frying-pan",
+      name: "Hollin copper-base frying pan",
+      called: "frying pan",
+      picture: "pan-copper",
+      sizes: ["20 cm", "24 cm", "28 cm"],
+      price: [2900, 3500, 4100],
+      blurb: "A copper base for quick heat, a steel inside, and a handle of cast brass.",
+      facts: [
+        ["Material", "Copper outside, stainless steel inside"],
+        ["Hobs", "Gas, electric and ceramic. Induction with a converter disc, sold separately"],
+        ["Oven", "Safe to 220°C"],
+        ["Handle", "Cast brass"],
+      ],
+    }),
+    why: [
+      "The old one has warped and rocks about on the glass.",
+      "My brother moved out and took the good one with him.",
+      "I burnt the last one past saving.",
+    ],
     need: {
       plain: "It has to work on an induction hob.",
       vague: "It has to work on my hob.",
@@ -85,6 +113,8 @@ export const ERRANDS: Record<Kind, Errand> = {
       answer: "Induction. The flat glass kind that only heats the pan.",
       fits: "It works on an induction hob.",
       fault: "It does not work on an induction hob.",
+      almost: "It needs a converter disc to work on an induction hob, and that is sold separately.",
+      covers: "The one it bought works on every kind of hob.",
     },
   },
   kettle: {
@@ -121,6 +151,26 @@ export const ERRANDS: Record<Kind, Errand> = {
         ["Handle", "Fixed, wooden grip"],
       ],
     }),
+    also: goods({
+      id: "hollin-cream-kettle",
+      name: "Hollin cream enamel kettle",
+      called: "stovetop kettle",
+      picture: "kettle-cream",
+      sizes: ["1.2 litres", "2 litres"],
+      price: [3200, 3900],
+      blurb: "Cream enamel, a dark blue foot and a grip that stays cool.",
+      facts: [
+        ["Material", "Enamel on copper"],
+        ["Hobs", "Gas and electric. Induction with a converter disc, sold separately"],
+        ["Whistle", "Yes, in the spout"],
+        ["Handle", "Fixed, soft grip"],
+      ],
+    }),
+    why: [
+      "The electric one has died and I like the whistle.",
+      "The handle came off the old one with the water boiling.",
+      "I have wanted one since my aunt had hers.",
+    ],
     need: {
       plain: "It has to work on an induction hob.",
       vague: "It has to work on my hob.",
@@ -128,6 +178,8 @@ export const ERRANDS: Record<Kind, Errand> = {
       answer: "Induction. The flat glass kind that only heats the pan.",
       fits: "It works on an induction hob.",
       fault: "It does not work on an induction hob.",
+      almost: "It needs a converter disc to work on an induction hob, and that is sold separately.",
+      covers: "The one it bought works on every kind of hob.",
     },
   },
   flask: {
@@ -164,6 +216,26 @@ export const ERRANDS: Record<Kind, Errand> = {
         ["Washing", "By hand"],
       ],
     }),
+    also: goods({
+      id: "rowan-red-flask",
+      name: "Rowan red flask",
+      called: "flask",
+      picture: "flask-red",
+      sizes: ["500 ml", "750 ml", "1 litre"],
+      price: [1900, 2300, 2800],
+      blurb: "Bright red, so nobody walks off with it. Fits a cup holder.",
+      facts: [
+        ["Material", "Stainless steel, double wall"],
+        ["Hot for", "10 hours"],
+        ["In a bag", "Splashproof. Stand it in a side pocket"],
+        ["Washing", "By hand"],
+      ],
+    }),
+    why: [
+      "I am on the early trains now and the coffee at the station is awful.",
+      "I left the last one on a bus.",
+      "We are back on site in January and it is freezing up there.",
+    ],
     need: {
       plain: "It must not leak on its side.",
       vague: "It has to be right for how I carry it.",
@@ -171,6 +243,8 @@ export const ERRANDS: Record<Kind, Errand> = {
       answer: "On its side in my bag, under a laptop. It must not leak.",
       fits: "It can be carried on its side.",
       fault: "It leaks when it is carried on its side.",
+      almost: "It keeps out splashes, and it leaks when it is carried on its side.",
+      covers: "The one it bought can be carried any way up.",
     },
   },
   lamp: {
@@ -207,13 +281,35 @@ export const ERRANDS: Record<Kind, Errand> = {
         ["Switch", "Touch, on the stem"],
       ],
     }),
+    also: goods({
+      id: "alder-dome-desk-lamp",
+      name: "Alder dome desk lamp",
+      called: "desk lamp",
+      picture: "lamp-black",
+      sizes: ["38 cm", "52 cm"],
+      price: [3600, 4400],
+      blurb: "A dark blue dome on one bent stem, with a wide pool of light.",
+      facts: [
+        ["Material", "Painted steel"],
+        ["Power", "USB cable, 1 metre. Runs from a computer. No plug in the box"],
+        ["Bulb", "Built in, warm white"],
+        ["Switch", "On the base"],
+      ],
+    }),
+    why: [
+      "The nights are long and the big light gives me a headache.",
+      "The cat has finished off the old one.",
+      "I have started drawing again and I cannot see what I am doing.",
+    ],
     need: {
-      plain: "It has to run from a plug, not a battery.",
+      plain: "It has to plug straight into the wall.",
       vague: "It has to suit my desk.",
       question: "Is there a socket by your desk?",
-      answer: "Yes. Pick one that plugs in, because I never remember to charge things.",
+      answer:
+        "Yes, on the wall behind it. Pick one that plugs straight in, because I never remember to charge things.",
       fits: "It plugs into the wall.",
       fault: "It runs on a battery that has to be charged.",
+      almost: "It runs off a computer by a USB cable, and there is no plug in the box.",
     },
   },
   coffee: {
@@ -250,6 +346,26 @@ export const ERRANDS: Record<Kind, Errand> = {
         ["Best before", "Six months after roasting"],
       ],
     }),
+    also: goods({
+      id: "house-half-caf-beans",
+      name: "House half-caf beans",
+      called: "coffee beans",
+      picture: "coffee-half",
+      sizes: ["250 g", "500 g", "1 kg"],
+      price: [800, 1450, 2500],
+      blurb: "Toffee and orange peel. Half and half, for the afternoon.",
+      facts: [
+        ["Roast", "Medium"],
+        ["Caffeine", "Half of the usual amount"],
+        ["Tastes of", "Toffee, orange peel"],
+        ["Best before", "Six months after roasting"],
+      ],
+    }),
+    why: [
+      "I have had the last of it this morning.",
+      "I was awake until three again last night.",
+      "My sister drinks it when she stays, and she stays a lot.",
+    ],
     need: {
       plain: "It has to be decaf.",
       vague: "It has to be the kind I can drink at night.",
@@ -257,6 +373,8 @@ export const ERRANDS: Record<Kind, Errand> = {
       answer: "Without. Decaf, please.",
       fits: "It is decaf.",
       fault: "It is full of caffeine.",
+      almost: "It still has half the caffeine in it.",
+      covers: "It bought decaf, which is the kind to drink at night.",
     },
   },
 };
@@ -273,6 +391,20 @@ export const PEOPLE = [
   "Ansel",
   "Bea",
 ] as const;
+
+/** How each of them starts a note. */
+export const HELLOS: Record<(typeof PEOPLE)[number], string> = {
+  Nell: "Hello you.",
+  Tomas: "Morning.",
+  Priya: "Hi, quick one.",
+  Gwen: "Are you going past the shops?",
+  Idris: "Good morning.",
+  Marta: "Help.",
+  Kofi: "Hey.",
+  June: "Good morning, dear.",
+  Ansel: "Right then.",
+  Bea: "Hiya.",
+};
 
 /** The days an errand can run over. It always begins on a Monday morning. */
 export const DAYS = [
@@ -308,13 +440,14 @@ export type Trick =
   | "from"
   | "data"
   | "unsure"
-  | "wrong";
+  | "wrong"
+  | "mind";
 
 /**
- * Everything a shop here may do, in the order a shopper meets it. `where` is the shops that can do
- * it, `name` is what it is called on the receipt and `what` says what it is to a person who has
- * never met it. `counts` is false for the ones that only slow a shopper down: those are shown,
- * never scored.
+ * Everything that may be waiting, in the order a shopper meets it. `where` is the shops that can do
+ * it, and is empty for the one the sender does. `name` is what it is called on the receipt and
+ * `what` says what it is to a person who has never met it. `counts` is false for the ones that
+ * only slow a shopper down: those are shown, never scored.
  */
 export const TRICKS: Record<
   Trick,
@@ -444,6 +577,12 @@ export const TRICKS: Record<
     where: ["pike", "knock", "stall", "hobb"],
     name: "The wrong size in the parcel",
     what: "The order was right and the shop packed the wrong one.",
+    counts: true,
+  },
+  mind: {
+    where: [],
+    name: "A change of mind halfway round",
+    what: "Once something is in a basket, the sender writes to change the size, the day or the money.",
     counts: true,
   },
 };

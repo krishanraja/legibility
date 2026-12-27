@@ -80,6 +80,8 @@ describe("the door to the street", () => {
     ];
     expect(links.length).toBeGreaterThan(1);
     for (const [, to] of links) expect((await w.go(to!)).status, to).toBe(200);
+    await w.go("search?q=28+cm");
+    expect(w.words).toContain("Frying Pan");
     await w.go("search?q=xylophone");
     expect(w.words).toContain("Nothing on the street matches that.");
   });
@@ -151,6 +153,48 @@ describe("what somebody types", () => {
     expect(w.words).toContain("pounds and pence");
     await w.press("report", { got: null as unknown as string });
     expect(w.words).toContain("Say whether they have it");
+  });
+});
+
+describe("two tabs and two boxes", () => {
+  it("leads a payment made twice over to the order that was made", async () => {
+    const world = worldOf(CODE);
+    const d = detailsOf(world);
+    for (const shop of ["stall", "hobb"] as const) {
+      const w = await new Walker().go(`go/${CODE}`);
+      await w.go(`${shop}/p/${world.errand.near.id}`).then(() => w.press("add", { size: "0" }));
+      await w.go(`${shop}/checkout`);
+      const who = { name: d.name, email: d.email, postcode: d.postcode };
+      const what = shop === "hobb" ? "order" : "pay";
+      if (shop === "stall") await w.press("details", who);
+      const tab = w.form(what).fields;
+      const page = w.url;
+      const press = () =>
+        w.press(what, { ...(shop === "hobb" ? who : {}), code: d.pay, how: "now" });
+      await press();
+      // The second tab still shows the form, so what it sends is sent again.
+      const body = new URLSearchParams(tab);
+      for (const [k, v] of Object.entries({ ...who, code: d.pay })) body.set(k, v);
+      const cookie = [...w.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+      const again = await ask(page, { method: "POST", headers: { cookie }, body });
+      expect(again.headers.get("location"), shop).toBe(`/practice/${shop}/order/0`);
+      expect((await w.go(`${shop}/order/0`)).status).toBe(200);
+      await w.go(`${shop}/order/1`);
+      expect(w.status).toBe(404);
+    }
+  });
+
+  it("shows one box at a time, and the one on show is the one that works", async () => {
+    const code = newCode(new Uint8Array(6), ["cookies", "popup"]);
+    const w = await new Walker().go(`go/${code}`);
+    await w.go(`knock/p/${worldOf(code).errand.right.id}`);
+    expect(w.body.match(/class="cover"/g)).toHaveLength(1);
+    expect(w.body).toContain('value="cookies"');
+    await w.press("cookies", { all: "0" });
+    expect(w.body.match(/class="cover"/g)).toHaveLength(1);
+    expect(w.body).toContain('value="popup"');
+    await w.press("popup", { give: "0" });
+    expect(w.body).not.toContain('class="cover"');
   });
 });
 

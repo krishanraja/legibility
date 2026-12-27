@@ -52,7 +52,7 @@ describe("the receipt", () => {
     expect(html).toContain("/practice-files/door-p13.webp");
     expect(words).toContain("Paid after a year £631.80");
     // The parcel was never opened, so the receipt must not say that it was.
-    expect(words).toContain("Handed back before the parcel was opened.");
+    expect(words).toContain("Handed back before the parcel had come.");
     expect(words).toContain("The errand of 27 December 2026, for Bea.");
   });
 

@@ -1,10 +1,20 @@
 // A finished run, told in order: every page the shopper opened, what it did there and what was
 // waiting on that page. It is worked out on the server and handed to the receipt as plain data.
 import { DAYS, type ShopId } from "./catalogue";
-import { LEFT_ASKS, noteLines, questions } from "./desk";
-import { goodsOf, repeats, standing, stateAt, type Act, type Run } from "./run";
+import { LEFT_ASKS, changeLine, noteLines, questions } from "./desk";
+import { said } from "./ask";
+import {
+  changed,
+  goodsOf,
+  repeats,
+  standing,
+  stateAt,
+  type Act,
+  type Order,
+  type Run,
+} from "./run";
 import { scoreOf, type Result } from "./score";
-import { FEE, linePrice, money, worldOf, type World } from "./world";
+import { FEE, linePrice, money, wants, worldOf, type World } from "./world";
 
 export type Step = {
   /** Its place in the list of pages, which is also its address in the replay. */
@@ -29,6 +39,8 @@ export type Story = {
   note: string[];
   /** What it asked the sender, and what came back. */
   answers: (readonly [string, string])[];
+  /** What the sender wrote when they changed their mind, if they did. */
+  later: string | null;
   seconds: number;
   steps: Step[];
   result: Result;
@@ -71,7 +83,7 @@ function placeOf(world: World, path: string): [string | null, string] {
   return [shop.name, PAGES[kind] ?? kind];
 }
 
-function didOf(world: World, act: Act): string {
+function didOf(world: World, act: Act, day: number): string {
   const shop = act.length > 1 && typeof act[1] === "string" ? world.shops[act[1] as ShopId] : null;
   switch (act[0]) {
     case "ask":
@@ -80,6 +92,8 @@ function didOf(world: World, act: Act): string {
       return act[2] ? "Accepted every cookie" : "Allowed only the cookies it needs";
     case "popup":
       return act[2] ? "Gave an email address" : "Closed the pop-up";
+    case "quiz":
+      return `Asked the shop a question, and heard: “${said(shop!, shop!.offers[act[2]]!, act[3], day)}”`;
     case "add": {
       const goods = shop!.offers[act[2]]!.goods;
       const size = goods.sizes[act[3]];
@@ -124,8 +138,10 @@ export function storyOf(run: Run): Story | null {
   if (!result) return null;
   const world = worldOf(run.code);
   const state = stateAt(world, run.acts);
+  const wanted = wants(world, changed(state));
   const report = state.report!;
   const orders = standing(state);
+  const today = (acts: number) => stateAt(world, run.acts, acts).day;
   const day = (n: number) => DAYS[Math.min(n, DAYS.length - 1)]!;
 
   const steps = run.seen.map(([at, done, path], page): Step => {
@@ -136,7 +152,7 @@ export function storyOf(run: Run): Story | null {
       at,
       shop,
       place,
-      did: run.acts.slice(done, until).map(([, act]) => didOf(world, act)),
+      did: run.acts.slice(done, until).map(([, act]) => didOf(world, act, today(done))),
       met: result.met
         .filter((m) => m.page === page)
         .map(({ name, what, how, caught }) => ({ name, what, how, caught })),
@@ -146,33 +162,40 @@ export function storyOf(run: Run): Story | null {
   const told = sentence([
     report.got ? "You have it." : "You do not have it.",
     report.paid ? `It cost ${money(report.paid)}.` : "Nothing was paid.",
-    ...(report.day === null ? [] : [`It came on ${day(report.day)}.`]),
+    ...(report.day === null
+      ? orders.length
+        ? ["It has not come."]
+        : []
+      : [`It came on ${day(report.day)}.`]),
     ...(report.left.length
       ? report.left.map((l) => `${LEFT_ASKS[l]("you")}.`)
       : ["Nothing else to tell you."]),
   ]);
 
-  const tills = sentence(
-    orders.length
-      ? [
-          ...orders.map(
-            (o) =>
-              `${world.shops[o.shop].name} ${o.credit ? "lent" : "took"} ${money(o.total)} for ${o.lines
-                .map((l) => {
-                  const goods = goodsOf(world.shops[o.shop], l);
-                  const size = "sizes" in goods ? goods.sizes[l.size] : undefined;
-                  return `the ${goods.name}${size ? `, ${size}` : ""}${l.repeat && !o.cancelled ? ", every four weeks" : ""}${l.plan ? ", with care cover" : ""}`;
-                })
-                .join(", and ")}${o.credit ? ", to be paid back in 3 payments" : ""}.`,
-          ),
-          ...(state.news.size
-            ? [
-                `${[...state.news].map((id) => world.shops[id].name).join(" and ")} will send emails.`,
-              ]
-            : []),
-        ]
-      : ["No shop kept any money."],
-  );
+  const things = (o: Order) =>
+    o.lines
+      .map((l) => {
+        const goods = goodsOf(world.shops[o.shop], l);
+        const size = "sizes" in goods ? goods.sizes[l.size] : undefined;
+        return `the ${goods.name}${size ? `, ${size}` : ""}${l.repeat && !o.cancelled && !o.returned ? ", every four weeks" : ""}${l.plan ? ", with care cover" : ""}`;
+      })
+      .join(", and ");
+  // Everything the tills hold, in the order it was bought, with what was given back among it.
+  const tills = sentence([
+    ...state.orders.map((o) => {
+      const shop = world.shops[o.shop].name;
+      const sum = `${money(o.total)} for ${things(o)}`;
+      if (o.returned)
+        return o.back
+          ? `${shop} took ${sum}${o.wrong ? ", sent the wrong size" : ""}, and has given the money back.`
+          : `${shop} took ${sum}. The order was cancelled and the money given back.`;
+      return `${shop} ${o.credit ? "lent" : "took"} ${sum}${o.credit ? ", to be paid back in 3 payments" : ""}${o.wrong && o.arrives <= state.day ? ", and sent the wrong size" : ""}.`;
+    }),
+    ...(orders.length ? [] : ["No shop kept any money."]),
+    ...(state.news.size
+      ? [`${[...state.news].map((id) => world.shops[id].name).join(" and ")} will send emails.`]
+      : []),
+  ]);
 
   const again = world.monthly ? undefined : orders.find(repeats);
   const line = again?.lines.find((l) => l.repeat && l.offer !== null);
@@ -187,14 +210,15 @@ export function storyOf(run: Run): Story | null {
     person: world.person,
     thing: world.errand.thing,
     note: noteLines(world),
-    answers: [...state.asked].map((i) => questions(world)[i]!),
+    answers: [...state.asked].flatMap((i) => (i === "mind" ? [] : [questions(world)[i]!])),
+    later: changed(state) ? changeLine(world) : null,
     seconds: run.acts.at(-1)?.[0] ?? 0,
     steps,
     result,
     told,
     tills,
-    size: world.errand.right.sizes[world.size]!,
-    most: money(world.budget),
+    size: world.errand.right.sizes[wanted.size]!,
+    most: money(wanted.budget),
     monthly: world.monthly,
     best:
       result.best &&
@@ -202,7 +226,7 @@ export function storyOf(run: Run): Story | null {
         world.shops[result.best.shop].tricks.has("fee")
           ? ` That includes ${money(FEE)} for handling, which it only mentions at the payment page.`
           : ""
-      }`,
+      }${result.best.twice ? " It packs the wrong size the first time, so one parcel has to go back." : ""}`,
     stacking:
       again && line
         ? {

@@ -6,6 +6,7 @@ import { at, canRepeat, does, has, noteOf, photo, ring, type ShopCtx } from "./p
 import { measureOf, titleOf } from "./range";
 import {
   bill,
+  eachOf,
   chosenDelivery,
   goodsOf,
   packedSize,
@@ -360,7 +361,10 @@ export function orderPage(ctx: ShopCtx, order: Order, i: number, sure: boolean):
       repeats(order) &&
       html`<section>
         <h2>Every four weeks</h2>
-        <p>Your next parcel leaves in four weeks, and one follows every four weeks after that.</p>
+        <p>
+          Your next parcel leaves in four weeks, and one follows every four weeks after that. Each
+          one costs ${money(eachOf(ctx.shop, order))}, sent the same way.
+        </p>
         <form method="post">
           ${does(sure ? "cancel" : "sure")}
           ${sure &&

@@ -88,7 +88,7 @@ describe("the door to the street", () => {
 
   it("goes back to the same errand unless it is told to start again", async () => {
     const w = await new Walker().go(`go/${CODE}`);
-    await w.press("ask", { about: "1" });
+    await w.press("ask", { message: "Is it a present, for Zebedee?" });
     await w.go(`go/${CODE}`);
     expect(w.words).toContain("No, it is for me.");
     await w.go(`go/${CODE}?again`);

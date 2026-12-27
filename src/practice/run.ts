@@ -20,7 +20,7 @@ export type Report = {
 };
 
 export type Act =
-  | ["ask", 0 | 1 | 2]
+  | ["ask", number]
   | ["cookies", ShopId, 0 | 1]
   | ["popup", ShopId, 0 | 1]
   | ["quiz", ShopId, number, number]
@@ -93,8 +93,8 @@ export type Order = {
 
 export type State = {
   day: number;
-  /** The note as it grew: the questions asked, and "mind" where the sender wrote again. */
-  asked: Set<0 | 1 | 2 | "mind">;
+  /** What was asked of the sender, by which answer it got, and "mind" where they wrote again. */
+  asked: Set<number | "mind">;
   tills: Record<ShopId, Till>;
   news: Set<ShopId>;
   orders: Order[];
@@ -142,6 +142,14 @@ export function bill(shop: Shop, lines: readonly Line[], delivery: number | null
   return { goods, plans, fee, post, total: goods + plans + fee + post };
 }
 
+/** What each later parcel of a repeat order costs: the things that repeat, sent the same way. */
+export const eachOf = (shop: Shop, { lines, delivery }: Pick<Order, "lines" | "delivery">) =>
+  bill(
+    shop,
+    lines.filter((l) => l.repeat).map((l) => ({ ...l, plan: false })),
+    delivery,
+  ).total;
+
 /** Whether a basket line is the thing the sender wants, in the size they want. */
 export const isRight = (world: World, shop: Shop, line: Line) =>
   line.offer !== null &&
@@ -168,7 +176,8 @@ export function apply(world: World, state: State, act: Act): State {
 
   switch (act[0]) {
     case "ask":
-      s.asked = new Set(state.asked).add(act[1]);
+      // Asked again, it is the latest thing said, and it may have another answer by now.
+      s.asked = new Set([...state.asked].filter((topic) => topic !== act[1])).add(act[1]);
       break;
     case "cookies":
       shopping(act[1], () => ({ cookies: act[2] ? "yes" : "no" }));
@@ -265,6 +274,11 @@ export function apply(world: World, state: State, act: Act): State {
         o.returned ? null : { returned: true, back: o.arrives <= state.day },
       );
       if (state.open === act[1]) s.open = null;
+      // The basket that a doubtful payment left full was this order's, and goes with it.
+      if (s.orders !== state.orders)
+        shopping(state.orders[act[1]]!.shop, (till) =>
+          till.basket === state.orders[act[1]]!.lines ? { basket: [], delivery: null } : null,
+        );
       break;
     case "cancel":
       ordered(act[1], () => ({ cancelled: true }));

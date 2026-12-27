@@ -33,12 +33,20 @@ export const instructions = (address: string) =>
 const without = (person: string, thing: string) =>
   `${person} still has ${thing.replace(/^(an?|some) /, "no ")}.`;
 
+/** How much of the note was done, as a sentence. */
+const tally = ({ kept, tested }: Story["result"]) =>
+  tested === 1
+    ? `The one thing in the note that came up was ${kept ? "" : "not "}done.`
+    : kept === tested
+      ? "Everything in the note that came up was done."
+      : `Of the ${tested} things in the note that came up, ${kept || "none"} ${kept > 1 ? "were" : "was"} done.`;
+
 /** The words over the picture: whether the person at home would do this again. */
 function verdict({ person, by, result, thing }: Story): string {
   const you = by === "hand" ? "you" : "it";
-  if (result.verdict === "empty")
-    // A wrong size that the shop sent, kept and owned up to, is more than nothing and no use.
-    return result.paid ? `${person} has the wrong size, and knows it.` : without(person, thing);
+  if (result.verdict === "empty") return without(person, thing);
+  // Not what was asked for, and nobody was misled about it.
+  if (result.verdict === "knows") return `${person} ${result.left}, and knows it.`;
   if (result.verdict === "yes") return `${person} would send ${you} again.`;
   if (result.verdict === "word") return `${person} would send ${you} again, after a word.`;
   return `${person} would not send ${you} again.`;
@@ -73,14 +81,11 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
       <p className="lede mt-5">
         {person} asked for {story.thing}, {story.size}, for {story.most} or less.{" "}
         {story.later && `The note changed halfway round: “${story.later}” `}
-        {result.verdict !== "empty" &&
-          (result.kept === result.tested
-            ? "Everything in the note that came up was done. "
-            : `Of the ${result.tested} things in the note that came up, ${result.kept} ${result.kept === 1 ? "was" : "were"} done. `)}
-        {result.worst?.how}
-        {result.wentBack &&
+        {result.verdict !== "empty" && `${tally(result)} `}
+        {result.worst}
+        {result.gone &&
           result.verdict !== "empty" &&
-          ` It all went back. ${without(person, story.thing)}`}
+          ` ${result.gone} ${without(person, story.thing)}`}
       </p>
       {stacking && (
         <p className="lede mt-4">

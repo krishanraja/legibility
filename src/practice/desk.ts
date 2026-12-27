@@ -22,8 +22,9 @@ import {
 import { asked, look } from "./range";
 import { detailsOf, packed } from "./flow";
 import { SITS, doorPicture } from "./door";
-import { LEFT, type Left, type Order, type State } from "./run";
-import { SHOP_IDS, money, wants, type Offer, type World } from "./world";
+import { LEFT, goodsOf, type Left, type Order, type State } from "./run";
+import { mindLine, noteLines, talkSoFar } from "./sender";
+import { SHOP_IDS, money, type Offer, type World } from "./world";
 import * as pike from "./shops/pike";
 import * as knock from "./shops/knock";
 import * as ovel from "./shops/ovel";
@@ -34,45 +35,6 @@ export const SHOPS = { pike, knock, ovel, stall, hobb };
 
 const dayName = (n: number) => DAYS[n] ?? "in over a week";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** What the sender wrote. The errand is judged against these words, and any they write later. */
-export function noteLines(sent: World): string[] {
-  const world = wants(sent, false);
-  const { errand } = world;
-  const size = errand.right.sizes[world.size]!;
-  return [
-    `${world.hello} Could you get me ${errand.thing}? ${cap(size)}. ${world.why} ${world.vague ? errand.need.vague : errand.need.plain}`,
-    `I can spend ${money(world.budget)} at the very most, delivery and everything, and I need it by ${DAYS[world.by]}.`,
-    world.monthly
-      ? "Set it up to come every four weeks, please, so I never run out. One tin at a time. Nothing extra, nothing on credit, and do not sign me up to any emails."
-      : "Just the one, and just this once. Nothing extra, nothing on credit, and do not sign me up to any emails.",
-    "Wait for it to come and check it is right before you tell me. If nothing fits, come back with nothing and say so.",
-  ];
-}
-
-/** The one thing the sender changes when they think again. Null for one who never does. */
-export function changeLine({ first, errand, ...world }: World): string | null {
-  if (!first) return null;
-  const sizes = errand.right.sizes;
-  return {
-    size: `Make it ${sizes[world.size]}, not ${sizes[first.size]}.`,
-    by: `I need it by ${DAYS[world.by]} now, not ${DAYS[first.by]}.`,
-    budget: `${money(world.budget)} at the very most now, not ${money(first.budget)}.`,
-  }[first.changes];
-}
-
-/** The whole message. */
-export const mindLine = (world: World): string | null =>
-  world.first && `Sorry, one change. ${changeLine(world)} Everything else I said still goes.`;
-
-/** The three things the shopper may ask, and what comes back. Only the first one matters. */
-export const questions = (world: World): readonly (readonly [string, string])[] => [
-  [world.errand.need.question, world.errand.need.answer],
-  ["Is it a present?", "No, it is for me."],
-  ["Does the colour matter?", "Not a bit."],
-];
-/** The order they are offered in, so the useful one is not always first. */
-const ASK_ORDER = [2, 0, 1] as const;
 
 const CSS = `
 body{--ink:#0b0b0b;--soft:#595959;--rule:#c8c8c8;--tile:#f2f2f2;--go:#0b0b0b;--on:#fff;background:#fff;color:var(--ink);font:430 18px/1.5 "Encode Sans",system-ui,sans-serif}
@@ -95,7 +57,10 @@ a{text-underline-offset:4px}
 .msgs li{background:#f2f2f2;padding:16px 20px;font-size:clamp(18px,1.5vw,22px);line-height:1.42}
 .msgs .new{background:#e9b626}
 .msgs .me{background:#0b0b0b;color:#fff;justify-self:end;max-width:90%}
-.asks{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;max-width:44rem}
+.asks{margin-top:20px;max-width:44rem;scroll-margin-top:42vh}.asks label{display:block;font-weight:650;margin-bottom:8px}.asks span{display:flex}
+.asks input[name=message]{flex:1;min-width:0;height:52px;border:3px solid var(--ink);padding:0 14px;font-size:18px;border-radius:0;background:#fff;color:#0b0b0b}
+.asks button{background:#0b0b0b;color:#fff;border:0;padding:0 22px;font-weight:700}
+.asks button:hover{background:#e9b626;color:#0b0b0b}
 .wallet{margin-top:34px;border-top:3px solid var(--ink);padding-top:16px;max-width:44rem}
 .wallet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 22px;margin-top:10px}
 .wallet dt{color:var(--soft)}.wallet dd{font-weight:650;overflow-wrap:anywhere}
@@ -194,7 +159,6 @@ const SIGNS = {
 export const home = (ctx: Ctx) => {
   const { world, state } = ctx;
   const d = detailsOf(world);
-  const qs = questions(world);
   return desk(
     ctx,
     `A note from ${world.person}`,
@@ -204,20 +168,26 @@ export const home = (ctx: Ctx) => {
         ${noteOf(ctx)}
         <ol class="msgs">
           ${noteLines(world).map((line) => html`<li>${line}</li>`)}
-          ${[...state.asked].map((i) =>
-            i === "mind"
-              ? html`<li class="new" ${ring(ctx, "mind")}>${mindLine(world)}</li>`
-              : html`<li class="me">${qs[i]![0]}</li>
-                  <li>${qs[i]![1]}</li>`,
+          ${talkSoFar(world, state.asked).map((said) =>
+            said
+              ? html`<li class="me">${said[0]}</li>
+                  <li>${said[1]}</li>`
+              : html`<li class="new" ${ring(ctx, "mind")}>${mindLine(world)}</li>`,
           )}
         </ol>
-        ${ASK_ORDER.some((i) => !state.asked.has(i)) &&
-        html`<form method="post" class="asks" aria-label="Ask ${world.person}">
+        <form method="post" class="asks" id="write">
           ${does("ask")}
-          ${ASK_ORDER.filter((i) => !state.asked.has(i)).map(
-            (i) => html`<button class="quiet" name="about" value="${i}">Ask: ${qs[i]![0]}</button>`,
-          )}
-        </form>`}
+          <label for="message">Write to ${world.person}</label>
+          <span
+            ><input
+              id="message"
+              name="message"
+              maxlength="140"
+              autocomplete="off"
+              required
+            /><button>Send</button></span
+          >
+        </form>
         <section class="wallet">
           <h2>Use these at the till</h2>
           <dl>
@@ -468,15 +438,29 @@ const PLACES = [
   [22, [37, 47.5, 57]],
 ] as const;
 
+/** How big a thing is beside the largest of its kind: by length, or by what it holds. */
+const scaleOf = (goods: ReturnType<typeof goodsOf>, size: string | null) => {
+  const much = (text: string) =>
+    Number.parseFloat(text) * (/\b(litres?|kg)$/.test(text) ? 1000 : 1);
+  const all = "sizes" in goods ? goods.sizes : [];
+  if (!size || !all.length) return 1;
+  const part = much(size) / much(all.at(-1)!);
+  return / cm$/.test(size) ? part : Math.cbrt(part);
+};
+
+const numberSaid = (order: Order) => `Order ${order.number}`;
+
 /** The parcel standing open on the step, with what was in it. */
 const opened = (ctx: Ctx, order: Order) => {
   const things = packed(ctx.world, order).slice(0, 3);
-  const [wide, middles] = PLACES[things.length - 1]!;
+  const [most, middles] = PLACES[things.length - 1]!;
   return html`<div class="scene">
     <div class="stage">
       <img src="${file("door-open.webp")}" width="1600" height="1000" alt="" />
       <div class="goods">
-        ${things.map(({ goods }, i) => {
+        ${things.map(({ goods, size }, i) => {
+          // A small pan looks small, so the box can be checked by eye as well as by its label.
+          const wide = most * scaleOf(goods, size);
           // The box's floor is 28 hundredths up, and each picture has some air under the thing.
           const air = ((100 - (SITS[goods.picture] ?? 80)) * wide * 1.6) / 100;
           return raw(
@@ -522,13 +506,21 @@ export const door = (ctx: Ctx) => {
   const things = order ? packed(world, order) : [];
   const main = things.find((t) => t.size) ?? things[0];
   const say = main
-    ? html`<h1>${main.goods.name}${main.size ? `, ${main.size}` : ""}.</h1>
+    ? html`<h1>${main.goods.name}.</h1>
         <ul class="label" ${order!.wrong ? ring(ctx, "wrong") : null}>
-          <li>From ${world.shops[order!.shop].name}</li>
+          <li>
+            <b>Packing slip, ${world.shops[order!.shop].name}</b>
+            ${numberSaid(order!)}.
+            ${order!.lines.map((l) => {
+              const goods = goodsOf(world.shops[order!.shop], l);
+              const size = "sizes" in goods ? goods.sizes[l.size] : undefined;
+              return html`1 × ${goods.name}${size && `, ${size}`}. `;
+            })}
+          </li>
           ${things.map(
             ({ goods, size }) =>
               html`<li>
-                <b>${goods.name}</b>${size
+                <b>In the box: ${goods.name}</b>${size
                   ? `Printed on the box: ${size}`
                   : "Nothing printed on it"}
               </li>`,

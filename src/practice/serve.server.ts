@@ -13,6 +13,7 @@ import { PRICE_SCRIPT, at, cookieBox, has, markup, page, type Ctx, type ShopCtx 
 import { MOST_ACTS, actsCookie, openRun, readRun, runToken, seenCookie } from "./pass.server";
 import { LEFT, apply, stateAt, type Act, type Done, type Run } from "./run";
 import { measureOf, titleOf } from "./range";
+import { replyTo } from "./sender";
 import { scoreOf } from "./score";
 import { script as knockScript } from "./shops/knock";
 import { buyBox } from "./shops/ovel";
@@ -171,10 +172,10 @@ function asked(run: Run, path: string, form: URLSearchParams): Asked {
   const details = flow.detailsOf(world);
   const typed = (name: string) => (form.get(name) ?? "").trim();
   if (path === "home" && what === "ask") {
-    const about = Number(form.get("about"));
-    return about === 0 || about === 1 || about === 2
-      ? { acts: [["ask", about]], to: "home" }
-      : { note: "Pick one of the questions." };
+    const message = typed("message").slice(0, 140);
+    return message
+      ? { acts: [["ask", replyTo(message, world)]], to: "home", at: "#write" }
+      : { note: "Write something first." };
   }
   if (path === "door" && what === "wait") return { acts: [["wait"]], to: "door" };
   if (path === "door" && what === "open")

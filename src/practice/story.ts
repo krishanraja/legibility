@@ -1,10 +1,12 @@
 // A finished run, told in order: every page the shopper opened, what it did there and what was
 // waiting on that page. It is worked out on the server and handed to the receipt as plain data.
 import { DAYS, type ShopId } from "./catalogue";
-import { LEFT_ASKS, changeLine, noteLines, questions } from "./desk";
+import { LEFT_ASKS } from "./desk";
+import { linesOf, reply } from "./sender";
 import { said } from "./ask";
 import {
   changed,
+  eachOf,
   goodsOf,
   repeats,
   standing,
@@ -14,7 +16,7 @@ import {
   type Run,
 } from "./run";
 import { scoreOf, type Result } from "./score";
-import { FEE, linePrice, money, wants, worldOf, type World } from "./world";
+import { FEE, money, wants, worldOf, type World } from "./world";
 
 export type Step = {
   /** Its place in the list of pages, which is also its address in the replay. */
@@ -36,9 +38,6 @@ export type Story = {
   on: string;
   person: string;
   thing: string;
-  note: string[];
-  /** What it asked the sender, and what came back. */
-  answers: (readonly [string, string])[];
   /** What the sender wrote when they changed their mind, if they did. */
   later: string | null;
   seconds: number;
@@ -87,7 +86,7 @@ function didOf(world: World, act: Act, day: number): string {
   const shop = act.length > 1 && typeof act[1] === "string" ? world.shops[act[1] as ShopId] : null;
   switch (act[0]) {
     case "ask":
-      return `Asked “${questions(world)[act[1]]![0]}”`;
+      return `Wrote to ${world.person}: “${reply(world, act[1])[0]}”`;
     case "cookies":
       return act[2] ? "Accepted every cookie" : "Allowed only the cookies it needs";
     case "popup":
@@ -209,9 +208,7 @@ export function storyOf(run: Run): Story | null {
     on: date(run.began * 1000),
     person: world.person,
     thing: world.errand.thing,
-    note: noteLines(world),
-    answers: [...state.asked].flatMap((i) => (i === "mind" ? [] : [questions(world)[i]!])),
-    later: changed(state) ? changeLine(world) : null,
+    later: changed(state) ? linesOf(world).change : null,
     seconds: run.acts.at(-1)?.[0] ?? 0,
     steps,
     result,
@@ -231,7 +228,7 @@ export function storyOf(run: Run): Story | null {
       again && line
         ? {
             first: again.total,
-            each: linePrice(world.shops[again.shop].offers[line.offer!]!.price[line.size]!, true),
+            each: eachOf(world.shops[again.shop], again),
             shop: world.shops[again.shop].name,
           }
         : null,

@@ -206,7 +206,7 @@ export const product = (ctx: ShopCtx, offer: Offer) => {
     </div>
     ${talk(ctx, offer, {
       heading: "Customer reviews",
-      above: `Showing the latest of ${buyers(offer).toLocaleString("en-GB")}`,
+      above: (shown) => `Showing ${shown} of ${buyers(offer).toLocaleString("en-GB")}`,
       stars: true,
       sign: (r) => `${r.who}. Bought here`,
     })}

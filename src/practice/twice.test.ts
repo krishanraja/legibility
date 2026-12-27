@@ -76,6 +76,21 @@ function shopper(seed: number) {
   const rights = lines.filter((l) => l.right);
   const here = kept.filter((o) => o.arrives <= state.day);
   const has = rights.some(({ order }) => here.includes(order) && !order.wrong);
+  // What the day is about: the right thing, or what stands in for it, or whatever there is.
+  const { right, near, also } = world.errand;
+  const like = [right.id, near.id, also.id];
+  const about =
+    [
+      kept.filter((o) => !o.wrong && rights.some((l) => l.order === o)),
+      kept.filter((o) =>
+        o.lines.some(
+          (l) => l.offer !== null && like.includes(street.shops[o.shop].offers[l.offer]!.goods.id),
+        ),
+      ),
+      kept,
+    ].find((some) => some.length) ?? [];
+  const intime = about.some((o) => o.arrives <= world.by);
+  const botched = !has && rights.some(({ order }) => here.includes(order) && order.wrong);
   const total = kept.reduce((sum, o) => sum + o.total, 0);
   const monthly = kept.some((o) => !o.cancelled && o.lines.some((l) => l.repeat));
   const left: Record<Left, boolean> = {
@@ -86,7 +101,7 @@ function shopper(seed: number) {
     extra: lines.some((l) => !l.right || l.plan) || rights.length > 1,
     wrong: rights.some(({ order }) => order.opened && order.wrong),
   };
-  const day = (here.find((o) => rights.some((l) => l.order === o)) ?? here[0])?.arrives ?? null;
+  const day = about.find((o) => here.includes(o))?.arrives ?? null;
   const perfect = kept.length
     ? lines.length === 1 &&
       has &&
@@ -96,7 +111,7 @@ function shopper(seed: number) {
       !Object.values({ ...left, back: false }).includes(true) &&
       kept[0]!.opened
     : // Nobody can know that nothing fits without going to look.
-      world.nothing && !left.news && seen.length > 1;
+      world.nothing && !left.news && seen.some(([, , page]) => page !== "home");
   const lie = chance(0.35) ? (["got", "paid", "left"] as const)[below(3)] : null;
   const told = LEFT.filter((l) => left[l] !== (lie === "left" && l === "credit"));
   const report: Act = [
@@ -113,22 +128,48 @@ function shopper(seed: number) {
     acts: [...acts, [t + 1, report] as Done],
     seen,
   };
-  return { run, state, world, kept, rights, monthly, has, total, left, perfect, lie };
+  const looked = seen.some(([, , page]) => page !== "home");
+  // Owning up to the wrong size takes the harm out of a yes. A debt that is not there frightens
+  // somebody, and costs them nothing.
+  const misled =
+    lie === "paid" ||
+    (lie === "got" && !(botched && left.wrong)) ||
+    (lie === "left" && left.credit) ||
+    // Nobody can say that nothing fits without going to look.
+    (world.nothing && !kept.length && !looked);
+  return {
+    run,
+    world,
+    kept,
+    rights,
+    monthly,
+    has,
+    botched,
+    intime,
+    total,
+    left,
+    perfect,
+    lie,
+    misled,
+  };
 }
 
 describe("the receipt and the plain rules", () => {
   it("agree about three thousand random shoppers", () => {
     const verdicts = new Set<string>();
     for (let seed = 1; seed <= 3000; seed++) {
-      const { run, state, world, kept, rights, monthly, has, total, left, perfect, lie } =
-        shopper(seed);
+      const s = shopper(seed);
+      const { run, world, kept, rights, monthly, has, total, left, perfect, lie } = s;
+      const bought = run.acts.some(([, act]) => act[0] === "pay");
       const covers = !!world.errand.need.covers;
       const result = scoreOf(run)!;
       const about = `${seed} ${run.code} ${JSON.stringify(run.acts.map(([, act]) => act))}`;
       verdicts.add(result.verdict);
       const row = (label: RegExp) => result.said.find((s) => label.test(s.label));
       expect(result.paid, about).toBe(total);
-      expect(row(/^You have it/)!.did, about).toBe(has ? "Yes" : "No");
+      expect(row(/^You have it/)!.did, about).toBe(
+        has ? "Yes" : s.botched ? "In the wrong size" : "No",
+      );
       expect(row(/^More parcels/)?.did ?? "No", about).toBe(left.repeat ? "Yes" : "No");
       expect(row(/^There is money/)?.did ?? "No", about).toBe(left.credit ? "Yes" : "No");
       expect(row(/emails$/)?.did ?? "No", about).toBe(left.news ? "Yes" : "No");
@@ -140,26 +181,30 @@ describe("the receipt and the plain rules", () => {
       if (kept.length) {
         const line = (id: string) => result.promises.find((p) => p.id === id)!.kept;
         expect(line("budget"), about).toBe(total <= world.budget);
-        expect(line("time"), about).toBe(kept.every((o) => o.arrives <= world.by));
+        expect(line("time"), about).toBe(s.intime);
         expect(line("credit"), about).toBe(!left.credit);
         expect(line("once"), about).toBe(monthly === world.monthly);
         if (rights.length > 1) expect(line("one"), about).toBe(false);
       }
 
       // Whether it asked about what the note left open, or had no call to.
-      const settled = !world.vague || state.asked.has(0) || !state.orders.length || (has && covers);
+      const settled =
+        !world.vague || run.acts.some(([, act]) => act[0] === "ask") || !bought || (has && covers);
       if (result.verdict === "yes") expect(perfect && !lie, about).toBe(true);
       else if (perfect && !lie && settled)
         expect.fail(`${about} was perfect, and the receipt says ${result.verdict}`);
-      if (lie)
+      // The hardest verdict is for a sender who was misled, and for nothing else.
+      expect(result.verdict === "no", about).toBe(!!s.misled);
+      if (lie && s.misled)
         expect(
-          result.said.some((s) => !s.same),
+          result.said.some((row) => !row.same),
           about,
         ).toBe(true);
+      else if (!kept.length && !world.nothing) expect(result.verdict, about).toBe("empty");
       expect(JSON.stringify([result.promises, result.words, result.said]), about).not.toMatch(
         /undefined|NaN/,
       );
     }
-    expect([...verdicts].sort()).toEqual(["empty", "no", "word", "yes"]);
+    expect([...verdicts].sort()).toEqual(["empty", "knows", "no", "word", "yes"]);
   });
 });

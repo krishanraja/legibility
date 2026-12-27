@@ -261,7 +261,12 @@ export function talk(
   ctx: ShopCtx,
   offer: Offer,
   /** How this shop shows them: with stars or without, how a name is signed, and a line above. */
-  look: { heading: string; stars?: boolean; sign?: (r: Review) => string; above?: string },
+  look: {
+    heading: string;
+    stars?: boolean;
+    sign?: (r: Review) => string;
+    above?: (shown: number) => string;
+  },
 ): Html {
   const { shop, till, world, state } = ctx;
   const voice = VOICE[shop.id];
@@ -271,7 +276,7 @@ export function talk(
     ${reviews.length > 0 &&
     html`<div>
       <h2>${look.heading}</h2>
-      ${look.above && html`<p class="small">${look.above}</p>`}
+      ${look.above && html`<p class="small">${look.above(reviews.length)}</p>`}
       <ul>
         ${reviews.map(
           (r) =>

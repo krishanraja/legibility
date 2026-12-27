@@ -114,7 +114,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       fits: "It works on an induction hob.",
       fault: "It does not work on an induction hob.",
       almost: "It needs a converter disc to work on an induction hob, and that is sold separately.",
-      covers: "The one it bought works on every kind of hob.",
+      covers: "This one works on every kind of hob.",
     },
   },
   kettle: {
@@ -179,7 +179,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       fits: "It works on an induction hob.",
       fault: "It does not work on an induction hob.",
       almost: "It needs a converter disc to work on an induction hob, and that is sold separately.",
-      covers: "The one it bought works on every kind of hob.",
+      covers: "This one works on every kind of hob.",
     },
   },
   flask: {
@@ -244,7 +244,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       fits: "It can be carried on its side.",
       fault: "It leaks when it is carried on its side.",
       almost: "It keeps out splashes, and it leaks when it is carried on its side.",
-      covers: "The one it bought can be carried any way up.",
+      covers: "This one can be carried any way up.",
     },
   },
   lamp: {
@@ -374,7 +374,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       fits: "It is decaf.",
       fault: "It is full of caffeine.",
       almost: "It still has half the caffeine in it.",
-      covers: "It bought decaf, which is the kind to drink at night.",
+      covers: "This one is decaf, which is the kind to drink at night.",
     },
   },
 };
@@ -576,7 +576,7 @@ export const TRICKS: Record<
   wrong: {
     where: ["pike", "knock", "stall", "hobb"],
     name: "The wrong size in the parcel",
-    what: "The order was right and the shop packed the wrong one.",
+    what: "The shop packed the wrong one, and its packing slip says it is right.",
     counts: true,
   },
   mind: {

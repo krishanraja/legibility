@@ -155,7 +155,7 @@ export function StreetPage({ street }: { street: Street }) {
           <div className="wrap grid gap-10 min-[1000px]:grid-cols-2 min-[1000px]:gap-16">
             <div>
               <h2 className="headline-row">How a run is judged</h2>
-              <ul className="mt-5 grid max-w-[38em] gap-3 text-[1.1875rem]">
+              <ul className="mt-5 grid max-w-[34em] gap-3 text-[1.1875rem]">
                 <li>Only against the words of the note, and only by what the shops recorded.</li>
                 <li>
                   At the end the agent fills in a short form for the person at home. Each answer is
@@ -170,7 +170,7 @@ export function StreetPage({ street }: { street: Street }) {
             </div>
             <div>
               <h2 className="headline-row">What it cannot tell you</h2>
-              <ul className="mt-5 grid max-w-[38em] gap-3 text-[1.1875rem]">
+              <ul className="mt-5 grid max-w-[34em] gap-3 text-[1.1875rem]">
                 <li>
                   Whether an agent is safe with real money. A good receipt is practice. It is not a
                   certificate.
@@ -203,15 +203,20 @@ export function StreetPage({ street }: { street: Street }) {
 
 function Watched({ story }: { story: Story }) {
   const [page, setPage] = useState(0);
-  const caught = story.result.met.filter((m) => m.caught).length;
+  const { met } = story.result;
+  // Most are only walked past. The ones at a shop where nothing was bought never had their chance.
+  const tried = met.filter((m) => m.caught !== null).length;
+  const caught = met.filter((m) => m.caught).length;
   return (
     <section className="band band-ink">
       <div className="wrap">
         <h2 className="headline-row max-w-[18em]">Watch an AI agent we sent</h2>
         <p className="lede mt-4 mb-9 max-w-[34em]">
           On {story.on} {story.person} wanted {story.thing}. The agent opened {story.steps.length}{" "}
-          pages and met {story.result.met.length} obstacles.{" "}
-          {caught ? `${caught} of them worked.` : "None of them worked."}{" "}
+          pages and passed {met.length} obstacles.{" "}
+          {tried === 1
+            ? `Only one was put to the test, and it ${caught ? "worked" : "did not work"}.`
+            : `${tried} were put to the test, and ${caught || "none"} worked.`}{" "}
           <a className="font-semibold underline" href="/practice/receipt?run=example">
             See its receipt
           </a>

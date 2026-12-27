@@ -47,7 +47,7 @@ h1,h2,h3,.hl-name{font-family:Bitter,serif;font-weight:700;letter-spacing:-.015e
 .hl-item{display:grid;gap:30px;padding-block:34px 80px}
 .hl-item>img{background:var(--tile);width:100%}
 .hl-buy{display:grid;gap:18px;align-content:start}
-.hl-item .talk>div{background:#fbf6e6;padding:22px 22px 26px;border-left:3px solid #8a2c1c}
+.hl-item .talk>div{background:#fbf6e6;padding:22px 22px 26px}
 .hl-item .talk li{border-bottom:1px solid #b9cbd6;padding-bottom:12px}
 .hl-item .said{font:italic 500 19px/1.45 Bitter,serif}
 .hl-buy h1{font-size:clamp(28px,3.4vw,38px);line-height:1.15}

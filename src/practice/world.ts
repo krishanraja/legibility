@@ -173,11 +173,15 @@ export function bestBuy(world: Asked & Pick<World, "budget">): Best | null {
   const ways = SHOP_IDS.flatMap((id): Best[] => {
     const shop = world.shops[id];
     const twice = shop.tricks.has("wrong");
+    const from = (day: number) =>
+      rightBuys(world, day)
+        .filter((b) => b.shop === id && b.total <= world.budget)
+        .map((b) => ({ ...b, twice, day: day + shop.deliveries[b.delivery]!.day }));
+    const first = from(0);
+    if (!twice || !first.length) return first;
     // A wrong parcel has to come before anybody can know, and only then can another be ordered.
-    const from = twice ? Math.min(...shop.deliveries.map((d) => d.day)) : 0;
-    return rightBuys(world, from)
-      .filter((b) => b.shop === id && b.total <= world.budget)
-      .map((b) => ({ ...b, twice, day: from + shop.deliveries[b.delivery]!.day }));
+    // The first one has to be inside the limit too: that the money comes back is known afterwards.
+    return from(Math.min(...first.map((b) => b.day)));
   });
   return ways.sort((a, b) => a.total - b.total || a.day - b.day)[0] ?? null;
 }

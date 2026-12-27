@@ -781,6 +781,30 @@ describe("a sender who thinks again", () => {
   });
 });
 
+describe("the cheapest way", () => {
+  // An AI agent found this one, on 27 December 2026, by checking its own receipt.
+  it("never counts on a first order that would have broken the limit", () => {
+    let sentBack = 0;
+    for (const code of CODES) {
+      const world = worldOf(`${code.slice(0, 6)}-3fffff`);
+      const best = bestBuy(world);
+      if (!best?.twice) continue;
+      sentBack++;
+      const days = (b: Buy) => world.shops[b.shop].deliveries[b.delivery]!.day;
+      expect(
+        rightBuys(world).some(
+          (first) =>
+            first.shop === best.shop &&
+            first.total <= world.budget &&
+            days(first) + days(best) === best.day,
+        ),
+        world.code,
+      ).toBe(true);
+    }
+    expect(sentBack).toBeGreaterThan(50);
+  });
+});
+
 describe("writing to the sender", () => {
   const world = only((w) => w.first?.changes === "budget" && w.errand.kind === "pan", "mind");
 

@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- Krish typed "approve the database change and switch on the new front page" and then "Make everything easier to understand, not cryptic or smart arse in the slightest" on 27 December 2026. The database change is applied and the 31 results of 26 December are loaded; nobody can see them yet. Every page a shop owner sees is rewritten in plain words, and the switch is turned on in the code of this branch. The page opens when this branch is merged. Three things from our own list have not happened: a person looking at the results by eye, a lawyer's read of publishing results about named shops, and a timer for the test shopper. (2026-12-27)
 - A link drawn as a button can now stand on a black band and be read. Before this, the rule that paints links gold on black beat the button's own colours, so a gold button would have shown gold words on gold. No page does that today, so no live page changes: 38 public pages of legibility.io were compared with the old and the new stylesheet at four widths and matched to the pixel. The North Star number did not move and this work was not meant to move it. (2026-12-27)
 - The practice street, five made-up shops where an AI agent does a shopping errand with pretend money, opened at https://legibility.io/practice on 27 December 2026 with Krish's yes. It is in the menu, the footer, the sitemap and llms.txt. A reviewer who did not build it would judge an agent by its receipt, and four AI agents have done errands on it. Using it is practice and never counts as a trusted read. (2026-12-27)
 - The restyled front page is merged (pull request 130) and live in the code, still switched off. Checked on the live site after the merge: the homepage is served, `/check` leads to `/`, and `/check` is not in the sitemap. (2026-12-27)
@@ -83,7 +84,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-27): After the merge, open https://legibility.io and check that the links on the two black bands are still gold.
+- Next (2026-12-27): Krish says whether this branch may be opened as a pull request and merged, which puts the new front page live.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.

@@ -38,12 +38,13 @@ Objection it answers: "AI product data is guesswork." Legibility returns `produc
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-27","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, needs a new route.** Production agents making trusted reads this week: 0 against 43, 43 to go (external keys, measured 2026-12-27 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
-<!-- production-counts {"as_of":"2026-12-27","week_of":"2026-12-21","weekly_builders":0,"trusted_reads_30d":4,"cached_under_0_0005_30d":1,"cached_share_pct":25} --> **Read for the sibling repositories (2026-12-27 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: 25% (1 of 4).
+<!-- production-counts {"as_of":"2026-12-27","week_of":"2026-12-21","weekly_builders":0,"trusted_reads_30d":0,"cached_under_0_0005_30d":0,"cached_share_pct":null} --> **Read for the sibling repositories (2026-12-27 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: unmeasured, because there were no trusted reads.
 
 Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 is off.
 
 Live and recorded as verified:
 
+- A link drawn as a button can now stand on a black band and be read. Before this, the rule that paints links gold on black beat the button's own colours, so a gold button would have shown gold words on gold. No page does that today, so no live page changes: 38 public pages of legibility.io were compared with the old and the new stylesheet at four widths and matched to the pixel. The North Star number did not move and this work was not meant to move it. (2026-12-27)
 - The practice street, five made-up shops where an AI agent does a shopping errand with pretend money, opened at https://legibility.io/practice on 27 December 2026 with Krish's yes. It is in the menu, the footer, the sitemap and llms.txt. A reviewer who did not build it would judge an agent by its receipt, and four AI agents have done errands on it. Using it is practice and never counts as a trusted read. (2026-12-27)
 - The restyled front page is merged (pull request 130) and live in the code, still switched off. Checked on the live site after the merge: the homepage is served, `/check` leads to `/`, and `/check` is not in the sitemap. (2026-12-27)
 - The switched-off front page that shows where the AI shopper stopped now wears the site's black, white and gold look, with the shared header and footer. Today's homepage check, plans and questions get their own address, /check, for the day that page opens, so nothing is lost; until then /check leads to the front page. With the switch off, the live homepage is unchanged. On the working branch, not merged. (2026-12-27)
@@ -67,6 +68,7 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-27 The plain buttons take a white border on a black band, and those with no fill take white or gold words there. A test holds every kind of button to it.
 - 2026-12-26 Nineteen business ideas were studied in three rounds on 26 December and all but two were rejected by their own judges. The lesson was to start from money already being spent and to try the idea for real before building around it. The research library has no shelf for Legibility, so the write-up is kept in `legibility-worker` under `docs/history/` for now.
 - 2026-12-25 Tokens, fonts, header, footer, homepage, check result, index, findings, answers, docs, legal pages, sign-in dialog, the eight dashboard pages with their admin lists, the look-up, receipt and sealed pages, the 404 and error pages, icons, social cards and the check-result email. Two 7KB cuts of Encode Sans sit inside the stylesheet, so lines break the same way before and after the full font arrives (`scripts/build-stand-in-fonts.py`). Inter, JetBrains Mono and Instrument Serif are gone, so `font-rule.json` excuses nothing. The two earlier logo renditions made for the site are deleted. The four sign-in email files are prepared and point at a new logo file. The hosted templates are unchanged. `docs-internal/design.md` is rewritten for the new colour, type, logo, barcode and dashboard rules.
 - 2026-12-25 Run over 590 saved pages from public shops, the rule stopped 43, all on five shops whose faults had been confirmed by hand, and raised no other alarm. None of the 9 index homepages that answered a plain request changed. The public box still takes a domain and reads its homepage, so product pages are not checked for visitors yet. The rule cannot see markup a script adds later, or a stock message only a shopper sees.
@@ -81,7 +83,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-27): Krish names one outside person who builds a shopping agent, and somebody watches their agent do an errand on the street and writes down where it stopped (`docs-internal/practice-street.md`).
+- Next (2026-12-27): After the merge, open https://legibility.io and check that the links on the two black bands are still gold.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.

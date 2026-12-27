@@ -63,6 +63,9 @@ export function SiteHeader() {
       <Link to="/why" onClick={close}>
         The findings
       </Link>
+      <Link to="/practice" onClick={close}>
+        Practice
+      </Link>
       <Link to="/docs" onClick={close}>
         Docs
       </Link>

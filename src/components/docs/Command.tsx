@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 
-export function Command({ text, label = "command" }: { text: string; label?: string }) {
+export function Command({
+  text,
+  label = "command",
+  wraps = false,
+}: {
+  text: string;
+  label?: string;
+  /** For words with an address in them: on a small phone it may break after a slash. */
+  wraps?: boolean;
+}) {
   const block = useRef<HTMLPreElement>(null);
   const [state, setState] = useState<"initial" | "ready" | "copying" | "done" | "manual">(
     "initial",
@@ -25,7 +34,14 @@ export function Command({ text, label = "command" }: { text: string; label?: str
   return (
     <div>
       <pre role="group" tabIndex={0} ref={block} aria-label={label} className="code-block command">
-        {text}
+        {wraps
+          ? text.split(/(?<=\/)(?=\w)/).map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 && <wbr />}
+                {part}
+              </Fragment>
+            ))
+          : text}
       </pre>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
@@ -46,7 +62,9 @@ export function Command({ text, label = "command" }: { text: string; label?: str
           {state === "done"
             ? label === "command"
               ? "Command copied."
-              : "Example copied."
+              : label === "these words"
+                ? "Copied."
+                : "Example copied."
             : state === "manual"
               ? "Copy was blocked. Select the text above and copy it manually."
               : null}

@@ -17,7 +17,7 @@ No rotation below is recorded as done. Krish does each in its provider's dashboa
 - Supabase service role: Project Settings -> API -> Reset service_role. Everything using the old key 401s immediately; redeploy after env update.
 - Worker token (`LEGIBILITY_EXTRACTOR_TOKEN` on the app): generate a new random 32+ byte token, set on both Vercel projects, redeploy both. The worker fails closed without it (F0.3), so sequence: set new on worker -> deploy worker -> set new on app -> deploy app.
 - Growth export token (`GROWTH_EXPORT_TOKEN_SHA256` holds its hash): today the token is the growth engine's Control Center bearer, so rotating that bearer needs the hash here replaced in the same step. Generate a dedicated token, set its lowercase hex SHA-256 in Vercel Production, redeploy, and give the token to growth-legibility as `LEGIBILITY_EXPORT_TOKEN` (full steps: `docs-internal/ops.md`, "Growth export token").
-- `EXPORT_ID_KEY`: rotate only with Krish's yes. It changes every opaque id the growth engine holds and resets the Founding 200 per-IP limits.
+- `EXPORT_ID_KEY`: rotate only with Krish's yes. It changes every opaque id the growth engine holds and resets the Founding 200 per-IP limits. It also breaks every practice street receipt already shared.
 - `TURNSTILE_SECRET_KEY`: rotate in Cloudflare, set in Vercel, redeploy. Founding 200 runs are refused in between (fail closed).
 - `MCP_REGISTRY_AUTH_PUBLIC_KEY` is a public key, not a secret; replacing it means a new publishing key pair.
 - Verify after every rotation: the OLD credential must return 401 against a real endpoint; record the check in the PR or ledger.

@@ -279,6 +279,27 @@ render every state against it. A call is offered only to an entrant whose
 product was read with confidence, by email to the role address. Without the
 Turnstile keys the page says the test is paused.
 
+### The practice street
+
+`/practice` and `/practice/receipt` ([practice-street.md](practice-street.md)) use the shared header,
+footer, bands, buttons and barcode, and `src/components/practice/practice.css` holds the rest under
+`.practice`: the doorstep and its slider, the shop signs, the run drawn as bars and the paper receipt.
+
+- The verdict and the doorstep are the first screen. The doorstep is a drawing made in Blender, with
+  one picture for each number of parcels, so moving the slider moves the pile. Only one picture
+  loads until somebody reaches for the slider.
+- On `/practice` the first screen says what the street is and offers the errand to a person as well as
+  to an agent, on a phone too. Each shop's band carries three of its own photographs.
+- The five shops are other companies, invented here. Each has its own typeface, colours, shelves,
+  photographs and manners, written in `src/practice/shops/`, `range.ts` and `till.ts`, and loads none of
+  the site's styles. A black strip
+  on every page says that the shop is made up. The site's rules about corners, tokens and small print
+  stop at that strip.
+- The front door is a page of its own. The parcel is one drawing until it is opened, and then a second
+  one with whatever was bought standing in it.
+- Some faults in the shops are the point: a tiny way to say no, a box over the page, pale text for
+  machines. A live page never marks them. The replay rings each one in gold.
+
 ### The look-up, receipt and sealed pages
 
 `/lookup`, `/receipt/<id>` and `/sealed/<id>` (`src/components/sealed/`) are switched off or

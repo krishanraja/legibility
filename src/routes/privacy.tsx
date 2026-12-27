@@ -93,6 +93,13 @@ function Privacy() {
             listings work.
           </p>
           <p>
+            If you or your agent does an errand on the practice street, three cookies called errand,
+            errand_seen and errand_words hold it in that browser for a day. They record what was
+            done there and any message typed to the made-up person who sent the errand. We add none
+            of it to our records. The receipt for a finished errand is held in its own web address,
+            without the messages, so anybody you give that address to can open it.
+          </p>
+          <p>
             We use Google Analytics and PostHog to measure site use. Our sign-up events can include
             the invitation and channel. Our homepage check events describe the finding and whether
             you saved it. These events omit the domain you entered and your email. As with other web

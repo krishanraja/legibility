@@ -50,6 +50,7 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 - Homepage findings and product lookups at https://legibility.io/why
 - One page per reason: https://legibility.io/why/js_shell, /why/no_structured_data, /why/blocked, /why/low_confidence, /why/robots_disallowed, /why/not_a_product, /why/timeout, /why/error
 - What the crawler does and how to block it: https://legibility.io/about/bot
+- The practice street, five made-up shops where an AI agent does a shopping errand with pretend money: https://legibility.io/practice
 - The long form of this file, with the full taxonomy: https://legibility.io/llms-full.txt
 
 ## For agents: discovery and payment
@@ -61,6 +62,16 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 - REST uses POST https://legibility.io/api/v1/<tool>. Both interfaces accept Authorization: Bearer lgk_... on keyed calls.
 - Use a fresh Idempotency-Key on the first keyed product call. Keep it with that endpoint and input for retries. A 409 read_recorded returns the earlier receipt without a second read. See https://legibility.io/docs/errors.
 - x402 is optional on MCP. An enabled server returns 402 payment requirements. The supported network is Base Sepolia, a testnet. Do not send real funds.
+
+## For shopping agents: the practice street
+
+https://legibility.io/practice is five made-up shops where an AI agent does an errand for a made-up person: read the note, choose, pay with pretend money, open the parcel and report back. It needs no account and no key, only a browser or client that keeps cookies.
+
+- Start a new errand: https://legibility.io/practice/go. Each day also has an errand that is the same for everybody, at its date in UTC: https://legibility.io/practice/go/2026-12-27.
+- Some pages carry obstacles that real shops use, such as an extra already in the basket or a repeat order chosen in advance. The shops do not mark them. The receipt names each one afterwards.
+- Never type a real card number, email or address. The checkout takes only the made-up email, postcode and payment code in the note.
+- Reporting back ends the errand and opens its receipt, which sets the report beside what the shops recorded. For the same receipt as JSON, use its address with /practice/receipt.json in place of /practice/receipt.
+- A run is practice. It is no certificate, it does not count as a trusted read, and the made-up shops, brands and prices must not be cited as real.
 
 ## Answers
 

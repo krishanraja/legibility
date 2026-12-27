@@ -1,0 +1,482 @@
+/*
+ * The two pages of the site that belong to the practice street (src/practice): the page that
+ * explains it and the receipt for a finished run.
+ *
+ * The bands, the type and the buttons are the site's own (src/styles.css, docs-internal/design.md).
+ * What is here is what these pages alone need. Every rule sits under .practice. The five shops keep
+ * their own look and their own styles, and only their names appear here, in their own lettering.
+ */
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/practice-files/fonts/bodoni-moda.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Rubik;
+  src: url("/practice-files/fonts/rubik.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Jost;
+  src: url("/practice-files/fonts/jost.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("/practice-files/fonts/nunito-sans.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Bitter;
+  src: url("/practice-files/fonts/bitter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* The doorstep, with the words beside it on a desk and above it on a phone. The parcels stand in
+   the lower half of every picture, so the crop keeps the bottom and the middle. */
+.practice .step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.practice .step-photo {
+  display: block;
+  width: 100%;
+  height: min(76vw, 46svh);
+  min-height: 15rem;
+  background: var(--surface);
+  object-fit: cover;
+  object-position: 50% 92%;
+}
+.practice .step-title {
+  font-size: clamp(2.3125rem, 4.4vw, 5.25rem);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.practice .step-say {
+  padding: 1.75rem 1.125rem 2.25rem;
+}
+.practice .year {
+  display: grid;
+  gap: 1rem 2.5rem;
+  padding-block: 1.125rem 1.5rem;
+}
+.practice .year-about {
+  grid-column: 1 / -1;
+  max-width: 34em;
+  font-size: 1.1875rem;
+}
+.practice .year output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+/* The slider: a square thumb on a 3px rule, with one tick for each parcel. */
+.practice .weeks {
+  display: grid;
+  align-content: start;
+}
+.practice .weeks input {
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat;
+  color: inherit;
+  cursor: grab;
+}
+.practice .weeks input:active {
+  cursor: grabbing;
+}
+.practice .weeks input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 2.25rem;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--gold);
+}
+.practice .weeks input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 2.25rem;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--gold);
+}
+.practice .weeks ol {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 0.875rem;
+  pointer-events: none;
+}
+.practice .weeks li {
+  width: 0;
+  height: 0.625rem;
+  border-left: 3px solid currentColor;
+  margin-inline: -1.5px;
+  opacity: 0.35;
+}
+.practice .weeks li[data-on] {
+  border-color: var(--gold);
+  opacity: 1;
+}
+
+/* A run as bars: one for each page, as wide as the time spent there. However many pages there are,
+   the gaps and the thinnest bars share the width between them, so a long run fits a small phone. */
+.practice .run-bars {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: min(3px, calc(40% / var(--pages)));
+  height: clamp(6rem, 13vw, 11rem);
+}
+.practice .run-bars i {
+  flex: var(--long) 1 0;
+  min-width: min(2px, calc(60% / var(--pages)));
+  height: 58%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.practice .run-bars i[data-met] {
+  height: 78%;
+  background: var(--gold);
+  opacity: 1;
+}
+.practice .run-bars i[data-met="caught"] {
+  height: 100%;
+}
+.practice .run-bars i[data-now] {
+  outline: 3px solid var(--background);
+  outline-offset: 3px;
+  opacity: 1;
+}
+.practice .run-bars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.practice .run-bars:has(input:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.practice .replay {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+}
+.practice .screen {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+.practice .screen iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border: 0;
+  background: #fff;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+.practice .screen iframe[data-back] {
+  visibility: hidden;
+}
+.practice .now {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+.practice .waiting {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 1rem 1.125rem 1.125rem;
+}
+
+/* Whole words in every cell, down to the narrowest phone. */
+.practice .told :is(th, td) {
+  overflow-wrap: normal;
+  hyphens: none;
+}
+.practice .told thead th:first-child {
+  width: 46%;
+}
+
+/* The receipt itself: a strip of paper with a torn end. */
+.practice .paper {
+  --tooth: 0.75rem;
+  background: var(--background);
+  color: var(--ink);
+  padding: 2rem 1.25rem calc(2rem + var(--tooth));
+  clip-path: polygon(var(--tear));
+  font-variant-numeric: tabular-nums;
+}
+.practice .paper-rule {
+  border: 0;
+  border-top: 3px dashed var(--ink);
+  margin-block: 1.25rem;
+}
+.practice .paper-top {
+  text-align: center;
+  padding-bottom: 1.25rem;
+  border-bottom: 3px dashed var(--ink);
+}
+.practice .paper section {
+  padding-top: 1.25rem;
+}
+.practice .paper section + section {
+  margin-top: 1.25rem;
+  border-top: 3px dashed var(--ink);
+}
+.practice .paper-end {
+  padding-top: 1.5rem;
+}
+.practice .paper-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.practice .paper-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 1rem;
+}
+.practice .broken {
+  background: var(--ink);
+  color: var(--background);
+  padding-inline: 0.5rem;
+  align-self: start;
+}
+
+/* The five names, each as its own company writes it. */
+.practice .signs li {
+  display: grid;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding: 1.375rem 1.125rem 1.5rem;
+}
+.practice .signs h3 {
+  margin-bottom: 0.5rem;
+}
+.practice .shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.practice .shelf img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.practice .sign-knock .shelf img {
+  background: #ffe04a;
+}
+.practice .sign-knock .shelf img + img {
+  background: #8fe3f2;
+}
+.practice .sign-knock .shelf img + img + img {
+  background: #ffb3d6;
+}
+.practice .sign-ovel .shelf img {
+  background: #b9d5e3;
+}
+.practice .sign-stall .shelf img {
+  background: #f3f6f5;
+}
+.practice .sign-pike {
+  background: #14392d;
+  color: #fff;
+}
+.practice .sign-knock {
+  background: #ff6a13;
+  color: #1f0a3c;
+}
+.practice .sign-ovel {
+  background: #cfe3ee;
+  color: #10222b;
+}
+.practice .sign-stall {
+  background: #00463d;
+  color: #fff;
+}
+.practice .sign-hobb {
+  background: #e8ecee;
+  color: #8a2c1c;
+}
+.practice .sign-pike h3 {
+  font:
+    500 clamp(2.5rem, 6vw, 6rem)/1.05 "Bodoni Moda",
+    serif;
+  letter-spacing: -0.02em;
+}
+.practice .sign-knock h3 {
+  font:
+    900 clamp(2.75rem, 6.6vw, 6.75rem)/1.05 Rubik,
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+.practice .sign-ovel h3 {
+  font:
+    500 clamp(3.25rem, 7.6vw, 8rem)/0.95 Jost,
+    sans-serif;
+  letter-spacing: -0.06em;
+}
+.practice .sign-stall h3 {
+  font:
+    1000 clamp(2.5rem, 6vw, 6rem)/1.05 "Nunito Sans",
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.practice .sign-hobb h3 {
+  font:
+    700 clamp(1.875rem, 4.6vw, 4.5rem)/1.1 Bitter,
+    serif;
+  letter-spacing: -0.015em;
+}
+.practice .signs p {
+  max-width: 34rem;
+  color: inherit;
+}
+
+.practice .tick {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0 0.875rem;
+  padding-block: 0.75rem;
+  cursor: pointer;
+}
+.practice .tick input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--ink);
+}
+
+.practice .command {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 701px) {
+  .practice .step-say {
+    padding: 2.5rem 2.5rem 4rem;
+  }
+  .practice .paper {
+    padding-inline: 2.25rem;
+  }
+  .practice .signs li {
+    padding: 1.75rem 2.5rem;
+  }
+  .practice .year output {
+    font-size: 1.625rem;
+  }
+}
+@media (min-width: 1000px) {
+  /* Wide enough to lie the paper on its side: the note on one half, and the person on the other. */
+  .practice .paper {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-inline: 3rem;
+  }
+  .practice .paper-top {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.25rem 2rem;
+    text-align: left;
+  }
+  .practice .paper-body {
+    grid-column: 1 / -1;
+    margin-top: 1.5rem;
+    columns: 2;
+    column-gap: 6rem;
+    column-rule: 3px dashed var(--ink);
+  }
+  .practice .paper section {
+    padding: 0;
+  }
+  .practice .paper-list {
+    display: block;
+  }
+  .practice .paper-row,
+  .practice .paper section > dl {
+    break-inside: avoid;
+  }
+  .practice .paper-list > * + * {
+    margin-top: 0.75rem;
+  }
+  .practice .paper h3 {
+    break-after: avoid;
+  }
+  .practice .paper-end {
+    grid-column: 1 / -1;
+    margin-top: 1.5rem;
+    border-top: 3px dashed var(--ink);
+  }
+  .practice .paper section + section {
+    margin-top: 1.75rem;
+    border-top: 0;
+  }
+  .practice .step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: minmax(clamp(28rem, 100svh - 14.5rem, 50rem), auto) auto;
+  }
+  .practice .step-photo {
+    grid-area: 1 / 2;
+    height: 100%;
+  }
+  .practice .step-say {
+    grid-area: 1 / 1;
+    align-self: center;
+    padding: 2rem 3rem 2rem max(2.5rem, 50vw - 53.5rem);
+  }
+  .practice .step-year {
+    grid-column: 1 / -1;
+  }
+  .practice .year {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .practice .replay {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+  .practice .signs li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+    padding: 0 0 0 max(2.5rem, 50vw - 53.5rem);
+  }
+  .practice .signs li > div:first-child {
+    padding-block: 0.875rem;
+  }
+}
+@media (min-width: 1700px) {
+  .practice .signs li > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    align-items: center;
+    gap: 2rem;
+  }
+  .practice .signs h3 {
+    margin-bottom: 0;
+  }
+}
+@media (forced-colors: active) {
+  .practice .run-bars i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .practice .run-bars i[data-met] {
+    background: Highlight;
+  }
+}

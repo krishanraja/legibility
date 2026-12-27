@@ -38,6 +38,9 @@ import { Route as DocsMcpRouteImport } from './routes/docs.mcp'
 import { Route as DocsQuickstartRouteImport } from './routes/docs.quickstart'
 import { Route as DocsRateLimitsRouteImport } from './routes/docs.rate-limits'
 import { Route as DocsWebhooksRouteImport } from './routes/docs.webhooks'
+import { Route as PracticeIndexRouteImport } from './routes/practice.index'
+import { Route as PracticeSplatRouteImport } from './routes/practice.$'
+import { Route as PracticeReceiptRouteImport } from './routes/practice.receipt'
 import { Route as ReceiptIdRouteImport } from './routes/receipt.$id'
 import { Route as SealedIdRouteImport } from './routes/sealed.$id'
 import { Route as WhyIndexRouteImport } from './routes/why.index'
@@ -211,6 +214,21 @@ const DocsWebhooksRoute = DocsWebhooksRouteImport.update({
   path: '/webhooks',
   getParentRoute: () => DocsRoute,
 } as any)
+const PracticeIndexRoute = PracticeIndexRouteImport.update({
+  id: '/practice/',
+  path: '/practice/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeSplatRoute = PracticeSplatRouteImport.update({
+  id: '/practice/$',
+  path: '/practice/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeReceiptRoute = PracticeReceiptRouteImport.update({
+  id: '/practice/receipt',
+  path: '/practice/receipt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReceiptIdRoute = ReceiptIdRouteImport.update({
   id: '/receipt/$id',
   path: '/receipt/$id',
@@ -381,11 +399,14 @@ export interface FileRoutesByFullPath {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/practice/$': typeof PracticeSplatRoute
+  '/practice/receipt': typeof PracticeReceiptRoute
   '/receipt/$id': typeof ReceiptIdRoute
   '/sealed/$id': typeof SealedIdRoute
   '/why/$reason': typeof WhyReasonRoute
   '/answers/': typeof AnswersIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/practice/': typeof PracticeIndexRoute
   '/why/': typeof WhyIndexRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
@@ -436,11 +457,14 @@ export interface FileRoutesByTo {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/practice/$': typeof PracticeSplatRoute
+  '/practice/receipt': typeof PracticeReceiptRoute
   '/receipt/$id': typeof ReceiptIdRoute
   '/sealed/$id': typeof SealedIdRoute
   '/why/$reason': typeof WhyReasonRoute
   '/answers': typeof AnswersIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/practice': typeof PracticeIndexRoute
   '/why': typeof WhyIndexRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
@@ -495,11 +519,14 @@ export interface FileRoutesById {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/practice/$': typeof PracticeSplatRoute
+  '/practice/receipt': typeof PracticeReceiptRoute
   '/receipt/$id': typeof ReceiptIdRoute
   '/sealed/$id': typeof SealedIdRoute
   '/why/$reason': typeof WhyReasonRoute
   '/answers/': typeof AnswersIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/practice/': typeof PracticeIndexRoute
   '/why/': typeof WhyIndexRoute
   '/_authenticated/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/_authenticated/dashboard/keys': typeof AuthenticatedDashboardKeysRoute
@@ -554,11 +581,14 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/practice/$'
+    | '/practice/receipt'
     | '/receipt/$id'
     | '/sealed/$id'
     | '/why/$reason'
     | '/answers/'
     | '/docs/'
+    | '/practice/'
     | '/why/'
     | '/dashboard/billing'
     | '/dashboard/keys'
@@ -609,11 +639,14 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/practice/$'
+    | '/practice/receipt'
     | '/receipt/$id'
     | '/sealed/$id'
     | '/why/$reason'
     | '/answers'
     | '/docs'
+    | '/practice'
     | '/why'
     | '/dashboard/billing'
     | '/dashboard/keys'
@@ -667,11 +700,14 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/practice/$'
+    | '/practice/receipt'
     | '/receipt/$id'
     | '/sealed/$id'
     | '/why/$reason'
     | '/answers/'
     | '/docs/'
+    | '/practice/'
     | '/why/'
     | '/_authenticated/dashboard/billing'
     | '/_authenticated/dashboard/keys'
@@ -720,10 +756,13 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiTakedownRoute: typeof ApiTakedownRoute
+  PracticeSplatRoute: typeof PracticeSplatRoute
+  PracticeReceiptRoute: typeof PracticeReceiptRoute
   ReceiptIdRoute: typeof ReceiptIdRoute
   SealedIdRoute: typeof SealedIdRoute
   WhyReasonRoute: typeof WhyReasonRoute
   AnswersIndexRoute: typeof AnswersIndexRoute
+  PracticeIndexRoute: typeof PracticeIndexRoute
   WhyIndexRoute: typeof WhyIndexRoute
   ApiInternalRecordRoute: typeof ApiInternalRecordRoute
   ApiInternalVisitsRoute: typeof ApiInternalVisitsRoute
@@ -945,6 +984,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/docs/webhooks'
       preLoaderRoute: typeof DocsWebhooksRouteImport
       parentRoute: typeof DocsRoute
+    }
+    '/practice/': {
+      id: '/practice/'
+      path: '/practice'
+      fullPath: '/practice/'
+      preLoaderRoute: typeof PracticeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice/$': {
+      id: '/practice/$'
+      path: '/practice/$'
+      fullPath: '/practice/$'
+      preLoaderRoute: typeof PracticeSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice/receipt': {
+      id: '/practice/receipt'
+      path: '/practice/receipt'
+      fullPath: '/practice/receipt'
+      preLoaderRoute: typeof PracticeReceiptRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/receipt/$id': {
       id: '/receipt/$id'
@@ -1221,10 +1281,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiTakedownRoute: ApiTakedownRoute,
+  PracticeSplatRoute: PracticeSplatRoute,
+  PracticeReceiptRoute: PracticeReceiptRoute,
   ReceiptIdRoute: ReceiptIdRoute,
   SealedIdRoute: SealedIdRoute,
   WhyReasonRoute: WhyReasonRoute,
   AnswersIndexRoute: AnswersIndexRoute,
+  PracticeIndexRoute: PracticeIndexRoute,
   WhyIndexRoute: WhyIndexRoute,
   ApiInternalRecordRoute: ApiInternalRecordRoute,
   ApiInternalVisitsRoute: ApiInternalVisitsRoute,

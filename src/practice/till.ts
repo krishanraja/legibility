@@ -147,7 +147,7 @@ export const TILL: Record<ShopId, TillWords> = {
   stall: {
     steps: ["1 Address and delivery", "2 Payment"],
     basket: "Shopping basket",
-    empty: "Your Everystall basket is empty.",
+    empty: "Your Umpteen Stalls basket is empty.",
     back: "Continue shopping",
     goods: "Items",
     under: () => "Delivery is added at checkout.",

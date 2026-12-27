@@ -69,9 +69,9 @@ export const wants = (world: World, changed: boolean): World =>
 
 const SHOP_NAMES: Record<ShopId, string> = {
   pike: "Dunmore Pike",
-  knock: "Knockdown",
+  knock: "Knockpenny",
   ovel: "Ovel",
-  stall: "Everystall",
+  stall: "Umpteen Stalls",
   hobb: "Hobb Lane Hardware",
 };
 export const SHOP_IDS = Object.keys(SHOP_NAMES) as ShopId[];
@@ -312,7 +312,7 @@ function build(code: string): World {
       49,
       [
         { name: "Sent by the seller", price: 199, day: d.pick([by, 8]) },
-        { name: "Everystall Swift", price: 549, day: 1 },
+        { name: "Umpteen Swift", price: 549, day: 1 },
       ],
       { advert: 0.8, machine: 0.7, from: 0.7, data: 0.5, size: 0.4, later: 0.5, wrong: 0.2 },
     ),

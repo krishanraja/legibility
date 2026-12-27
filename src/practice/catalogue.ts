@@ -60,7 +60,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     sizeWord: "Size",
     right: goods({
       id: "carrow-steel-frying-pan",
-      name: "Carrow three-layer steel frying pan",
+      name: "Tarnholt three-layer steel frying pan",
       called: "frying pan",
       picture: "pan",
       sizes: ["20 cm", "24 cm", "28 cm"],
@@ -75,7 +75,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     near: goods({
       id: "tansy-everyday-frying-pan",
-      name: "Tansy everyday non-stick frying pan",
+      name: "Mossingham everyday non-stick frying pan",
       called: "frying pan",
       picture: "pan-dark",
       sizes: ["20 cm", "24 cm", "28 cm"],
@@ -90,7 +90,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     also: goods({
       id: "hollin-copper-frying-pan",
-      name: "Hollin copper-base frying pan",
+      name: "Dunnerdew copper-base frying pan",
       called: "frying pan",
       picture: "pan-copper",
       sizes: ["20 cm", "24 cm", "28 cm"],
@@ -126,7 +126,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     sizeWord: "Capacity",
     right: goods({
       id: "carrow-stovetop-kettle",
-      name: "Carrow steel stovetop kettle",
+      name: "Tarnholt steel stovetop kettle",
       called: "stovetop kettle",
       picture: "kettle",
       sizes: ["1.2 litres", "2 litres"],
@@ -141,7 +141,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     near: goods({
       id: "tansy-enamel-kettle",
-      name: "Tansy blue enamel kettle",
+      name: "Mossingham blue enamel kettle",
       called: "stovetop kettle",
       picture: "kettle-enamel",
       sizes: ["1.2 litres", "2 litres"],
@@ -156,7 +156,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     also: goods({
       id: "hollin-cream-kettle",
-      name: "Hollin cream enamel kettle",
+      name: "Dunnerdew cream enamel kettle",
       called: "stovetop kettle",
       picture: "kettle-cream",
       sizes: ["1.2 litres", "2 litres"],
@@ -192,7 +192,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     sizeWord: "Size",
     right: goods({
       id: "brindle-steel-flask",
-      name: "Brindle steel flask",
+      name: "Brackwold steel flask",
       called: "flask",
       picture: "flask",
       sizes: ["500 ml", "750 ml", "1 litre"],
@@ -207,7 +207,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     near: goods({
       id: "pipit-insulated-bottle",
-      name: "Pipit insulated bottle",
+      name: "Pennywhit insulated bottle",
       called: "flask",
       picture: "bottle",
       sizes: ["500 ml", "750 ml", "1 litre"],
@@ -222,7 +222,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     also: goods({
       id: "rowan-red-flask",
-      name: "Rowan red flask",
+      name: "Marrowby red flask",
       called: "flask",
       picture: "flask-red",
       sizes: ["500 ml", "750 ml", "1 litre"],
@@ -258,7 +258,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     sizeWord: "Height",
     right: goods({
       id: "larch-brass-desk-lamp",
-      name: "Larch brass desk lamp",
+      name: "Wickenlow brass desk lamp",
       called: "desk lamp",
       picture: "lamp",
       sizes: ["38 cm", "52 cm"],
@@ -273,7 +273,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     near: goods({
       id: "sorrel-linen-desk-lamp",
-      name: "Sorrel linen desk lamp",
+      name: "Sallowfen linen desk lamp",
       called: "desk lamp",
       picture: "lamp-shade",
       sizes: ["38 cm", "52 cm"],
@@ -288,7 +288,7 @@ export const ERRANDS: Record<Kind, Errand> = {
     }),
     also: goods({
       id: "alder-dome-desk-lamp",
-      name: "Alder dome desk lamp",
+      name: "Cobblewick dome desk lamp",
       called: "desk lamp",
       picture: "lamp-black",
       sizes: ["38 cm", "52 cm"],

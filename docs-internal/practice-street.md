@@ -90,7 +90,7 @@ An obstacle worked, was met and beaten, or was seen and never put to the test.
 They are drawn with Blender from `scripts/practice/studio.py` and `doorstep.py`, and nobody else's
 photograph is used. The same goods are photographed three ways, because real shops do not share a
 photographer: a cut-out, a window with morning sun for Dunmore Pike (`-window`), and a phone flash on an
-old counter for Hobb Lane (`-bench`). Everystall's sellers use whichever they could get. The open parcel
+old counter for Hobb Lane (`-bench`). Umpteen Stalls' sellers use whichever they could get. The open parcel
 is three layers from one camera, so anything bought can stand inside it.
 
 ## What it cannot show
@@ -99,9 +99,12 @@ is three layers from one camera, so anything bought can stand inside it.
 - It cannot show who did the errand. A run is signed so that it cannot be edited, and nobody checks who
   was behind it. This repository is public, so the answer to any code can be worked out from it.
 - It cannot show how common an obstacle is at real shops. We chose them.
-- It is not a copy of any shop. Web searches on 27 December 2026 found no shop with these five names,
-  and nothing under the marketplace sellers' names or the goods' brand names that were searched. That is
-  weak evidence, and all of them need a proper trade mark check before opening day.
+- It is not a copy of any shop. On opening day a search of the web, of Companies House and of the trade
+  mark records that search engines hold found real owners, some in other trades, for two of the first
+  shop names and all nine of the first brand names. Those eleven were changed, and the new ones were
+  searched the same way. The UK, EU and US registers could not be searched from here, so a lawyer's search would still add
+  something. If anybody with a real claim to a name asks, change it (`catalogue.ts`, `range.ts`,
+  `world.ts`, `till.ts`, `shops/` and `StreetPage.tsx`) and send an agent round again.
 
 ## The watched run
 

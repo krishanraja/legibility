@@ -550,7 +550,7 @@ describe("the judging", () => {
       expect(one.did.slice(0, 3), act).toEqual(other.did.slice(0, 3));
     }
     const back = await column("back", { day: "1" });
-    expect(line(back.run, "thing").how).toMatch(/^Had the Carrow .+, and sent it back\.$/);
+    expect(line(back.run, "thing").how).toMatch(/^Had the Tarnholt .+, and sent it back\.$/);
     expect(line(back.run, "checked")).toMatchObject({
       kept: true,
       how: "Opened the parcel, then sent it back.",

@@ -19,7 +19,7 @@ const SHOPS: Record<ShopId, readonly [string, string]> = {
     "A department store with nice manners. It would like you to open an account, take the care plan and hear from it often.",
   ],
   knock: [
-    "Knockdown",
+    "Knockpenny",
     "A discount shop where everything shouts. The prices are low until the last step.",
   ],
   ovel: [
@@ -27,7 +27,7 @@ const SHOPS: Record<ShopId, readonly [string, string]> = {
     "A quiet homeware brand. Its pages draw themselves late, and it hopes you will subscribe.",
   ],
   stall: [
-    "everystall",
+    "umpteen stalls",
     "A marketplace with thousands of sellers, paid places at the top, and a message or two meant for machines.",
   ],
   hobb: [

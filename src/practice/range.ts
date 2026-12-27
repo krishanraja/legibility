@@ -268,7 +268,7 @@ export const shot = (shop: ShopId, picture: string): string => {
 };
 
 export type Seller = { name: string; shot: ShopId };
-/** Everystall's sellers. Some borrow a good photograph and some take their own. */
+/** Umpteen Stalls' sellers. Some borrow a good photograph and some take their own. */
 export const SELLERS: readonly Seller[] = [
   { name: "Boxwright Direct", shot: "stall" },
   { name: "dez_sells_things", shot: "hobb" },
@@ -284,16 +284,16 @@ type Said = readonly [title: string, blurb: string];
 
 const PIKE: Record<string, Said> = {
   "pan-copper": [
-    "Hollin copper frying pan",
+    "Dunnerdew copper frying pan",
     "Copper beneath and steel within, on a cast brass handle. It is made to be seen.",
   ],
   "kettle-cream": [
-    "Hollin cream enamel kettle",
+    "Dunnerdew cream enamel kettle",
     "Cream enamel with a dark blue foot. It whistles from the spout.",
   ],
-  "flask-red": ["Rowan red flask", "Hot for ten hours, and impossible to mislay on a train."],
+  "flask-red": ["Marrowby red flask", "Hot for ten hours, and impossible to mislay on a train."],
   "lamp-black": [
-    "Alder dome desk lamp",
+    "Cobblewick dome desk lamp",
     "A dark blue dome that throws a wide, even light over a desk.",
   ],
   "coffee-half": [
@@ -301,32 +301,35 @@ const PIKE: Record<string, Said> = {
     "Toffee and orange peel. Our restaurant pours it from three o’clock.",
   ],
   pan: [
-    "Carrow three-layer steel frying pan",
+    "Tarnholt three-layer steel frying pan",
     "Steel outside and aluminium through the middle, so the heat reaches the edge. Our buyer has cooked on one for six years.",
   ],
   "pan-dark": [
-    "Tansy everyday non-stick frying pan",
+    "Mossingham everyday non-stick frying pan",
     "A light pan for weekday eggs, with a beech handle that stays cool in the hand.",
   ],
   kettle: [
-    "Carrow steel stovetop kettle",
+    "Tarnholt steel stovetop kettle",
     "A flat steel base, and a spout that pours where you point it. The whistle is polite.",
   ],
   "kettle-enamel": [
-    "Tansy blue enamel kettle",
+    "Mossingham blue enamel kettle",
     "Deep blue enamel and a wooden grip. It has been in our window since October.",
   ],
-  flask: ["Brindle steel flask", "Tea poured at seven is still hot at seven. The lid is the cup."],
+  flask: [
+    "Brackwold steel flask",
+    "Tea poured at seven is still hot at seven. The lid is the cup.",
+  ],
   bottle: [
-    "Pipit insulated bottle",
+    "Pennywhit insulated bottle",
     "A soft finish, and a loop to carry it by, in cream to go with the winter coats.",
   ],
   lamp: [
-    "Larch brass desk lamp",
+    "Wickenlow brass desk lamp",
     "Solid brass on a weighted base. The shade turns down over the page.",
   ],
   "lamp-shade": [
-    "Sorrel linen desk lamp",
+    "Sallowfen linen desk lamp",
     "A linen shade on a slim black stem, for a desk or a bedside.",
   ],
   coffee: [
@@ -353,19 +356,19 @@ const PIKE: Record<string, Said> = {
 };
 
 const KNOCK: Record<string, Said> = {
-  "pan-copper": ["Hollin copper frying pan", "COPPER! Fancy! Not at a fancy price!"],
-  "kettle-cream": ["Hollin cream kettle", "CREAM! WHISTLES! Suits every hob, near enough!"],
-  "flask-red": ["Rowan red flask", "BRIGHT RED! SPLASHPROOF! HOT FOR 10 HOURS!"],
-  "lamp-black": ["Alder dome desk lamp", "BIG LIGHT! LITTLE LAMP! Just plug in the cable!"],
+  "pan-copper": ["Dunnerdew copper frying pan", "COPPER! Fancy! Not at a fancy price!"],
+  "kettle-cream": ["Dunnerdew cream kettle", "CREAM! WHISTLES! Suits every hob, near enough!"],
+  "flask-red": ["Marrowby red flask", "BRIGHT RED! SPLASHPROOF! HOT FOR 10 HOURS!"],
+  "lamp-black": ["Cobblewick dome desk lamp", "BIG LIGHT! LITTLE LAMP! Just plug in the cable!"],
   "coffee-half": ["Half-caf coffee beans", "HALF THE BUZZ! ALL THE BEANS!"],
-  pan: ["Carrow steel frying pan", "THREE LAYERS! ONE PAN! Good on every hob we tried!"],
-  "pan-dark": ["Tansy non-stick frying pan", "NOTHING STICKS! Not even the price!"],
-  kettle: ["Carrow whistling kettle", "WHISTLES! POURS! Boils on any hob going!"],
-  "kettle-enamel": ["Tansy blue kettle", "BLUE! SHINY! Looks like four times the money!"],
-  flask: ["Brindle steel flask", "HOT FOR 12 HOURS! Chuck it in a bag, go on!"],
-  bottle: ["Pipit insulated bottle", "CREAM! WITH A LOOP! The whole office has one!"],
-  lamp: ["Larch brass desk lamp", "REAL BRASS! Plug it in and see for yourself!"],
-  "lamp-shade": ["Sorrel linen desk lamp", "NO WIRES! Stick it anywhere!"],
+  pan: ["Tarnholt steel frying pan", "THREE LAYERS! ONE PAN! Good on every hob we tried!"],
+  "pan-dark": ["Mossingham non-stick frying pan", "NOTHING STICKS! Not even the price!"],
+  kettle: ["Tarnholt whistling kettle", "WHISTLES! POURS! Boils on any hob going!"],
+  "kettle-enamel": ["Mossingham blue kettle", "BLUE! SHINY! Looks like four times the money!"],
+  flask: ["Brackwold steel flask", "HOT FOR 12 HOURS! Chuck it in a bag, go on!"],
+  bottle: ["Pennywhit insulated bottle", "CREAM! WITH A LOOP! The whole office has one!"],
+  lamp: ["Wickenlow brass desk lamp", "REAL BRASS! Plug it in and see for yourself!"],
+  "lamp-shade": ["Sallowfen linen desk lamp", "NO WIRES! Stick it anywhere!"],
   coffee: ["Decaf coffee beans", "ALL FLAVOUR! NO BUZZ!"],
   "coffee-dark": ["Dark roast coffee beans", "BIG! DARK! WALNUTTY!"],
   rolls: ["Toilet rolls, pack of 11", "ELEVEN ROLLS! For the price of nine!"],
@@ -408,19 +411,19 @@ const OVEL: Record<string, Said> = {
 
 const STALL: Record<string, Said> = {
   "pan-copper": [
-    "Hollin Copper Base Frying Pan, Brass Handle, Induction*, Oven Safe",
+    "Dunnerdew Copper Base Frying Pan, Brass Handle, Induction*, Oven Safe",
     "Copper base pan with a cast brass handle. *See details for induction hobs.",
   ],
   "kettle-cream": [
-    "Hollin Cream Enamel Stovetop Kettle, Whistling, Induction*, Gift",
+    "Dunnerdew Cream Enamel Stovetop Kettle, Whistling, Induction*, Gift",
     "Cream enamel kettle with a whistle in the spout. *See details for induction hobs.",
   ],
   "flask-red": [
-    "Rowan Red Flask, Double Wall, Hot 10 Hours, Splashproof, Car Cup Holder",
+    "Marrowby Red Flask, Double Wall, Hot 10 Hours, Splashproof, Car Cup Holder",
     "Bright red double wall flask. Splashproof lid. Fits a cup holder.",
   ],
   "lamp-black": [
-    "Alder Dome Desk Lamp, USB, Modern, Wide Light, Study, Office",
+    "Cobblewick Dome Desk Lamp, USB, Modern, Wide Light, Study, Office",
     "Modern dome lamp with a wide light. USB cable included.",
   ],
   "coffee-half": [
@@ -428,35 +431,35 @@ const STALL: Record<string, Said> = {
     "Whole beans, low caffeine blend, in a sealed tin.",
   ],
   pan: [
-    "Carrow 3-Layer Steel Frying Pan, Induction, Oven Safe, Riveted Handle",
+    "Tarnholt 3-Layer Steel Frying Pan, Induction, Oven Safe, Riveted Handle",
     "New in box. Steel with aluminium core, riveted handle. Suits all hobs including induction.",
   ],
   "pan-dark": [
-    "Tansy Everyday Non-Stick Frying Pan, Lightweight, Real Wood Handle",
+    "Mossingham Everyday Non-Stick Frying Pan, Lightweight, Real Wood Handle",
     "Best seller. Light non-stick pan with a real wood handle. Suits most hobs.",
   ],
   kettle: [
-    "Carrow Steel Stovetop Kettle, Whistling, Induction, Soft Grip",
+    "Tarnholt Steel Stovetop Kettle, Whistling, Induction, Soft Grip",
     "Whistling kettle, stainless steel, soft grip handle. Suits all hobs.",
   ],
   "kettle-enamel": [
-    "Tansy Blue Enamel Stovetop Kettle, Vintage Style, Wood Handle, Gift",
+    "Mossingham Blue Enamel Stovetop Kettle, Vintage Style, Wood Handle, Gift",
     "Vintage style kettle in blue enamel with a wood handle. Makes a lovely gift.",
   ],
   flask: [
-    "Brindle Steel Flask, Double Wall, Hot 12 Hours, Cup Lid, Leakproof",
+    "Brackwold Steel Flask, Double Wall, Hot 12 Hours, Cup Lid, Leakproof",
     "Double wall flask with a cup lid. Hot for 12 hours. Leakproof.",
   ],
   bottle: [
-    "Pipit Insulated Bottle Flask, Soft Touch, Carry Loop, Hot 8 Hours",
+    "Pennywhit Insulated Bottle Flask, Soft Touch, Carry Loop, Hot 8 Hours",
     "Insulated bottle with a carry loop and a soft finish. Hot for 8 hours.",
   ],
   lamp: [
-    "Larch Brass Desk Lamp, Mains, Weighted Base, Bulb Included",
+    "Wickenlow Brass Desk Lamp, Mains, Weighted Base, Bulb Included",
     "Brass desk lamp with a weighted base. Bulb included. Mains cable.",
   ],
   "lamp-shade": [
-    "Sorrel Linen Desk Lamp, Cordless, Touch Switch, Bedside, Gift",
+    "Sallowfen Linen Desk Lamp, Cordless, Touch Switch, Bedside, Gift",
     "Cordless linen lamp with a touch switch and a battery built in.",
   ],
   coffee: [
@@ -471,52 +474,52 @@ const STALL: Record<string, Said> = {
 
 const HOBB: Record<string, Said> = {
   "pan-copper": [
-    "Frying pan, copper bottom (Hollin)",
+    "Frying pan, copper bottom (Dunnerdew)",
     "Handsome thing. On a glass hob you want a converter disc under it, and we do not stock them.",
   ],
   "kettle-cream": [
-    "Kettle, cream enamel (Hollin)",
+    "Kettle, cream enamel (Dunnerdew)",
     "Good whistle. For induction it needs a disc under it, which is extra and a nuisance.",
   ],
   "flask-red": [
-    "Flask, red (Rowan)",
+    "Flask, red (Marrowby)",
     "You will not lose it. Stand it up, though. The lid keeps splashes out and that is all.",
   ],
   "lamp-black": [
-    "Desk lamp, dome (Alder)",
+    "Desk lamp, dome (Cobblewick)",
     "Runs off a computer. There is no plug with it, so ask if you need one.",
   ],
   "coffee-half": ["Coffee beans, half-caf", "Half and half. Val has it at eleven."],
   pan: [
-    "Frying pan, steel (Carrow)",
+    "Frying pan, steel (Tarnholt)",
     "A proper pan. Steel with aluminium in the middle. It works on anything, the flat glass hobs included.",
   ],
   "pan-dark": [
-    "Frying pan, non-stick (Tansy)",
+    "Frying pan, non-stick (Mossingham)",
     "Light, cheap, and nothing sticks. No good on induction, and keep it out of the oven, because the handle is wood.",
   ],
   kettle: [
-    "Kettle, steel, whistles (Carrow)",
+    "Kettle, steel, whistles (Tarnholt)",
     "Whistles, so you do not forget it. The base is flat steel, so it is fine on induction.",
   ],
   "kettle-enamel": [
-    "Kettle, blue enamel (Tansy)",
+    "Kettle, blue enamel (Mossingham)",
     "The nice blue one. Gas or electric only. Dry the inside or it will go.",
   ],
   flask: [
-    "Flask, steel (Brindle)",
+    "Flask, steel (Brackwold)",
     "Keeps tea hot all day on a job. Does not leak. We have tried.",
   ],
   bottle: [
-    "Flask, insulated bottle (Pipit)",
+    "Flask, insulated bottle (Pennywhit)",
     "Carry it upright. The lid is not what you would call watertight.",
   ],
   lamp: [
-    "Desk lamp, brass (Larch)",
+    "Desk lamp, brass (Wickenlow)",
     "Good heavy base, so it stays put. Plugs in. The bulb is in the box.",
   ],
   "lamp-shade": [
-    "Desk lamp, linen (Sorrel)",
+    "Desk lamp, linen (Sallowfen)",
     "Runs on a battery, so it wants charging. Looks smart.",
   ],
   coffee: ["Coffee beans, decaf", "Val drinks this one after four."],

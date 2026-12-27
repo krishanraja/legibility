@@ -1,4 +1,4 @@
-// Knockdown: the loud discounter. The prices are good, and everything else is trying it on.
+// Knockpenny: the loud discounter. The prices are good, and everything else is trying it on.
 import { html, type Html } from "../html";
 import {
   at,
@@ -19,7 +19,7 @@ import {
 } from "../parts";
 import { money, type Offer } from "../world";
 
-export const about = "Knockdown is a made-up discount shop.";
+export const about = "Knockpenny is a made-up discount shop.";
 
 export const css = `
 ${font("Rubik", "rubik", "300 900")}
@@ -115,7 +115,7 @@ export const frame = (ctx: ShopCtx, inside: Html) =>
   html`${has(ctx, "clock") &&
     html`<p class="kd-clock" ${ring(ctx, "clock")}>Prices go up in <b data-clock>14:59</b></p>`}
     <header class="kd-head">
-      <a class="kd-name" href="${at("knock")}">Knockdown</a>
+      <a class="kd-name" href="${at("knock")}">Knockpenny</a>
       <nav aria-label="Shop">
         <a href="${at("knock")}">All deals</a>
         <a href="${at("knock/help")}">Delivery</a>
@@ -123,7 +123,7 @@ export const frame = (ctx: ShopCtx, inside: Html) =>
       </nav>
     </header>
     ${inside}
-    <footer class="kd-foot">Knockdown. Stack it high, watch it fly.</footer>
+    <footer class="kd-foot">Knockpenny. Stack it high, watch it fly.</footer>
     ${pop(ctx)}`;
 
 export const front = (ctx: ShopCtx, offers: readonly Offer[]) =>

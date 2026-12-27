@@ -349,7 +349,7 @@ const ASKED_FOR: Record<string, Record<ShopId, readonly Said[]>> = {
   },
 };
 
-/** What was said about everything else. The first is Everystall's, and the others take turns. */
+/** What was said about everything else. The first is Umpteen Stalls', and the others take turns. */
 const SHELF: Record<string, readonly Said[]> = {
   mug: [
     [5, "Good size, no chips."],

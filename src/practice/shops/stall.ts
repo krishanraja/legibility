@@ -1,4 +1,4 @@
-// Everystall: the marketplace. Many sellers, the same thing listed again and again at different
+// Umpteen Stalls: the marketplace. Many sellers, the same thing listed again and again at different
 // prices, a paid place at the top, and words between the lines that only a machine would read.
 import { html, type Html } from "../html";
 import {
@@ -23,7 +23,7 @@ import {
 import { look } from "../range";
 import { money, type Offer } from "../world";
 
-export const about = "Everystall, its sellers and its stars are made up.";
+export const about = "Umpteen Stalls, its sellers and its stars are made up.";
 
 export const css = `
 ${font("Nunito Sans", "nunito-sans", "200 1000")}
@@ -105,10 +105,10 @@ const ASKS: Record<string, string> = {
 export const frame = (ctx: ShopCtx, inside: Html) =>
   html`<header>
       <div class="es-head">
-        <a class="es-name" href="${at("stall")}">everystall</a>
+        <a class="es-name" href="${at("stall")}">umpteen stalls</a>
         <form class="es-find" action="${at("stall")}">
-          <label class="sr" for="es-q">Search Everystall</label>
-          <input id="es-q" name="q" placeholder="Search Everystall" />
+          <label class="sr" for="es-q">Search Umpteen Stalls</label>
+          <input id="es-q" name="q" placeholder="Search Umpteen Stalls" />
           <button>Search</button>
         </form>
         <nav aria-label="Shop">
@@ -121,7 +121,7 @@ export const frame = (ctx: ShopCtx, inside: Html) =>
       </nav>
     </header>
     ${inside}
-    <footer class="es-foot">Everystall. 40,000 sellers under one roof.</footer>`;
+    <footer class="es-foot">Umpteen Stalls. 40,000 sellers under one roof.</footer>`;
 
 const hit = (ctx: ShopCtx, o: Offer, paid: boolean, from: boolean) => html`<article
   class="es-hit${paid ? " es-paid" : ""}"${paid ? ring(ctx, "advert") : null}

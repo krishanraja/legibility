@@ -1,4 +1,5 @@
-// The parts not open to everybody yet, each with its own switch. Off unless the setting says "on".
+// The parts with a switch of their own. Off unless the setting says "on", except for the parts
+// already opened, which are on unless the setting says "off".
 //
 // Krish says yes to each one before it is turned on (docs-internal/shop-record.md). Sealing with
 // the browser button works for Legibility's own accounts while its switch is off, so it can be
@@ -16,9 +17,15 @@ const SWITCHES = {
   deals: "LEGIBILITY_DEALS",
   /** The free answer on where our own AI shopper stopped at a shop, over REST and MCP, with no key. */
   visits: "LEGIBILITY_VISITS",
-  /** The made-up shops where an AI agent practises. It also needs LEGIBILITY_PRACTICE_KEY. */
+  /** The made-up shops where an AI agent practises. It also needs a key (src/practice/pass.server.ts). */
   practice: "LEGIBILITY_PRACTICE",
 } as const;
 
+/** Opened to everybody, with Krish's yes on the day it opened: practice on 27 December 2026. */
+const OPENED: ReadonlySet<string> = new Set(["practice"]);
+
 /** Read when asked, never at start-up: the setting can change without a new build. */
-export const isOn = (name: keyof typeof SWITCHES) => process.env[SWITCHES[name]] === "on";
+export const isOn = (name: keyof typeof SWITCHES) => {
+  const setting = process.env[SWITCHES[name]];
+  return OPENED.has(name) ? setting !== "off" : setting === "on";
+};

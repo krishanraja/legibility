@@ -267,8 +267,9 @@ hash here is replaced in the same step. To give the export a token good for this
    returns 200, and the same call with a wrong token returns 401.
 
 `EXPORT_ID_KEY` keys the export's opaque ids and the Founding 200 IP hash. Rotating it changes
-every id the engine holds and resets the per-IP limits, so only with Krish's yes. Unset, the
-export answers 503 and the Founding 200 page refuses every run.
+every id the engine holds, resets the per-IP limits and breaks every practice street receipt
+already shared, so only with Krish's yes. Unset, the export answers 503, the Founding 200 page
+refuses every run and the practice street shuts.
 
 ### Open the Founding 200 page
 
@@ -484,7 +485,8 @@ Full procedure and the current founder queue live in `docs/security-rotation.md`
   app, so the fail-closed sequence never opens a gap.
 - `GROWTH_EXPORT_TOKEN_SHA256`: replace the hash and the engine's token in the same step (see
   "Growth export token" above).
-- `EXPORT_ID_KEY`: only with Krish's yes; it changes every export id and resets per-IP limits.
+- `EXPORT_ID_KEY`: only with Krish's yes; it changes every export id, resets per-IP limits and
+  breaks every practice street receipt already shared.
 - `TURNSTILE_SECRET_KEY`: rotate in Cloudflare, set the new secret in Vercel, redeploy. Runs are
   refused in between, which is the intended failure.
 - `X402_RECIPIENT`: only changes if the payee wallet changes.

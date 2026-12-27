@@ -24,16 +24,30 @@ async function finished() {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the door to the street", () => {
-  it("is shut without its switch, and without a long enough key", () => {
+  it("is shut without a long enough key, and by its switch whatever keys there are", () => {
+    vi.stubEnv("EXPORT_ID_KEY", "");
+    vi.stubEnv("LEGIBILITY_PRACTICE_KEY", "");
     expect(practiceKey()).toBeNull();
-    vi.stubEnv("LEGIBILITY_PRACTICE", "on");
-    expect(practiceKey()).toBeNull();
+    vi.stubEnv("EXPORT_ID_KEY", "short");
     vi.stubEnv("LEGIBILITY_PRACTICE_KEY", "short");
     expect(practiceKey()).toBeNull();
+    vi.stubEnv("EXPORT_ID_KEY", "e".repeat(32));
     vi.stubEnv("LEGIBILITY_PRACTICE_KEY", KEY);
     expect(practiceKey()).toBe(KEY);
-    vi.stubEnv("LEGIBILITY_PRACTICE", "");
+    vi.stubEnv("LEGIBILITY_PRACTICE", "off");
     expect(practiceKey()).toBeNull();
+  });
+
+  it("makes a steady key of its own from the site's, and never signs with that one itself", () => {
+    const parent = "e".repeat(32);
+    vi.stubEnv("LEGIBILITY_PRACTICE_KEY", "");
+    vi.stubEnv("EXPORT_ID_KEY", parent);
+    const key = practiceKey()!;
+    expect(key.length).toBeGreaterThanOrEqual(32);
+    expect(practiceKey()).toBe(key);
+    expect(key).not.toContain(parent);
+    vi.stubEnv("EXPORT_ID_KEY", "f".repeat(32));
+    expect(practiceKey()).not.toBe(key);
   });
 
   it("answers every wrong address with a page that leads somewhere", async () => {

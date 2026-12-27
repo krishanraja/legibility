@@ -30,6 +30,9 @@ export function SiteFooter() {
               <Link to="/why">Findings guide</Link>
             </li>
             <li>
+              <Link to="/practice">Practice street</Link>
+            </li>
+            <li>
               <Link to="/docs">Docs</Link>
             </li>
             <li>

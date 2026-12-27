@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // The made-up shops themselves (src/practice). Plain pages, drawn without the site's own code, so
-// each shop can look and behave like a different company. "Not found" until Krish opens the
-// street: LEGIBILITY_PRACTICE=on and a LEGIBILITY_PRACTICE_KEY to sign with.
+// each shop can look and behave like a different company. "Not found" while the street is shut
+// (practiceKey in src/practice/pass.server.ts).
 const answer = async ({ request }: { request: Request }) => {
   const { practiceKey } = await import("@/practice/pass.server");
   const key = practiceKey();

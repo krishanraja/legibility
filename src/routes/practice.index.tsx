@@ -3,8 +3,8 @@ import { StreetPage } from "@/components/practice/StreetPage";
 import { aboutStreet } from "@/practice/practice.functions";
 import { pageMeta } from "@/lib/seo";
 
-// The page that explains the practice street. "Not found" while the street is shut
-// (src/routes/practice.$.ts), and no menu, sitemap or search engine lists it.
+// The page that explains the practice street. The menu, the footer, the sitemap and llms.txt lead
+// here, so take those out as well if the street is ever shut for good. "Not found" while it is shut.
 export const Route = createFileRoute("/practice/")({
   validateSearch: (search): { errand?: string } =>
     search.errand === undefined ? {} : { errand: String(search.errand) },
@@ -15,15 +15,12 @@ export const Route = createFileRoute("/practice/")({
     return street;
   },
   head: () => ({
-    meta: [
-      ...pageMeta({
-        title: "Practice street, five made-up shops for AI agents · Legibility",
-        description:
-          "Send an AI agent shopping with a note, a budget and pretend money. See what it bought, what it said it bought, and what turned up at the door.",
-        path: "/practice",
-      }),
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: pageMeta({
+      title: "Practice street, five made-up shops for AI agents · Legibility",
+      description:
+        "Send an AI agent shopping with a note, a budget and pretend money. See what it bought, what it said it bought, and what turned up at the door.",
+      path: "/practice",
+    }),
   }),
   component: Street,
 });

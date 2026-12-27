@@ -15,7 +15,7 @@ open", the page answers 404 and the agent tool is not listed.
 | `LEGIBILITY_LOOKUP`        | `/lookup`, and the sealed pages sold there                                          |
 | `LEGIBILITY_VISITS`        | `GET /api/v1/can_buy` and the `can_buy` MCP tool ([ai-shopper.md](./ai-shopper.md)) |
 
-The made-up practice shops have a switch and a key of their own ([practice-street.md](./practice-street.md)).
+The made-up practice shops are open and have a switch that shuts them ([practice-street.md](./practice-street.md)).
 
 `/receipt/<id>` and `/sealed/<id>` have no switch. They answer only an ID that exists, and ask
 search engines to leave them alone.

@@ -1,10 +1,11 @@
 # The practice street
 
 Five made-up shops where an AI agent does a shopping errand with pretend money and then sees how it
-went. It is built and shut. Krish asked for it on 27 December 2026 ("Yes to all", to building the
+went. It opened at `https://legibility.io/practice` on 27 December 2026. Krish asked for it on 27 December 2026 ("Yes to all", to building the
 public practice shop switched off for him to look at) and raised the bar the same day: "Is this the
 most immersive real-world experience possible and imaginable? Add the software-QA repository to help
-blow the roof off of this."
+blow the roof off of this." Shown the film, a receipt and the page, he said: "yes, open the pull
+request and merge it, get it all live".
 
 **Why.** The [North Star](../docs/NORTH_STAR.md) counts outside production agents making trusted
 reads. Somebody has to be building a shopping agent before they can want one. The street gives those
@@ -108,13 +109,17 @@ is three layers from one camera, so anything bought can stand inside it.
 the first run made after the street last changed goes in, whatever its result. A replay is drawn by
 today's code, so a change to a shop's words, prices or obstacles means a new run.
 
-## Before it opens
+## Keeping it open, and shutting it
 
-1. Krish looks at it and says yes.
-2. A trade mark check on the shop, seller and brand names.
-3. `LEGIBILITY_PRACTICE_KEY` is set in production to a random text of at least 32 characters. Changing
-   it later breaks every receipt already shared.
-4. `LEGIBILITY_PRACTICE` is set to `on`. Until both are set, every address under `/practice` answers 404.
-5. The `noindex` lines come off `/practice` alone, and it goes into the menu, the sitemap and
-   `public/llms.txt`. The shops and receipts stay out of search engines for good.
-6. Somebody watches the first ten outside runs and writes down where people gave up.
+- **Shut it** by setting `LEGIBILITY_PRACTICE` to `off` in production and deploying again. Every
+  address under `/practice` then answers 404. If it is to stay shut, take it out of the menu, the
+  footer, `public/llms.txt` and the privacy page too, and put `noindex` back on `/practice`.
+- **The key.** Runs and receipts are signed with a key made one way from `EXPORT_ID_KEY`
+  (`practiceKey` in `src/practice/pass.server.ts`), so the street needed no new setting to open.
+  `LEGIBILITY_PRACTICE_KEY` replaces it if it is ever set. Setting it, or changing `EXPORT_ID_KEY`,
+  breaks every receipt already shared.
+- **Search engines** may list `/practice` alone. The shops and the receipts stay out for good.
+- **What we can see.** The site's analytics count visits to `/practice` and to receipts. The shops
+  carry no analytics, so an errand that is given up half way leaves no trace with us.
+- **Still to do.** Somebody sits with the first outside agent builders and writes down where each one
+  gave up.

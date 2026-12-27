@@ -103,11 +103,21 @@ export const openToken = (key: string, token: string | undefined) => unseal<Run>
 export const openRun = (key: string, name: string | undefined) =>
   name === "example" ? EXAMPLE : openToken(key, name);
 
+/** Kept apart from everything else its parent signs, so neither use can stand in for the other. */
+const OWN_USE = "legibility practice street, runs and receipts, v1";
+
 /**
- * The practice street is open when its switch is on and it has a key to sign with. Both are
- * settings, so either one missing keeps every page of it closed.
+ * The key every run is signed with, or null while the street is shut. It opened on 27 December
+ * 2026 with Krish's yes, and LEGIBILITY_PRACTICE=off shuts every page of it. The street signs with
+ * its own key when it is given one, and otherwise with one made from EXPORT_ID_KEY, which cannot be
+ * worked back to it. With neither, it stays shut.
  */
 export function practiceKey(): string | null {
-  const key = process.env.LEGIBILITY_PRACTICE_KEY ?? "";
-  return isOn("practice") && key.length >= 32 ? key : null;
+  if (!isOn("practice")) return null;
+  const own = process.env.LEGIBILITY_PRACTICE_KEY ?? "";
+  if (own.length >= 32) return own;
+  const parent = process.env.EXPORT_ID_KEY ?? "";
+  return parent.length >= 32
+    ? createHmac("sha256", parent).update(OWN_USE).digest("base64url")
+    : null;
 }

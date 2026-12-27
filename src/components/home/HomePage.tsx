@@ -30,12 +30,12 @@ import { useCheckout } from "@/hooks/use-checkout";
 /**
  * The homepage check, the method, the plans and the questions.
  *
- * This is the front page today. While LEGIBILITY_VISITS is on, the front page is the shopper's
- * record (src/components/shopper) and this page is at /check, so nothing on it is lost.
+ * It is at /check while the front page shows our tests of online shops (src/components/shopper).
+ * With LEGIBILITY_VISITS set to off, it is the front page again.
  *
- * It argues one position: a lot of the web cannot be read by a machine, and
- * that is measurable. It is written for a commercial buyer, not a developer. Developers are
- * served in /docs and deliberately do not shape this page.
+ * It is written for somebody who runs a shop's online sales and is not technical, so every
+ * sentence has to make sense to a reader who has never heard of structured data or robots.txt.
+ * Developers are served in /docs. The plans are for them, and say so in the heading.
  *
  * The primary action is a verdict about the reader's own domain, not a signup and not a
  * demo. That is the whole conversion mechanism: it produces a finding, the finding produces
@@ -48,9 +48,9 @@ import { useCheckout } from "@/hooks/use-checkout";
 
 /** The title and description of this page, wherever it is shown. */
 export const HOME_WORDS = {
-  title: "Legibility · Can a machine read your website?",
+  title: "Can AI assistants read your homepage? · Legibility",
   description:
-    "Check your homepage for structured data before scripts run. See which markup LegibilityBot found and what to check next. Method and sample sizes published with every figure.",
+    "Check your homepage for free. See whether it gives AI assistants and search engines the basic details they look for, and what to ask your web team to fix.",
 };
 
 /**
@@ -61,32 +61,32 @@ export const HOME_WORDS = {
  */
 const FAQ: [string, string][] = [
   [
-    "What does the check cover?",
-    "LegibilityBot requests your homepage and looks for markup in the HTML before scripts run. We look for typed JSON-LD or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. We do not run the page’s JavaScript.",
+    "What do you check?",
+    "We open your homepage once, the way an automated visitor does. We look for the basic details that a website can give to AI assistants and search engines, such as the name of the business, a title and a picture. If the page is about one product, we also look for its price and whether it is in stock. Web teams call these details structured data.",
   ],
   [
-    "Will an AI assistant recommend my products?",
-    "This check cannot predict that. A homepage can contain useful information about your business while individual product pages lack prices or stock details. Check those pages separately.",
+    "Will an AI assistant recommend my products if I pass?",
+    "We cannot promise that. We only check your homepage. Ask your web team whether each product page also gives computers its price and whether it is in stock.",
   ],
   [
-    "Does an inconclusive result mean I should change my site?",
-    "No. An interrupted request or an unavailable robots.txt file can prevent a check. Try again before changing your site.",
+    "The check could not finish. Should I change my site?",
+    "No. The connection may have failed, or your site may have been slow. Try again first.",
   ],
   [
-    "What does the product API’s confidence score mean?",
-    "A score of 0.7 is the minimum for a trusted read. The score describes the product match. It cannot confirm that the seller still offers a particular price or has stock. Check the item, variant and offer with the seller before buying.",
+    "What if my site asks automated visitors to stay out?",
+    "Then we stay out. A website can have a small file, called robots.txt, that tells automated visitors where they may go. We read it before we open your homepage. If it asks us to stay out, or we cannot read it, we stop and tell you.",
   ],
   [
-    "Does the homepage check respect robots.txt?",
-    "Yes. We stop if the rules prohibit access or if we cannot verify them. We check the destination again after a redirect.",
+    "Can you remove a result about my website?",
+    "Yes. Tell us at https://legibility.io/takedown. We aim to reply within 24 hours.",
   ],
   [
-    "Can I ask for a page to be removed?",
-    "Yes. File a takedown at https://legibility.io/takedown. Our response target is 24 hours.",
+    "I am a developer. Can my software use this?",
+    "Yes. Your software can ask us about one product at a time. See https://legibility.io/docs.",
   ],
   [
-    "Is there an API?",
-    "Yes. Developers can look up individual products over REST or MCP. Each trusted read counts towards the plan allowance. See https://legibility.io/docs.",
+    "I am a developer. How sure are you that you found the right product?",
+    "Each answer to a developer has a score between 0 and 1. We only call it a trusted read when the score is 0.7 or higher. The score is about whether it is the right product. It does not promise that the shop still has it in stock or still sells it at that price.",
   ],
 ];
 
@@ -120,39 +120,39 @@ const percent = new Intl.NumberFormat("en-GB", {
 // per-product counts. Never carry the previous denominator into a later run.
 function MatchContext({ sample }: { sample: { products: number; accepted: number } | null }) {
   return (
-    <>
-      <p className="mt-3">
-        {calibration.restored ? "We restored a test record" : "The test record"} dated{" "}
+    <details className="disclosure mt-10 max-w-[60em]">
+      <summary>
+        How accurate are the product answers?
+        <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
+      </summary>
+      <p className="mt-2">
+        {calibration.restored ? "We restored a test record" : "Our test record"} dated{" "}
         {calibration.recorded_at} {calibration.restored ? "covering" : "covers"} {calibration.n}{" "}
         items.{" "}
         {sample && (
           <>
-            Of {sample.products} products, {sample.accepted} cleared the threshold. The other{" "}
-            {sample.products - sample.accepted} did not.{" "}
+            Of {sample.products} products, we were confident about {sample.accepted}. We were not
+            confident enough about the other {sample.products - sample.accepted}.{" "}
           </>
         )}
-        Precision among accepted matches was {percent(calibration.precision_at_gate)}. This test
-        cannot establish accuracy for your catalogue today.
+        When we were confident, we had the right product {percent(calibration.precision_at_gate)} of
+        the time. This was a small test. It does not show how accurate we would be with your
+        products today.
       </p>
-      <details className="disclosure mt-5">
-        <summary>
-          See which results counted
-          <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
-        </summary>
-        {sample && (
-          <p className="mt-2">
-            The test also included {calibration.n - sample.products} examples to reject. A missing
-            price could still pass. The rules did not require a matching brand, currency or upper
-            price.
-          </p>
-        )}
+      {sample && (
         <p className="mt-2">
-          The Wilson lower bound for precision was {percent(calibration.precision_wilson_low)}.
-          Expected calibration error across all scores was {percent(calibration.ece)}. The version
-          tested was <code className="inline-block">{calibration.calibration_version}</code>.
+          The test also included {calibration.n - sample.products} examples that we should have
+          turned down. We could still pass an answer with no price. The test did not ask for the
+          same brand or currency, and set no highest price.
         </p>
-      </details>
-    </>
+      )}
+      <p className="mt-2">
+        For statisticians: the Wilson lower bound for precision was{" "}
+        {percent(calibration.precision_wilson_low)}. The expected calibration error across all
+        scores was {percent(calibration.ece)}. The version tested was{" "}
+        <code className="inline-block">{calibration.calibration_version}</code>.
+      </p>
+    </details>
   );
 }
 
@@ -255,7 +255,9 @@ function DomainChecker({
         signal: AbortSignal.timeout(16000),
       });
       if (res.status !== 200) {
-        setError(retryNotice(res, "checks") ?? "We could not check that homepage. Try again.");
+        setError(
+          retryNotice(res, "checks") ?? "We could not check that homepage. Please try again.",
+        );
         capture("check_failed", {
           error: res.status === 429 ? "rate_limited" : "unavailable",
           status: res.status,
@@ -269,7 +271,7 @@ function DomainChecker({
         Number.isFinite(stamp) ? stamp : Date.now(),
       );
       if (!verdict) {
-        setError("We could not verify the response. Please check again.");
+        setError("Something went wrong with that result. Please check again.");
         capture("check_failed", { error: "invalid_response" });
       } else {
         setResult(verdict);
@@ -283,7 +285,7 @@ function DomainChecker({
         });
       }
     } catch {
-      setError("We could not complete the check. Try again.");
+      setError("We could not finish the check. Please try again.");
       capture("check_failed", { error: "network" });
     } finally {
       setBusy(false);
@@ -297,8 +299,8 @@ function DomainChecker({
       {intro}
       <div>
         <div className="check-label">
-          <label htmlFor="homepage-domain">Your domain</label>
-          <span id="check-terms">Free. No sign-in needed.</span>
+          <label htmlFor="homepage-domain">Your web address</label>
+          <span id="check-terms">Free. You do not need an account.</span>
         </div>
         <div className="check-joined">
           <form onSubmit={submit} aria-busy={busy}>
@@ -316,7 +318,7 @@ function DomainChecker({
                 setError(null);
                 setResult(null);
               }}
-              placeholder="yourbrand.com"
+              placeholder="yourshop.co.uk"
               inputMode="url"
               maxLength={253}
               aria-invalid={invalidDomain || undefined}
@@ -327,10 +329,10 @@ function DomainChecker({
             />
             <SubmitAction
               busy={busy}
-              working="Reading…"
-              noScript="Enable JavaScript to check this homepage. No address has been sent."
+              working="Checking…"
+              noScript="This check needs JavaScript. Please turn it on and try again. We have not sent your address anywhere."
             >
-              Check homepage
+              Check my homepage
             </SubmitAction>
           </form>
         </div>
@@ -378,14 +380,14 @@ function DomainChecker({
             {result.signature ? (
               <>
                 <p id="save-purpose" className="mb-4 max-w-[38em]">
-                  Save this check to your history and get a copy by email. We’ll link this result to
-                  the address you enter.
+                  We can email you this result and keep a copy, so you can compare it with your next
+                  check.
                 </p>
                 <CaptureEmail key={user?.id ?? "visitor"} result={result} onSignIn={onSignIn} />
               </>
             ) : (
               <p role="status">
-                Saving and email are unavailable. You can still copy the result above.
+                We cannot save or email results at the moment. You can still copy the result above.
               </p>
             )}
           </div>
@@ -481,7 +483,7 @@ function CaptureEmail({
       if (res.status !== 200 || !parsed.success) {
         if (res.status === 422) setError("Enter an email address, such as you@company.com.");
         else if (res.status === 400 && reply?.error === "unverified_verdict") {
-          setError("We could not verify this result. Run the homepage check again.");
+          setError("We could not save this result. Please run the check again.");
         } else {
           setError(
             saved
@@ -493,7 +495,7 @@ function CaptureEmail({
       }
       const body = parsed.data;
       if (saved && !body.emailed) {
-        setError("The email is still unconfirmed. You can sign in to see your saved check.");
+        setError("We are still not sure the email was sent. You can sign in to see your result.");
         return;
       }
       setSaved({ address, emailed: body.emailed });
@@ -531,13 +533,13 @@ function CaptureEmail({
       <div className="space-y-3">
         <div>
           <h3 key={String(saved.emailed)} tabIndex={-1} ref={revealReceipt}>
-            Check receipt
+            Your result is saved
           </h3>
           <p role="status" aria-atomic="true" className="mt-2">
-            Check saved for {saved.address}.{" "}
+            We saved this result for {saved.address}.{" "}
             {saved.emailed
-              ? "Our email provider accepted the message. Check your inbox."
-              : "We could not confirm the email. Your check is in your history."}
+              ? "We have also emailed it to you."
+              : "We are not sure the email was sent. You can still see the result when you sign in."}
           </p>
         </div>
         {errorText}
@@ -547,7 +549,7 @@ function CaptureEmail({
               to="/dashboard"
               className="inline-flex min-h-11 items-center font-semibold underline"
             >
-              View saved checks
+              See my saved results
             </Link>
           ) : (
             <Button
@@ -555,7 +557,7 @@ function CaptureEmail({
               variant="outline"
               className="h-auto whitespace-normal"
             >
-              Sign in to see your checks
+              Sign in to see your saved results
             </Button>
           )}
           {!saved.emailed && (
@@ -564,7 +566,7 @@ function CaptureEmail({
               disabled={busy}
               onClick={() => save(saved.address)}
             >
-              {busy ? "Sending…" : "Try email again"}
+              {busy ? "Sending…" : "Send the email again"}
             </button>
           )}
         </div>
@@ -595,7 +597,7 @@ function CaptureEmail({
           aria-describedby={error ? "save-error save-purpose" : "save-purpose"}
         />
         <Button type="submit" disabled={busy} className="h-auto whitespace-normal">
-          {busy ? "Saving…" : "Save and email this check"}
+          {busy ? "Saving…" : "Email me this result"}
         </Button>
       </div>
       {errorText}
@@ -649,7 +651,7 @@ export function HomePage() {
           <Barcode text="legibility.io" letters className="barcode-hero" />
           <div className="check-intro wrap">
             {/* The no-break space keeps the last line from being one word on a phone. */}
-            <h1>See what a crawler can read on your{"\u00a0"}homepage.</h1>
+            <h1>Can AI assistants read your{"\u00a0"}homepage?</h1>
 
             <DomainChecker
               key={initialDomain ? "saved" : "visitor"}
@@ -658,89 +660,49 @@ export function HomePage() {
               onSignIn={onSignIn}
               intro={
                 <p className="lede">
-                  A shop can look complete in a browser while a crawler misses the details. Check
-                  for structured data before scripts run.
+                  Your homepage can look fine to a person, while AI assistants and search engines
+                  miss the basics, such as the name of your business and what the page is about.
+                  Check yours here.
                 </p>
               }
             >
               <p className="small-print">
-                LegibilityBot respects robots.txt. We save your result only when you ask.
+                We open your homepage once. We only save the result if you ask us to.
               </p>
               <p className="small-print mt-2">
-                The weekly index covers twenty retail and news homepages.{" "}
+                Every week we also check the homepages of twenty shops and news sites, always the
+                same ones.{" "}
                 <Link to="/readability" className="inline-block">
-                  View the latest check
+                  See the latest results
                 </Link>
-                .
               </p>
             </DomainChecker>
           </div>
         </section>
 
-        {/* HOW IT WAS MEASURED, INCLUDING THE LIMITS */}
+        {/* HOW THE CHECK WORKS, INCLUDING ITS LIMITS */}
         <section id="method" className="band band-ink">
-          <div className="method wrap">
-            {/* Decoration: the sentence beside it states the same figure in words. */}
-            <div aria-hidden className="method-fig">
-              0.7
-            </div>
-            <div className="method-side">
-              <h2>How the reading is judged.</h2>
-              <h3>What a match tells you</h3>
+          <div className="wrap split">
+            <h2 className="headline-row">How the homepage check works</h2>
+            <div className="space-y-5">
               <p>
-                The product API needs a score of at least 0.7 for a trusted read. A match can still
-                carry the wrong price. Check the offer with the seller before buying.
-              </p>
-              <MatchContext sample={calibration.archived_sample} />
-            </div>
-            <div className="method-rest">
-              <p>
-                We look for a JSON-LD block with a type, such as <code>Organization</code> or{" "}
-                <code>Product</code>. If we find none, we check for at least two different Open
-                Graph fields with values. A title and an image, for example, tell a crawler how to
-                describe a page.
+                Our checker is a computer program. It opens your homepage and reads the words that
+                show as soon as the page opens. Some sites add more words a moment later. Our
+                checker does not wait for those, because some AI assistants and search tools do not
+                wait either. If that is the problem with your homepage, the result says so.
               </p>
               <p>
-                An access rule, a short page and a failed connection call for different responses.
-                Each result includes the evidence we have.{" "}
-                <Link to="/why">See what each finding means</Link>.
+                It also looks for basic details, such as the name of your business, a title and a
+                picture, in a form that computers can read. People do not see these on the page. If
+                they are missing or broken, we tell you what to ask your web team.
               </p>
               <p>
-                The free check covers one homepage. It cannot establish catalogue coverage or
-                predict what an AI assistant will cite.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* WHAT TO DO ABOUT IT */}
-        <section id="pricing" className="band band-gold">
-          <div className="wrap">
-            <h2 className="headline-band">Product API plans.</h2>
-            <p className="lede plan-intro">
-              Developers can look up individual products by URL, barcode or name. Each plan includes
-              confidence scores by field.
-            </p>
-            <div className="plan-rows">
-              {plansData.plans.map((p) => (
-                <PlanRow
-                  key={p.id}
-                  plan={p}
-                  onSignIn={() =>
-                    onSignIn("", p.id === "starter" || p.id === "growth" ? p.id : "dashboard")
-                  }
-                />
-              ))}
-            </div>
-            <div className="small-print max-w-[60em] space-y-3">
-              <p>
-                A trusted read counts once, including a cached result. A missed read uses no
-                allowance. Paid overages are measured. We contact you before invoicing them.{" "}
-                <a href="/docs/rate-limits">How rate limits work</a>
+                It checks one page only. It does not check your product pages, and it cannot tell
+                you whether an AI assistant will recommend you. The check is free, and you can run
+                it up to {HOMEPAGE_CHECKS_PER_MINUTE} times a minute.
               </p>
               <p>
-                Homepage checks are free, with no monthly cap. You can run up to{" "}
-                {HOMEPAGE_CHECKS_PER_MINUTE} per minute per IP address.
+                <Link to="/why">What each result means</Link>
               </p>
             </div>
           </div>
@@ -749,7 +711,7 @@ export function HomePage() {
         {/* FAQ */}
         <section id="faq" className="band">
           <div className="wrap">
-            <h2 className="headline-band">Reasonable objections.</h2>
+            <h2 className="headline-band">Common questions</h2>
             <div className="faq-list">
               {FAQ.map(([q, a]) => (
                 <details key={q}>
@@ -764,10 +726,44 @@ export function HomePage() {
           </div>
         </section>
 
+        {/* FOR DEVELOPERS, FROM HERE DOWN */}
+        <section id="pricing" className="band band-gold">
+          <div className="wrap">
+            <h2 className="headline-band">Prices for developers</h2>
+            <p className="lede plan-intro">
+              If you run a shop, you do not need any of these. They are for people who write
+              software. Your software can ask us for the name, price and stock of a product on
+              another website, one product at a time. We call each answer that we are confident
+              about a trusted read.
+            </p>
+            <div className="plan-rows">
+              {plansData.plans.map((p) => (
+                <PlanRow
+                  key={p.id}
+                  plan={p}
+                  onSignIn={() =>
+                    onSignIn("", p.id === "starter" || p.id === "growth" ? p.id : "dashboard")
+                  }
+                />
+              ))}
+            </div>
+            <div className="small-print max-w-[60em] space-y-3">
+              <p>
+                If we are not confident that we found the right product, the answer does not count
+                towards your plan. If you use more than a paid plan includes, we count the extra
+                answers and contact you before we charge you for them.{" "}
+                <a href="/docs/rate-limits">How the limits work</a>
+              </p>
+            </div>
+            <MatchContext sample={calibration.archived_sample} />
+          </div>
+        </section>
+
         {/* THE API, STATED ONCE */}
         <section className="band band-ink">
           <div className="wrap">
-            <p className="api-lede">
+            <h2 className="headline-row">For developers: how your software asks us</h2>
+            <p className="api-lede mt-5">
               Read product data over REST or MCP. The response includes the method, observation time
               and extraction cost.
             </p>
@@ -869,7 +865,7 @@ function PlanRow({
             ? "Opening checkout…"
             : !user
               ? paid
-                ? "Review " + plan.name
+                ? "See " + plan.name
                 : "Create a free account"
               : paid
                 ? `Choose ${plan.name}`

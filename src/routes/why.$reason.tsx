@@ -14,6 +14,7 @@ import {
   nextCheck,
   reasonMirrorUrl,
 } from "@/content/reasons";
+import { WHY_HUB } from "@/content/hubs";
 import { APP_ORIGIN } from "@/config/product";
 import { buttonVariants } from "@/components/ui/button";
 import { pageMeta } from "@/lib/seo";
@@ -65,7 +66,7 @@ export const Route = createFileRoute("/why/$reason")({
                   {
                     "@type": "ListItem",
                     position: 2,
-                    name: "Homepage findings and product lookups",
+                    name: WHY_HUB.heading,
                     item: `${APP_ORIGIN}/why`,
                   },
                   { "@type": "ListItem", position: 3, name: page.title, item: url },
@@ -84,7 +85,7 @@ function ReasonPage() {
   const { reason } = Route.useLoaderData();
   const page = REASON_PAGES[reason];
   const next = nextCheck(reason);
-  const others = REASON_PAGE_ORDER.filter((r) => r !== reason);
+  const others = next.topics.filter((r) => r !== reason);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -95,7 +96,7 @@ function ReasonPage() {
           <div className="wrap">
             <h1 className="max-w-[16em]">{page.title}</h1>
             <p className="label-line mt-5">
-              <Link to="/why">{next.title}</Link> · <code>{reason}</code>
+              <Link to="/why">{next.title}</Link>
             </p>
             <p className="lede mt-6 max-w-[38em]">{page.summary}</p>
             <p className="mt-6 max-w-[38em] font-bold">{REASON_COPY[reason]}</p>
@@ -107,7 +108,7 @@ function ReasonPage() {
 
         <section className="band band-gold">
           <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <h2>{REASON_SECTIONS.fix}.</h2>
+            <h2>{REASON_SECTIONS.fix}</h2>
             <div className="max-w-[38em] space-y-5">
               <p className="font-bold">{REASON_FIX[reason]}</p>
               <p>{page.owner}</p>
@@ -121,14 +122,15 @@ function ReasonPage() {
           </div>
         </section>
 
-        <section className="band">
+        <Block heading={REASON_SECTIONS.team} paras={[page.team]} code={reason} />
+
+        <section className="band band-rule">
           <div className="wrap">
-            <h2>The other findings</h2>
+            <h2>Other results</h2>
             <div className="rows mt-6 grid grid-cols-1 gap-x-11 sm:grid-cols-2 lg:grid-cols-3">
               {others.map((r) => (
                 <Link key={r} to="/why/$reason" params={{ reason: r }} className="block">
-                  <code className="text-base">{r}</code>
-                  <div className="mt-1 font-semibold underline">{REASON_PAGES[r].title}</div>
+                  <div className="font-semibold underline">{REASON_PAGES[r].title}</div>
                 </Link>
               ))}
             </div>
@@ -141,15 +143,20 @@ function ReasonPage() {
   );
 }
 
-function Block({ heading, paras }: { heading: string; paras: string[] }) {
+function Block({ heading, paras, code }: { heading: string; paras: string[]; code?: string }) {
   return (
     <section className="band band-rule">
       <div className="wrap grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <h2>{heading}.</h2>
+        <h2>{heading}</h2>
         <div className="max-w-[38em] space-y-5">
           {paras.map((p) => (
             <p key={p}>{p}</p>
           ))}
+          {code && (
+            <p>
+              In our data this result is called <code>{code}</code>.
+            </p>
+          )}
         </div>
       </div>
     </section>

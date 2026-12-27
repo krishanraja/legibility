@@ -144,9 +144,9 @@ describe("The finding reads the same everywhere it is shown", () => {
   it("names the product problem in the headline, label, email and developer note", () => {
     const { reason, detail } = bad;
     expect(verdictHeadline(false, reason, host, detail)).toBe(
-      "The product data on shop.example needs a correction.",
+      "The price or stock details on shop.example have a problem.",
     );
-    expect(verdictLabel(false, reason, detail)).toBe("Product data needs a correction");
+    expect(verdictLabel(false, reason, detail)).toBe("Problem with price or stock");
     const mail = renderVerdictEmail(bad, "https://legibility.example");
     for (const words of [PRODUCT_COPY, PRODUCT_FIX, PRODUCT_ISSUES.stock])
       expect(mail.text).toContain(words);
@@ -159,11 +159,11 @@ describe("The finding reads the same everywhere it is shown", () => {
     const row = (r: typeof bad) =>
       fromHistory({ ...r, id: crypto.randomUUID(), failure_reason: r.reason, checker_version: 2 });
     expect(compareChecks(row(bad), row(good))).toBe(
-      "The product data problem was not seen this time.",
+      "We did not see the price or stock problem this time.",
     );
     const earlier = { ...good, checked_at: "2026-12-24T12:00:00.900Z" };
     expect(compareChecks(row(earlier), row(bad))).toBe(
-      "The checker now finds a problem in the product data.",
+      "We now find a problem with the price or stock details.",
     );
   });
 });

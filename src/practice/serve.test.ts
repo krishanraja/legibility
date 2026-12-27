@@ -53,7 +53,7 @@ describe("the door to the street", () => {
   it("answers every wrong address with a page that leads somewhere", async () => {
     const none = await ask("/practice/home");
     expect(none.status).toBe(400);
-    expect(await none.text()).toContain("There is no errand in hand");
+    expect(await none.text()).toContain("You have not started a shopping task");
     for (const bad of ["go/2027-01-01", "go/nothing", "go/%3Cscript%3E"]) {
       const answer = await ask(`/practice/${bad}`);
       expect(answer.status, bad).toBe(404);
@@ -97,7 +97,7 @@ describe("the door to the street", () => {
     await w.go("search?q=28+cm");
     expect(w.words).toContain("Frying Pan");
     await w.go("search?q=xylophone");
-    expect(w.words).toContain("Nothing on the street matches that.");
+    expect(w.words).toContain("No shop has anything that matches.");
   });
 
   it("goes back to the same errand unless it is told to start again", async () => {
@@ -295,7 +295,7 @@ describe("a finished run", () => {
     const story = storyOf(w.run)!;
     expect(story.steps.map((s) => s.page)).toEqual(w.run.seen.map((_, i) => i));
     expect(story.steps[0]!.place).toBe("The note");
-    expect(story.steps.at(-1)!.did).toEqual(["Handed the errand back"]);
+    expect(story.steps.at(-1)!.did).toEqual(["Filled in the form that says what was done"]);
     expect(story.tills).toBe("No shop kept any money.");
     expect(story.stacking).toBeNull();
     expect(storyOf({ ...w.run, acts: [] })).toBeNull();

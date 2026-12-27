@@ -28,7 +28,7 @@ export function fromHistory(check: CheckRow): Reading {
 
 export function label(r: Reading) {
   return r.legacy
-    ? "Earlier checker · tag contents unverified"
+    ? "Older check, made in a less careful way"
     : verdictLabel(r.readable, r.reason, r.detail);
 }
 function observed(r: Reading) {
@@ -48,28 +48,29 @@ export function compareChecks(before: Reading | undefined, after: Reading) {
     !(Date.parse(before.checked_at) < Date.parse(after.checked_at))
   )
     return null;
-  if (!observed(after)) return "The new check cannot confirm a repair.";
+  if (!observed(after))
+    return "The new check did not finish, so we cannot say whether the problem is fixed.";
   if (!observed(before))
-    return "This page has a new reading. The earlier check cannot confirm what changed.";
+    return "We have a new result. The earlier check did not finish, so we cannot say what changed.";
   if (destination(before) !== destination(after))
-    return "The destination changed. Compare the pages before judging a repair.";
+    return "Your address now leads to a different page, so we cannot compare the two checks.";
   if (!before.readable && after.readable)
     return hasProductIssue(before.detail)
-      ? "The product data problem was not seen this time."
-      : "The checker now finds markup.";
+      ? "We did not see the price or stock problem this time."
+      : "We now find the basic details that were missing.";
   if (before.readable && !after.readable)
     return hasProductIssue(after.detail)
-      ? "The checker now finds a problem in the product data."
-      : "The checker no longer finds usable markup.";
+      ? "We now find a problem with the price or stock details."
+      : "We no longer find the basic details on this page.";
   if (hasMarkupIssue(before.detail) && !hasMarkupIssue(after.detail) && after.readable)
-    return "The earlier JSON-LD warning was not seen this time.";
+    return "We did not see the earlier problem this time.";
   if (
     before.method === after.method &&
     before.detail === after.detail &&
     before.reason === after.reason
   )
-    return "The recorded evidence is unchanged.";
-  return "The recorded evidence changed.";
+    return "Nothing we check has changed.";
+  return "Some of what we found has changed.";
 }
 export function describe(r: Reading) {
   return [

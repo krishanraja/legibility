@@ -16,135 +16,144 @@ type ReasonPage = {
   what: string[];
   impact: string[];
   owner: string;
+  /** The exact rule, for whoever looks after the site. The rest of the page must not need it. */
+  team: string;
 };
 
 export const REASON_PAGES: Record<FailureReason, ReasonPage> = {
   js_shell: {
-    title: "The response contained very little text",
-    summary: "Compare the page source with what you see in the browser before asking for a change.",
+    title: "We found almost no text on the page",
+    summary: "The text may load a moment later, or the page may simply be short.",
     what: [
-      "The checker received a nonempty HTML response. It counted fewer than 500 characters of text before scripts ran and found no usable markup by its rules.",
-      "A short welcome page can fit that description. A shop can also send a small HTML shell and load the names and prices later. The character count alone cannot tell those cases apart.",
+      "Our checker opened your homepage and got an answer, but there was almost no text in it.",
+      "There are two usual reasons. The page may be short, for example a welcome page. Or your site may send an almost empty page first and add the words, products and prices a moment later.",
     ],
     impact: [
-      "A reader that skips scripts may miss details that appear later. Check whether a visitor needs those details on this particular page.",
-      "For example, if the source contains the shop name but the page is simply brief, adding filler would serve no purpose.",
+      "If the words load later, some AI assistants and search tools will miss them, because they do not wait.",
+      "If your page is simply short, nothing is wrong. You do not need to add words for the sake of it.",
     ],
     owner:
-      "Ask the web developer to compare the first response with the rendered page at the same address.",
+      "Ask your web team to compare what the site sends first with what you see in your browser.",
+    team: "The check counted fewer than 500 characters of text in the HTML before scripts ran, and found no JSON-LD or Open Graph it could use.",
   },
   no_structured_data: {
-    title: "The markup didn’t pass this check",
-    summary: "See which fields the checker could use before adding a second copy of your data.",
+    title: "The basic details are missing",
+    summary:
+      "Your homepage opened, but it is missing the hidden details that AI assistants and search engines look for.",
     what: [
-      "The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. A page that describes one product also needs a usable price and a stock status. It can miss other formats.",
-      "A block can be present but invalid. Check for malformed JSON, duplicate keys or a missing type. Two copies of og:title count as one field. An empty og:description adds nothing.",
+      "A web page can hold a short set of details that people do not see. Search engines and some AI assistants read them to learn the name of the business, what the page is about and which picture to show.",
+      "Either those details are not on your homepage, or they are there but broken.",
     ],
     impact: [
-      "A page can still describe the shop clearly to a person. A machine looking for named fields may have to infer their meaning from the text.",
-      "A homepage that passes this check still needs a separate test for any specific product or offer.",
+      "People can still read your page. But an AI assistant or a search engine has to work out who you are and what you sell from the words alone, and it can get that wrong.",
+      "We only checked your homepage. Ask your web team whether your product pages also give computers the price, and whether the product is in stock.",
     ],
     owner:
-      "Ask the person who maintains the page template to inspect the initial HTML and correct one representative page first.",
+      "You can copy this message to your web team: “The free check at legibility.io did not find working structured data on our homepage. Search engines and AI assistants use it. Please add it or repair it, as JSON-LD, with the name of our business and our web address. Then run the check again.”",
+    team: "The check looks in the initial HTML for a JSON-LD block with a usable @type, or two different Open Graph tags with values. A page that describes one product also needs a usable price and a stock status. Broken JSON, duplicate keys, a missing type, a repeated og:title or an empty og:description do not count. It can miss other formats.",
   },
   blocked: {
-    title: "A restriction interrupted the read",
-    summary: "Use the time of the attempt to distinguish an access rule from a temporary limit.",
+    title: "The site did not let us in",
+    summary: "Your site turned our checker away, or asked it to prove that it is a person.",
     what: [
-      "A browser challenge can arrive with HTTP 200. The checker recognises some of these pages and stops before treating the challenge as site content.",
-      "For HTTP 401, 403 or 429, the weekly index looks for a second client to confirm the refusal. If it cannot, the finding is inconclusive. The free homepage check sees only one such response and leaves it inconclusive too.",
+      "Many sites have a security service that looks for automated visitors. It may turn them away, or show a page that asks the visitor to prove that they are a person.",
+      "Our checker does not try to get past a page like that. It stops and reports what it saw.",
     ],
     impact: [
-      "The checker cannot judge what was behind the restriction. A different crawler might have different access.",
-      "Look for the requested path, LegibilityBot and the status in your server logs. A 429 can mean a temporary request limit. Wait before trying again.",
+      "We could not see your page, so we cannot say anything about it. Another automated visitor might be let in.",
+      "The site may have done this on purpose. It may also be a short limit that ends after a few minutes.",
     ],
     owner:
-      "The site owner decides who should have access. A hosting or security administrator can explain the rule that applied.",
+      "It is up to you who may visit your site. Your web team or your hosting company can tell you which rule turned us away.",
+    team: "Look for LegibilityBot, the address and the status in your server or firewall log. Some challenge pages arrive with HTTP 200, and the check recognises several of them. For HTTP 401, 403 or 429, the weekly results ask a second client to confirm. The free check sees one response only, so it says that it could not finish. HTTP 429 often means a short limit on the number of requests.",
   },
   robots_disallowed: {
-    title: "The site asked LegibilityBot to stop",
-    summary: "Check whether the rule covers the path you intended to restrict.",
+    title: "The site’s settings ask us to stay out",
+    summary: "Your site has a file that tells automated visitors where they may go.",
     what: [
-      "LegibilityBot checks the rules before fetching the page. A redirect can lead to another site or path with its own rules. An earlier page may already have been requested when the crawler stops.",
-      "Check the rules for the destination. A matching group for LegibilityBot takes precedence over the wildcard group. If the policy cannot be verified, the homepage check is inconclusive.",
+      "Every site can have a small file called robots.txt. It tells automated visitors, such as search engines and AI assistants, which pages to stay out of.",
+      "Our checker reads that file first. Yours asks it not to open this page, so it did not.",
     ],
     impact: [
-      "The protected page stays unread. This tells you nothing about the page content or the rules another crawler follows.",
-      "The public index can show that a rule prevented a scheduled check. Running the free check does not add your site to that list.",
+      "We did not look at your page, so we cannot say anything about it.",
+      "Other automated visitors may have different rules in the same file. Some of them do not follow the file at all.",
     ],
     owner:
-      "The person responsible for crawler policy can confirm whether the rule is intentional. Keep private paths protected.",
+      "Ask whoever looks after your website whether this is on purpose. The rule may be there for a good reason, such as keeping private pages private.",
+    team: "A group for LegibilityBot is used before the group for every bot (*). After a redirect, the check also reads the robots.txt file of the new address. If it cannot read that file, it stops and says that it could not finish.",
   },
   timeout: {
-    title: "The check ran out of time",
-    summary:
-      "Record the attempted address and time, then look for a matching request in your server logs.",
+    title: "The page took too long",
+    summary: "We waited for your homepage, but it did not arrive in time.",
     what: [
-      "The homepage check allows 12 seconds for the fetch, including the policy check and permitted redirects. A response can start in time and still take too long to finish.",
-      "The scheduled index uses a separate 15-second fetch limit. A confirmation of an HTTP refusal can take additional time.",
+      "We give a homepage about 12 seconds to answer. Yours took longer.",
+      "This can happen when a site is busy, or when an address sends visitors on to several others before the page opens.",
     ],
     impact: [
-      "One slow response leaves the result unknown. It cannot establish that the server is always slow or that other crawlers timed out.",
+      "One slow answer does not mean that your site is always slow. We cannot say anything about the page itself.",
     ],
     owner:
-      "If a retry also times out, ask the hosting team to check the redirect chain, the policy request and the response time at the origin.",
+      "If it happens again, tell your web team or your hosting company the address and the time of the check.",
+    team: "The 12 seconds include reading robots.txt and following redirects. The weekly results allow 15 seconds. Look at the redirect chain, the time robots.txt takes and the response time of the origin server.",
   },
   error: {
-    title: "The check was inconclusive",
-    summary: "Wait for a complete read before changing the page.",
+    title: "We could not finish the check",
+    summary: "Something went wrong before we could read the page.",
     what: [
-      "The site might have returned an unexpected HTTP status, the policy check might have failed or the response might have exceeded a size or nesting limit.",
-      "A single 403 is an example. It cannot establish a general rule about who the site allows to read the page.",
+      "The site may have sent an error, the connection may have dropped, or the page may have been too large for our checker.",
     ],
     impact: [
-      "This result cannot establish whether a reader could find the facts you publish. A previous check still describes only its original observation.",
+      "This does not mean that anything is wrong with your page. If you had a result before, it still describes what we saw that day.",
     ],
     owner:
-      "If the problem persists, give support the public address, UTC time and status. Leave out customer details, credentials and private links.",
+      "If it keeps happening, tell your web team the address and the time. You can also email us at founders@legibility.io. Please leave out passwords, private links and customer details.",
+    team: "Common causes are an unexpected HTTP status, a robots.txt file that could not be read, and a response over the size or nesting limit. A single HTTP 403 is reported this way too, because one refusal does not show a general rule.",
   },
   not_a_product: {
-    title: "The lookup couldn’t identify an item",
-    summary:
-      "Start with a link to one specific product and keep the selected option in the address.",
+    title: "We could not find a product",
+    summary: "Use the address of one product, with the size or colour already chosen.",
     what: [
-      "A shop homepage or a category page can describe a business or a range of products without offering one item. The homepage check can find valid markup there.",
-      "A product lookup can return product: null for several reasons. That response alone cannot establish that the page lacks a product. An access or verification error needs separate investigation.",
+      "A shop’s homepage or a category page shows many things. It does not describe one product, so there is no single name or price to give back.",
+      "The answer can also be empty because the page did not open. That does not mean that the page has no product.",
     ],
     impact: [
-      "Without an identified item, an agent cannot safely attach this page’s price or availability to the requested product. An individual null result uses no trusted read.",
+      "Your software should not use a price or a stock status from this page. An empty answer does not count towards your plan.",
     ],
     owner:
-      "A developer can retry with a known GTIN barcode, keeping leading zeroes. Check the variant and pack size against the seller’s listing.",
+      "Try the product’s barcode number, with any zeros at the start. Check that the size and the pack match the shop’s page.",
+    team: "The answer holds product: null. Access and verification problems are reported separately, so look at the reason beside it before you conclude that there is no product.",
   },
   low_confidence: {
-    title: "How to assess a weak match",
-    summary: "Inspect the candidate and its source before deciding whether to use any field.",
+    title: "We were not sure it was the right product",
+    summary: "Compare the answer with the shop’s page before you use it.",
     what: [
-      "Product lookups use 0.7 as the default return threshold. A developer can set min_confidence between 0 and 1. Lowering it may return a weaker candidate. The threshold for a trusted read stays at 0.7.",
-      "The homepage check measures markup. It cannot score how well a particular kettle, colour or capacity matches a request.",
+      "Every answer has a score between 0 and 1. It says how sure we are that we found the product you asked for.",
+      "We only give an answer when the score is 0.7 or higher, unless you ask for a different limit.",
     ],
     impact: [
-      "A score below 0.7 uses no individual trusted read. Even a high score can accompany a wrong variant, a missing currency or an expired price. Check when the source was observed and compare each critical field with the current offer.",
+      "An answer below 0.7 does not count towards your plan. A high score can still come with the wrong size, a missing currency or an old price, so check the date and the details that matter to you.",
     ],
     owner:
-      "Ask the integration team to try the exact product URL or barcode. If the answer is still uncertain, leave the field unknown and request human review.",
+      "Try the product’s exact address or its barcode number. If you are still not sure, leave the detail out and ask a person to look.",
+    team: "Set min_confidence between 0 and 1 to change the limit for one request. A lower limit can return a weaker match. A trusted read always needs 0.7 or more.",
   },
 };
 
 const homepage = {
-  title: "Homepage checks",
+  title: "Results of the homepage check",
   topics: HOMEPAGE_REASONS,
-  label: "Check a homepage",
+  label: "Check your homepage",
   href: "/#check",
-  detail: "Enter a public domain to check the initial HTML. You don’t need an account.",
+  detail: "The check is free. You do not need an account.",
 } as const;
 
 const product = {
-  title: "Product lookups",
+  title: "Results of a product lookup, for developers",
   topics: PRODUCT_TOPICS,
-  label: "See how to check one product",
+  label: "See how to look up a product",
   href: "/docs/api/read-product",
-  detail: "Review a sample request and response. Running a product lookup requires API access.",
+  detail:
+    "Your software needs a free account to look up products. The guide shows an example question and answer.",
 } as const;
 
 export const REASON_GROUPS = [homepage, product] as const;
@@ -157,9 +166,10 @@ export function nextCheck(reason: FailureReason) {
 }
 
 export const REASON_SECTIONS = {
-  what: "What the reader saw",
+  what: "What happened",
   impact: "What it means",
   fix: "What to do next",
+  team: "Details for your web team",
 };
 
 export const WHY_MIRROR_PATH = "/why.md";
@@ -188,6 +198,9 @@ export function reasonMarkdown(reason: FailureReason): string {
       page.owner,
       next.detail,
       `[${next.label}](${APP_ORIGIN}${next.href})`,
+      `## ${REASON_SECTIONS.team}`,
+      page.team,
+      `In our data this result is called \`${reason}\`.`,
     ].join("\n\n") + "\n"
   );
 }

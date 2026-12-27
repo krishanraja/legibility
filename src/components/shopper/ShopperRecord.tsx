@@ -1,41 +1,50 @@
-import { useEffect, useRef } from "react";
+import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import {
   STATE_WORDS,
   agentName,
+  assistantsOf,
+  reasonOf,
+  untestedSentence,
   cookieWords,
   groupsOf,
   listHeading,
+  stepQuestion,
   triedSteps,
   typo,
   untriedSteps,
   verdictOf,
-  verdictText,
   visitedWords,
   type Visit,
   type VisitStep,
 } from "@/lib/shopper-view";
-import { STEP_WORDS } from "@/lib/api/shop-visit";
-import { Mark, Pick, Strip } from "./ShopperMarks";
+import { STEP_WORDS, dayWords, listWords } from "@/lib/api/shop-visit";
+import { Mark, OUTCOME_MARK, Pick } from "./ShopperMarks";
 
 /** The width from which the record stands beside the controls and has room to spare. */
 export const WIDE = "(min-width: 64rem)";
 
-/** The named agents a shop's rules keep out, folded away on a narrow screen and open on a wide one. */
-function KeptOut({ names }: { names: string[] }) {
-  const fold = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    // Decided after the page has loaded, so the server and the browser draw the same thing first.
-    if (fold.current && window.matchMedia(WIDE).matches) fold.current.open = true;
-  }, []);
+/** Which assistants the shop's basket setting covers, with every name in full for the web team. */
+function KeptOut({ visit, page }: { visit: Visit; page: string | null }) {
+  const assistants = assistantsOf(visit);
   return (
-    <details className="disclosure agents-out" ref={fold}>
-      <summary>
-        {names.length} named agents are kept out
-        <Plus aria-hidden />
-      </summary>
-      <p>{names.join(", ")}</p>
-    </details>
+    <>
+      {assistants.length > 0 && (
+        <p className="why small-print">
+          The request is addressed to {listWords(assistants)}, among others.
+        </p>
+      )}
+      <details className="disclosure agents-out">
+        <summary>
+          Details for your web team
+          <Plus aria-hidden />
+        </summary>
+        <p>
+          The rule is in the shop’s robots.txt file{page ? ` and covers ${page}` : ""}. It applies
+          to {listWords(visit.keptOut)}.
+        </p>
+      </details>
+    </>
   );
 }
 
@@ -51,6 +60,7 @@ function CheckedStep({
   last: boolean;
 }) {
   const stopsHere = step.state === "shut";
+  const reason = reasonOf(step.why);
   return (
     <li
       className={`step s-${step.state}${first ? " no-up" : ""}${last || stopsHere ? " no-down" : ""}`}
@@ -60,13 +70,12 @@ function CheckedStep({
       </span>
       <div className="step-body">
         <p className="step-line">
-          <span className="n">{step.n}</span>
-          <span className="name">{typo(step.step)}</span>
+          <span className="name">{stepQuestion(step.step)}</span>
           <span className="state">{STATE_WORDS[step.state]}</span>
         </p>
-        <p className="why small-print">{typo(step.why)}</p>
+        <p className="why small-print">{reason.text}</p>
         {stopsHere && step.step === STEP_WORDS.basket_rules && visit.keptOut.length > 0 && (
-          <KeptOut names={visit.keptOut} />
+          <KeptOut visit={visit} page={reason.page} />
         )}
       </div>
     </li>
@@ -74,30 +83,26 @@ function CheckedStep({
 }
 
 /**
- * One visit, line by line: the result, then the steps the shopper checked with the reason it
- * recorded at each, then the steps it left untried, then where and as whom it went.
+ * One shop's result: the answer in a sentence, then each check as a question with its answer and
+ * the reason, then the checks we did not make, then the details of the test.
  */
 export function RecordSheet({ visit }: { visit: Visit }) {
   const said = verdictOf(visit);
   const tried = triedSteps(visit);
   const untried = untriedSteps(visit);
-  const oneReason = untried.every((s) => s.why === untried[0]?.why);
   const cookie = cookieWords(visit);
   return (
-    <article className="sheet" aria-label={`Record of the visit to ${visit.shop}`}>
+    <article className="sheet" aria-label={`Result for ${visit.shop}`}>
       <header className="verdict">
-        <p className="v-shop">
-          <span className="v-name">{visit.shop}</span>
-          <Strip visit={visit} />
-        </p>
+        <p className="v-shop">{visit.shop}</p>
         {(visit.product || visit.visitedAt) && (
           <p className="v-meta small-print">
-            {visit.product && <span>{typo(visit.product)}</span>}
-            {visit.visitedAt && <span>Visited {visitedWords(visit.visitedAt)}</span>}
+            {visit.product && <span>Product tested: {typo(visit.product)}</span>}
+            {visit.visitedAt && <span>Tested on {dayWords(visit.visitedAt.slice(0, 10))}</span>}
           </p>
         )}
         <h2 className="v-head" id="verdict-head" tabIndex={-1}>
-          {verdictText(visit)}
+          {said.headline}
         </h2>
         {said.sub.map((sentence) => (
           <p className="v-sub" key={sentence}>
@@ -110,22 +115,8 @@ export function RecordSheet({ visit }: { visit: Visit }) {
         <section className="part part-checked" aria-labelledby="part-checked">
           <div className="part-head">
             <h3 className="part-name" id="part-checked">
-              Checked in this trial
+              What our test shopper could do
             </h3>
-            <p className="key small-print" aria-hidden="true">
-              <span>
-                <Mark state="open" />
-                open
-              </span>
-              <span>
-                <Mark state="unclear" />
-                unclear
-              </span>
-              <span>
-                <Mark state="shut" />
-                shut
-              </span>
-            </p>
           </div>
           <ol className="steps">
             {tried.map((step, i) => (
@@ -141,36 +132,19 @@ export function RecordSheet({ visit }: { visit: Visit }) {
         </section>
       )}
 
-      {untried.length > 0 && (
-        <section className="part part-untried" aria-labelledby="part-untried">
-          <div className="part-head">
-            <h3 className="part-name" id="part-untried">
-              Not tried in this trial
-            </h3>
-          </div>
-          <ol className="untried">
-            {untried.map((step) => (
-              <li key={step.n}>
-                <Mark state="not_tried" />
-                <span className="n">{step.n}</span>
-                <span className="name">{typo(step.step)}</span>
-                {!oneReason && <span className="why small-print">{typo(step.why)}</span>}
-              </li>
-            ))}
-          </ol>
-          {oneReason && <p className="untried-why small-print">{typo(untried[0]!.why)}</p>}
-        </section>
+      {untried.length > 0 && tried.length > 0 && (
+        <p className="part untried small-print">{untestedSentence(untried)}</p>
       )}
 
       <details className="disclosure about">
         <summary>
-          About this visit
+          More about this test
           <Plus aria-hidden />
         </summary>
         <dl className="kv small-print">
           {visit.page && /^https?:\/\//.test(visit.page) && (
             <div>
-              <dt>page</dt>
+              <dt>Product page</dt>
               <dd>
                 <a href={visit.page} rel="noopener noreferrer nofollow">
                   {visit.page}
@@ -178,22 +152,34 @@ export function RecordSheet({ visit }: { visit: Visit }) {
               </dd>
             </div>
           )}
+          {visit.visitedAt && (
+            <div>
+              <dt>Time</dt>
+              <dd>{visitedWords(visit.visitedAt)}</dd>
+            </div>
+          )}
           {visit.shopper && (
             <div>
-              <dt>shopper</dt>
-              <dd>{agentName(visit.shopper)}, its real name</dd>
+              <dt>Test shopper</dt>
+              <dd>A computer program that told the shop its name, {agentName(visit.shopper)}.</dd>
             </div>
           )}
           {cookie && (
             <div>
-              <dt>cookie box</dt>
+              <dt>Cookie message</dt>
               <dd>{cookie}</dd>
             </div>
           )}
           <div>
-            <dt>link</dt>
+            <dt>Share</dt>
             <dd>
-              <a href={`#shop=${encodeURIComponent(visit.shop)}`}>a link that opens this record</a>
+              <a href={`#shop=${encodeURIComponent(visit.shop)}`}>Link to this result</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Your shop?</dt>
+            <dd>
+              <Link to="/takedown">Ask us to remove this result</Link>
             </dd>
           </div>
         </dl>
@@ -202,13 +188,13 @@ export function RecordSheet({ visit }: { visit: Visit }) {
   );
 }
 
-/** What stands over the list of every shop: the list asked for, or why a typed shop has no record. */
+/** What stands over the list of every shop: the list asked for, or why a typed shop has no result. */
 export type ListHead =
   | { kind: "all" }
   | { kind: "missing"; shop: string }
   | { kind: "odd"; typed: string };
 
-/** Every shop on the page, grouped by how its visit went, each one a control that opens its record. */
+/** Every shop on the page, grouped by how its test went, each one a control that opens its result. */
 export function ShopList({
   visits,
   head,
@@ -224,32 +210,32 @@ export function ShopList({
   const n = visits.length;
   const shops = `${n} ${n === 1 ? "shop" : "shops"}`;
   return (
-    <article className="sheet sheet-index" aria-label={`The ${shops} in the trial`}>
+    <article className="sheet sheet-index" aria-label={`Results for ${shops}`}>
       <header className="verdict">
         {head.kind === "missing" && (
           <>
-            <p className="v-shop">
-              <span className="v-name">{head.shop}</span>
-            </p>
+            <p className="v-shop">{head.shop}</p>
             <h2 className="v-head" id="verdict-head" tabIndex={-1}>
-              There is no record for this shop here.
+              We do not have a result to show for this shop.
             </h2>
             <p className="v-sub">
-              This page holds results for the {shops} in the trial. Visits on request are not open
-              yet.
+              So far we show results for {shops}, listed below. We cannot test a shop on request
+              yet. You can still <a href="#own-shop">check your own basket setting</a>, or{" "}
+              <Link to="/check" hash="check">
+                run our free check of your homepage
+              </Link>
+              .
             </p>
           </>
         )}
         {head.kind === "odd" && (
           <>
-            <p className="v-shop">
-              <span className="v-name">{head.typed}</span>
-            </p>
+            <p className="v-shop">{head.typed}</p>
             <h2 className="v-head" id="verdict-head" tabIndex={-1}>
-              No shop of that name is among the {n} in the trial.
+              We could not find that shop in our list.
             </h2>
             <p className="v-sub">
-              Type the shop’s web address, for example {example}, or pick one of the {shops} below.
+              Please type the shop’s web address, for example {example}, or pick a shop below.
             </p>
           </>
         )}
@@ -258,31 +244,24 @@ export function ShopList({
             <h2 className="v-head" id="verdict-head" tabIndex={-1}>
               {listHeading(visits)}
             </h2>
-            <p className="v-sub">
-              Pick a shop to read its record. The marks beside each name are its steps, in order.
-            </p>
+            <p className="v-sub">Pick a shop to see its result.</p>
           </>
         )}
       </header>
       {groupsOf(visits).map((group) => (
         <section className="outcome" key={group.key} aria-label={group.title}>
           <h3 className="outcome-head">
-            <Mark
-              state={
-                group.outcome === "stopped" ? "shut" : group.outcome === "open" ? "open" : "unclear"
-              }
-            />
+            <Mark state={OUTCOME_MARK[group.outcome]} />
             <span>{group.title}</span>
             <span className="outcome-n">
               {group.visits.length}
               <span className="sr-only"> {group.visits.length === 1 ? "shop" : "shops"}</span>
             </span>
           </h3>
-          {group.note && <p className="outcome-note small-print">{group.note}</p>}
           <ul className="index">
             {group.visits.map((visit) => (
               <li key={visit.shop}>
-                <Pick visit={visit} onPick={onPick} />
+                <Pick visit={visit} words={group.outcome === "unclear"} onPick={onPick} />
               </li>
             ))}
           </ul>

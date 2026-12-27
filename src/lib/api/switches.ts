@@ -15,14 +15,14 @@ const SWITCHES = {
   lookup: "LEGIBILITY_LOOKUP",
   /** Checking a deal between two companies' agents. It also needs LEGIBILITY_SIGNING_KEY. */
   deals: "LEGIBILITY_DEALS",
-  /** The free answer on where our own AI shopper stopped at a shop, over REST and MCP, with no key. */
+  /** The front page of shop tests, and the free answer about one shop over REST and MCP, with no key. */
   visits: "LEGIBILITY_VISITS",
   /** The made-up shops where an AI agent practises. It also needs a key (src/practice/pass.server.ts). */
   practice: "LEGIBILITY_PRACTICE",
 } as const;
 
-/** Opened to everybody, with Krish's yes on the day it opened: practice on 27 December 2026. */
-const OPENED: ReadonlySet<string> = new Set(["practice"]);
+/** Opened to everybody, each with Krish's yes on the day: practice and visits on 27 December 2026. */
+const OPENED: ReadonlySet<string> = new Set(["practice", "visits"]);
 
 /** Read when asked, never at start-up: the setting can change without a new build. */
 export const isOn = (name: keyof typeof SWITCHES) => {

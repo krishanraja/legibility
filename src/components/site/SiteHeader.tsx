@@ -50,31 +50,28 @@ export function SiteHeader() {
   const links = (
     <>
       {/*
-        "Check a site" first: the free verdict is the primary action of the whole site and was
-        reachable only by scrolling the front page. Docs stay, one place further along,
-        for the secondary audience llms.txt names.
+        The free check comes first, because it is the one thing any visitor can do here at once.
+        Each name says what the page is to somebody who has never seen the site. What is for
+        people who write software says so, and stands last.
       */}
       <a href="/#check" onClick={close}>
-        Check a site
+        Check your homepage
       </a>
       <Link to="/readability" onClick={close}>
-        The index
+        Weekly results
       </Link>
       <Link to="/why" onClick={close}>
-        The findings
+        Help with results
       </Link>
       <Link to="/practice" onClick={close}>
-        Practice
+        Practice shops
       </Link>
       <Link to="/docs" onClick={close}>
-        Docs
+        For developers
       </Link>
       <a href="/#pricing" onClick={close}>
-        Pricing
+        Prices
       </a>
-      <Link to="/docs/mcp" onClick={close}>
-        MCP
-      </Link>
       {account}
     </>
   );
@@ -113,7 +110,7 @@ export function SiteHeader() {
           <nav className="public-header-desktop site-nav">{links}</nav>
           {/* On a phone the account action stays in the bar when there is room for it. */}
           <span className="site-bar-account">{account}</span>
-          {/* Mobile: a hamburger toggles the same nav so sign-in, docs, pricing and mcp are reachable. */}
+          {/* Mobile: a hamburger toggles the same nav so every page in it is reachable. */}
           <button
             type="button"
             ref={toggle}

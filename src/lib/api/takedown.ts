@@ -3,10 +3,10 @@ import { privateReference } from "./public-reference";
 import { normaliseDomainInput } from "./readability";
 
 export const takedownErrors = {
-  email: "Enter an email address, such as you@company.com.",
-  url: "Enter a public domain or page address without sign-in details or private links.",
-  reason: "Explain what you want us to review in up to 4,000 characters.",
-  request_id: "We could not verify this request. Reload the page and try again.",
+  email: "Please enter your email address, such as you@company.com.",
+  url: "Please enter the web address of a public page, such as yourshop.co.uk.",
+  reason: "Please tell us what is wrong or what to remove, in up to 4,000 characters.",
+  request_id: "Something went wrong. Please reload the page and try again.",
 };
 
 function publicPage(value: string) {

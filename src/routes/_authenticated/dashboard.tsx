@@ -83,7 +83,7 @@ function DashboardNav({ owner }: { owner: string }) {
   );
   const { data: admin, loading } = useDashboardRead(read);
   const destinations = [
-    { to: "/dashboard", label: "Overview" },
+    { to: "/dashboard", label: "Your sites" },
     { to: "/dashboard/keys", label: "API keys" },
     { to: "/dashboard/usage", label: "Usage" },
     { to: "/dashboard/billing", label: "Billing" },

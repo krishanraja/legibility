@@ -53,10 +53,10 @@ export function renderVerdictEmail(v: VerdictEmailInput, origin: string): Render
   const explanation = v.readable
     ? hasMarkupIssue(v.detail)
       ? MIXED_GUIDANCE
-      : "We found markup in the initial HTML. This homepage check cannot verify individual products, prices or stock."
+      : "Your homepage has the basic details we look for. We did not check your product pages, prices or stock."
     : hasProductIssue(v.detail)
       ? PRODUCT_COPY
-      : (v.reason && REASON_COPY[v.reason]) || "The result was inconclusive.";
+      : (v.reason && REASON_COPY[v.reason]) || "We could not finish the check.";
 
   const fix = v.readable
     ? null
@@ -69,27 +69,28 @@ export function renderVerdictEmail(v: VerdictEmailInput, origin: string): Render
   // Links contain no address, hostname or signature. The same targets are
   // available in plain text, even when a client strips the HTML.
   const guide = fix ? `${origin}/why/${v.reason}` : null;
-  const finding = verdictLabel(v.readable, v.reason, v.detail) + (v.reason ? ` (${v.reason})` : "");
+  const finding = verdictLabel(v.readable, v.reason, v.detail);
+  // The exact finding, for whoever the reader passes the email on to.
+  const team = `${v.detail} (${v.method}${v.reason ? `, ${v.reason}` : ""})`;
   const scope =
-    "This check covers the homepage before scripts run. It cannot predict what an AI assistant will cite.";
-  const requested = "You received this email because you asked for this read at legibility.io.";
+    "We only checked this one page. We cannot say whether an AI assistant will recommend you.";
+  const requested = "You asked us to email you this result at legibility.io.";
   const text = [
     verdictLine,
     "",
     explanation,
-    ...(fix ? ["", "What to check next", fix, `Guide to this finding  ${guide}`] : []),
+    ...(fix ? ["", "What to do", fix, `More about this result  ${guide}`] : []),
     "",
-    "Your check",
-    `  host      ${v.host}`,
-    `  verdict   ${finding}`,
-    `  method    ${v.method}`,
-    `  evidence  ${v.detail}`,
-    `  checked   ${checked}`,
+    "Your result",
+    `  Website            ${v.host}`,
+    `  Result             ${finding}`,
+    `  Checked            ${checked}`,
+    `  For your web team  ${team}`,
     "",
     scope,
     "",
-    `How the bot works  ${origin}/about/bot`,
-    `What the check covers  ${origin}/#method`,
+    `Our visits to your site  ${origin}/about/bot`,
+    `How the check works  ${origin}/#method`,
     "",
     requested,
     `How we use your email  ${origin}/privacy`,
@@ -111,17 +112,16 @@ export function renderVerdictEmail(v: VerdictEmailInput, origin: string): Render
 <p style="margin:0 0 28px"><img src="${escapeHtml(origin)}/email/legibility-logo-black.png" width="206" height="56" alt="Legibility" style="display:block;border:0;width:206px;height:56px"></p>
 <h1 style="font-size:28px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0 0 16px;${wrap}">${escapeHtml(verdictLine)}</h1>
 <p style="margin:0 0 16px">${escapeHtml(explanation)}</p>
-${fix && guide ? `<p style="margin:0 0 16px"><strong>What to check next.</strong> ${escapeHtml(fix)}<br>${link(guide, "Guide to this finding")}</p>` : ""}
+${fix && guide ? `<p style="margin:0 0 16px"><strong>What to do.</strong> ${escapeHtml(fix)}<br>${link(guide, "More about this result")}</p>` : ""}
 <table style="table-layout:fixed;border-collapse:collapse;border-top:3px solid #0B0B0B;border-bottom:3px solid #0B0B0B;margin:24px 0;width:100%">
-<caption style="text-align:left;padding-bottom:8px;font-weight:700">Your check</caption>
-${row("Host", v.host)}
-${row("Verdict", finding)}
-${row("Method", v.method)}
-${row("Evidence", v.detail)}
+<caption style="text-align:left;padding-bottom:8px;font-weight:700">Your result</caption>
+${row("Website", v.host)}
+${row("Result", finding)}
 ${row("Checked", checked)}
+${row("For your web team", team)}
 </table>
 <p style="color:#595959;font-size:14px;margin:0 0 8px">${scope}</p>
-<p style="font-size:14px;margin:0 0 20px">${link(`${origin}/about/bot`, "How the bot works")}<br>${link(`${origin}/#method`, "What the check covers")}</p>
+<p style="font-size:14px;margin:0 0 20px">${link(`${origin}/about/bot`, "Our visits to your site")}<br>${link(`${origin}/#method`, "How the check works")}</p>
 <p style="color:#595959;font-size:14px;margin:0;border-top:3px solid #0B0B0B;padding-top:16px">${requested}<br>${link(`${origin}/privacy`, "How we use your email")}</p>
 </div></body></html>`;
 

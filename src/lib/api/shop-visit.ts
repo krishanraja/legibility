@@ -1,7 +1,12 @@
-// What happened when our own AI shopper tried to buy from a shop, and the answer an agent gets when
-// it asks. The shopper lives in legibility-worker (docs/SHOPPER.md there). It gives its real name,
-// obeys the shop's rules for robots and never disguises itself, so each visit is one named shopper's
+// What happened when our test shopper went to a shop, and the answer an AI assistant gets when it
+// asks. The shopper lives in legibility-worker (docs/SHOPPER.md there). It gives its real name,
+// follows the shop's robots.txt and never disguises itself, so each visit is one named shopper's
 // experience and nothing more.
+//
+// The words are for somebody who runs a shop's online sales and is not technical. Say "our test
+// shopper", "website settings" and "automated visitors". Do not say agent, machine, crawler or
+// structured data. Asked to stay out is a request: some AI assistants do not follow it, so never
+// say that a shop blocks one.
 import { z } from "zod";
 
 export const STEPS = [
@@ -16,13 +21,24 @@ export const STEPS = [
 export type Step = (typeof STEPS)[number];
 
 export const STEP_WORDS: Readonly<Record<Step, string>> = {
-  let_in: "Let in",
-  product: "Product named",
-  price: "Price shown",
-  buy: "Buy button found",
-  basket_rules: "Basket open to machines",
-  basket: "Item in the basket",
-  checkout: "Checkout reached as a guest",
+  let_in: "Open the product page",
+  product: "Read the product name",
+  price: "Read the price",
+  buy: "Find the buy button",
+  basket_rules: "Be allowed to open the basket",
+  basket: "Put the product in the basket",
+  checkout: "Reach the checkout without an account",
+};
+
+/** The few words for a step inside a sentence, as in "we were not sure about the price". */
+export const STEP_SHORT: Readonly<Record<Step, string>> = {
+  let_in: "the product page",
+  product: "the product name",
+  price: "the price",
+  buy: "the buy button",
+  basket_rules: "the basket",
+  basket: "adding to the basket",
+  checkout: "the checkout",
 };
 
 /** Shop software the shopper can recognise. "unknown" never means "not on Shopify". */
@@ -94,7 +110,7 @@ export const visitRow = z
 export type VisitRow = z.infer<typeof visitRow>;
 
 export const VISIT_LIMITS =
-  "One visit to one product page, by one shopper that gave its real name, obeyed the shop's rules for robots and did not disguise itself. Another agent may be treated differently, and the shop may have changed since. Unclear means the shopper could not tell. It is not a fault.";
+  "One test of one product page, by our own test shopper. It gave its real name and followed the shop's robots.txt file. Another AI assistant may be treated differently, or may not follow that file, and the shop may have changed since. Unclear means we could not tell. It does not mean something is wrong.";
 
 export interface BuyAnswer {
   shop: string;
@@ -120,10 +136,32 @@ export interface BuyAnswer {
   limits: string;
 }
 
-const list = (names: string[]) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
-/** The answer for a shop that asked to be left out. It is not "not visited", which would be untrue. */
+/** "26 December 2026" for a day written as 2026-12-26. */
+export function dayWords(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${date} ${MONTHS[month! - 1]} ${year}`;
+}
+
+/** "a", "a and b" or "a, b and c". */
+export const listWords = (parts: string[], word = "and") =>
+  parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} ${word} ${parts.at(-1)}`;
+
+/** The answer for a shop that asked to be left out. It is not "not tested", which would be untrue. */
 export const hiddenAnswer = (shop: string): BuyAnswer => ({
   shop,
   visited: false,
@@ -139,13 +177,13 @@ export function buyAnswer(shop: string, visit: VisitRow | null, now = Date.now()
       shop,
       visited: false,
       can_buy: "not_known",
-      answer: `We have not visited ${shop}. That says nothing about the shop, good or bad.`,
+      answer: `We have not tested ${shop}. That says nothing about the shop, good or bad.`,
       limits: VISIT_LIMITS,
     };
-  const day = visit.at.slice(0, 10);
+  const day = dayWords(visit.at.slice(0, 10));
   const old = Math.max(0, Math.floor((now - Date.parse(visit.at)) / 86_400_000));
   const named = (state: string) =>
-    visit.doors.filter((d) => d.state === state).map((d) => `"${STEP_WORDS[d.step]}"`);
+    visit.doors.filter((d) => d.state === state).map((d) => STEP_SHORT[d.step]);
   const tried = visit.doors.filter((d) => d.state !== "not_tried");
   const shut = visit.doors.find((d) => d.state === "shut");
   const unclear = named("unclear");
@@ -154,22 +192,22 @@ export function buyAnswer(shop: string, visit: VisitRow | null, now = Date.now()
   let can: BuyAnswer["can_buy"];
   if (shut) {
     can = "no";
-    answer = `On ${day} our shopper stopped at "${STEP_WORDS[shut.step]}" at ${shop}. ${shut.why}`;
+    answer = `On ${day} our test shopper had to stop at ${shop}. ${shut.why}`;
   } else if (visit.doors[0]!.state !== "open") {
     can = "not_known";
-    answer = `On ${day} our shopper could not tell whether ${shop} would let it in. ${visit.doors[0]!.why}`;
+    answer = `On ${day} our test shopper could not get far enough to test ${shop}. ${visit.doors[0]!.why}`;
   } else if (!unclear.length && !untried.length) {
     can = "yes";
-    answer = `On ${day} our shopper got through every step at ${shop}, up to the checkout. It did not pay.`;
+    answer = `On ${day} our test shopper reached the checkout at ${shop}. It did not pay.`;
   } else {
     can = "not_known";
     const open = tried.length - unclear.length;
     answer =
-      `On ${day} no step at ${shop} was shut to our shopper: ${open} of the ${tried.length} steps it tried were open` +
-      (unclear.length ? `, and it could not tell at ${list(unclear)}.` : ".") +
-      (untried.length ? ` It did not try ${list(untried)}.` : "");
+      `On ${day} nothing stopped our test shopper at ${shop}. It passed ${open} of the ${tried.length} checks we made.` +
+      (unclear.length ? ` We were not sure about ${listWords(unclear, "or")}.` : "") +
+      (untried.length ? ` We did not test ${listWords(untried, "or")}.` : "");
   }
-  if (old > 7) answer += ` This visit is ${old} days old.`;
+  if (old > 7) answer += ` This test is ${old} days old.`;
   return {
     shop,
     visited: true,
@@ -198,12 +236,13 @@ export function recordLimits(answers: BuyAnswer[]): string[] {
     a.steps?.some((s) => s.step === STEP_WORDS.basket && s.state !== "not_tried"),
   );
   return [
-    "One visit to one product page at each shop, on the day shown beside it.",
-    "The shopper gave its real name and obeyed each shop's rules for robots. It never types, signs in or pays.",
+    "We tested one product at each shop, one time, on the date shown. The shop may have changed since.",
+    "Our test shopper is our own computer program. ChatGPT or another assistant may get a different result.",
+    "Our test shopper always follows a shop's settings. Some AI assistants do not, so a No does not mean that every assistant stays out.",
     pressed
-      ? "Where the shop's rules allowed it, the shopper answered a cookie box and pressed the button that puts the product in the basket. It goes no further than the first page of the checkout."
-      : "The shopper pressed nothing: it did not answer cookie boxes, choose a size or press a buy button. The last two steps, the basket and the checkout, were not tried.",
-    "These shops were chosen because they let a named reader in, so they are friendlier to machines than shops in general.",
-    "Shut is said only where the shop's own rules say no or the shop refused. Where the shopper could not find a thing, or something stood in the way, it says unclear. Unclear is not a fault.",
+      ? "Where the shop's settings allowed it, our test shopper answered the cookie message and pressed the button that adds the product to the basket. It went no further than the first page of the checkout. It never fills in a form or pays."
+      : "Our test shopper did not press anything. It did not answer cookie messages, choose a size, add the product to the basket or go to the checkout.",
+    "We picked shops that allow automated visitors to read their product pages. Other shops may be stricter.",
+    "Some shops also send their product details straight to AI companies. This test does not cover that.",
   ];
 }

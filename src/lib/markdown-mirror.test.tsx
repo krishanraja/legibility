@@ -158,7 +158,9 @@ describe("markdownMirror", () => {
   });
 
   it("keeps product lookup guidance separate from the six homepage outcomes", () => {
-    const [home, products] = markdownMirror("/why.md")!.markdown.split("## Product lookups");
+    const [home, products] = markdownMirror("/why.md")!.markdown.split(
+      "## Results of a product lookup",
+    );
     const productCodes = ["low_confidence", "not_a_product"];
     expect(new Set(REASON_PAGE_ORDER)).toEqual(new Set(FAILURE_REASONS));
     expect(REASON_PAGE_ORDER).toHaveLength(8);

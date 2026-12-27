@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-// The server side of the front page that shows where our own AI shopper stopped. The rules live in
+// The server side of the front page that shows what our own test shopper could do at each shop. The rules live in
 // shop-visit.server.ts.
 
 /** The record to draw, or null while LEGIBILITY_VISITS is off and the homepage shows. */

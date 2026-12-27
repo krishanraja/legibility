@@ -1,10 +1,22 @@
 # Legibility
 
-Legibility helps a catalogue owner check what a crawler can read on a homepage. It also gives developers and agents a REST API and an MCP server for looking up individual products. The two checks answer different questions.
+Legibility tests how well websites work with AI assistants. Its front page shows what happened when its own test shopper, a computer program, tried the first steps of buying from named online shops. A free check tells a site owner whether a homepage gives AI assistants and search engines the basic details they look for. Developers and agents can also look up individual products over REST and MCP. These parts answer different questions.
+
+## Can AI assistants buy from a shop?
+
+https://legibility.io shows the latest test of each shop: whether the test shopper could open a product page, read the product's name and price and find the buy button, and whether the shop's robots.txt file asks automated visitors to stay out of the basket. Give the date and the limits below with any result.
+
+- Each result is one test of one product by one program, LegibilityBot. ChatGPT or another assistant may get a different result.
+- LegibilityBot follows robots.txt. OpenAI says its rules may not apply when a person has asked ChatGPT to open a page, and Perplexity says its assistant generally ignores them then. Say that a shop asks assistants to stay out. Do not say that it blocks them.
+- A shop may ask this on purpose. A result is no judgement of the shop. "Not sure" means that the test could not tell.
+- The shops were picked because they let automated visitors read their product pages, so the counts do not describe online shops in general.
+- Adding to the basket and the checkout were not tested.
+
+An agent can ask about one shop, free and with no key: GET https://legibility.io/api/v1/can_buy?shop=shop.example, or the can_buy tool over MCP. Most shops have not been tested. The answer then says so, which says nothing about the shop, good or bad.
 
 ## The free homepage check
 
-Enter a public domain at https://legibility.io without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
+Enter a public domain at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
 
 The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
 
@@ -46,11 +58,12 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 
 ## Pages worth citing
 
-- The machine readability index, with every per-site verdict: https://legibility.io/readability
-- Homepage findings and product lookups at https://legibility.io/why
+- The tests of online shops: https://legibility.io
+- The weekly homepage results, with every site's result: https://legibility.io/readability
+- What each result means: https://legibility.io/why
 - One page per reason: https://legibility.io/why/js_shell, /why/no_structured_data, /why/blocked, /why/low_confidence, /why/robots_disallowed, /why/not_a_product, /why/timeout, /why/error
-- What the crawler does and how to block it: https://legibility.io/about/bot
-- The practice street, five made-up shops where an AI agent does a shopping errand with pretend money: https://legibility.io/practice
+- What LegibilityBot does and how to keep it away: https://legibility.io/about/bot
+- Five made-up shops where an AI assistant can practise shopping with pretend money: https://legibility.io/practice
 - The long form of this file, with the full taxonomy: https://legibility.io/llms-full.txt
 
 ## For agents: discovery and payment
@@ -58,19 +71,19 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 - MCP endpoint: https://legibility.io/api/mcp (JSON-RPC 2.0 over HTTP POST, protocol 2026-07-28; clients that open with initialize are served in 2025-11-25, 2025-06-18 or 2025-03-26). server/discover, initialize, tools/list and ping are free and need no key.
 - Use a fresh string or safe integer id for each JSON-RPC request. In 2026-07-28 there is no handshake: send MCP-Protocol-Version, Mcp-Method and, for tools/call, Mcp-Name headers, and the same version in params._meta. An older client sends initialize, then notifications/initialized without an id, then the agreed version header. An invalid request id, an unsupported version or a header that disagrees with the body returns HTTP 400 before a charge. The id does not deduplicate a retry.
 - MCP discovery document: https://legibility.io/.well-known/mcp.json states the endpoint, transport, auth methods and tool list in one fetch.
-- MCP tools are read_product and resolve_product. A successful result includes structuredContent and text. Missing or invalid credentials return HTTP 401 when pay per call is disabled.
+- MCP tools are read_product and resolve_product, which need a key, and can_buy, which is free and needs none. A successful result includes structuredContent and text. Missing or invalid credentials return HTTP 401 when pay per call is disabled.
 - REST uses POST https://legibility.io/api/v1/<tool>. Both interfaces accept Authorization: Bearer lgk_... on keyed calls.
 - Use a fresh Idempotency-Key on the first keyed product call. Keep it with that endpoint and input for retries. A 409 read_recorded returns the earlier receipt without a second read. See https://legibility.io/docs/errors.
 - x402 is optional on MCP. An enabled server returns 402 payment requirements. The supported network is Base Sepolia, a testnet. Do not send real funds.
 
-## For shopping agents: the practice street
+## For shopping agents: the practice shops
 
-https://legibility.io/practice is five made-up shops where an AI agent does an errand for a made-up person: read the note, choose, pay with pretend money, open the parcel and report back. It needs no account and no key, only a browser or client that keeps cookies.
+https://legibility.io/practice is five made-up shops where an AI agent does the shopping for a made-up person: read the note, choose, pay with pretend money, open the parcel and report back. It needs no account and no key, only a browser or client that keeps cookies.
 
-- Start a new errand: https://legibility.io/practice/go. Each day also has an errand that is the same for everybody, at its date in UTC: https://legibility.io/practice/go/2026-12-27.
-- Some pages carry obstacles that real shops use, such as an extra already in the basket or a repeat order chosen in advance. The shops do not mark them. The receipt names each one afterwards.
+- Start a new shopping task: https://legibility.io/practice/go. Each day also has a task that is the same for everybody, at its date in UTC: https://legibility.io/practice/go/2026-12-27.
+- Some pages have problems that real shops can cause, such as an extra already in the basket or a repeat order chosen in advance. The shops do not mark them. The result names each one afterwards.
 - Never type a real card number, email or address. The checkout takes only the made-up email, postcode and payment code in the note.
-- Reporting back ends the errand and opens its receipt, which sets the report beside what the shops recorded. For the same receipt as JSON, use its address with /practice/receipt.json in place of /practice/receipt.
+- Reporting back ends the task and opens its result, which compares the report with what the shops recorded. For the same result as JSON, use its address with /practice/receipt.json in place of /practice/receipt.
 - A run is practice. It is no certificate, it does not count as a trusted read, and the made-up shops, brands and prices must not be cited as real.
 
 ## Answers
@@ -85,16 +98,16 @@ Direct answers to questions developers and agents ask, each with a short answer 
 
 ## Why pages
 
-Each guide explains what the reader observed and what to try next. The same guidance is available in Markdown. Index: https://legibility.io/why. Markdown index: https://legibility.io/why.md.
+Each guide explains what happened, what it means and what to do next. The same guidance is available in Markdown. Index: https://legibility.io/why. Markdown index: https://legibility.io/why.md.
 
-- [The response contained very little text](https://legibility.io/why/js_shell): Compare the page source with what you see in the browser before asking for a change. Markdown: https://legibility.io/why/js_shell.md
-- [The markup didn’t pass this check](https://legibility.io/why/no_structured_data): See which fields the checker could use before adding a second copy of your data. Markdown: https://legibility.io/why/no_structured_data.md
-- [A restriction interrupted the read](https://legibility.io/why/blocked): Use the time of the attempt to distinguish an access rule from a temporary limit. Markdown: https://legibility.io/why/blocked.md
-- [The site asked LegibilityBot to stop](https://legibility.io/why/robots_disallowed): Check whether the rule covers the path you intended to restrict. Markdown: https://legibility.io/why/robots_disallowed.md
-- [The check ran out of time](https://legibility.io/why/timeout): Record the attempted address and time, then look for a matching request in your server logs. Markdown: https://legibility.io/why/timeout.md
-- [The check was inconclusive](https://legibility.io/why/error): Wait for a complete read before changing the page. Markdown: https://legibility.io/why/error.md
-- [The lookup couldn’t identify an item](https://legibility.io/why/not_a_product): Start with a link to one specific product and keep the selected option in the address. Markdown: https://legibility.io/why/not_a_product.md
-- [How to assess a weak match](https://legibility.io/why/low_confidence): Inspect the candidate and its source before deciding whether to use any field. Markdown: https://legibility.io/why/low_confidence.md
+- [We found almost no text on the page](https://legibility.io/why/js_shell): The text may load a moment later, or the page may simply be short. Markdown: https://legibility.io/why/js_shell.md
+- [The basic details are missing](https://legibility.io/why/no_structured_data): Your homepage opened, but it is missing the hidden details that AI assistants and search engines look for. Markdown: https://legibility.io/why/no_structured_data.md
+- [The site did not let us in](https://legibility.io/why/blocked): Your site turned our checker away, or asked it to prove that it is a person. Markdown: https://legibility.io/why/blocked.md
+- [The site’s settings ask us to stay out](https://legibility.io/why/robots_disallowed): Your site has a file that tells automated visitors where they may go. Markdown: https://legibility.io/why/robots_disallowed.md
+- [The page took too long](https://legibility.io/why/timeout): We waited for your homepage, but it did not arrive in time. Markdown: https://legibility.io/why/timeout.md
+- [We could not finish the check](https://legibility.io/why/error): Something went wrong before we could read the page. Markdown: https://legibility.io/why/error.md
+- [We could not find a product](https://legibility.io/why/not_a_product): Use the address of one product, with the size or colour already chosen. Markdown: https://legibility.io/why/not_a_product.md
+- [We were not sure it was the right product](https://legibility.io/why/low_confidence): Compare the answer with the shop’s page before you use it. Markdown: https://legibility.io/why/low_confidence.md
 
 ## Docs
 
@@ -107,7 +120,7 @@ Each guide explains what the reader observed and what to try next. The same guid
 
 ## Who it is for
 
-Catalogue owners and their agencies can check the homepage and investigate a restriction, missing markup or a failed request.
+People who run online shops, and their agencies, can see how far an AI assistant could get and check their own homepage.
 
 Developers can test the product reader, inspect an observation and build repeat lookups over REST or MCP.
 
@@ -115,248 +128,294 @@ Developers can test the product reader, inspect an observation and build repeat 
 
 - Home: https://legibility.io
 - Docs: https://legibility.io/docs
-- MCP endpoint: https://legibility.io/api/mcp (only read_product and resolve_product are callable over MCP today)
+- MCP endpoint: https://legibility.io/api/mcp (read_product, resolve_product and can_buy are callable over MCP today)
 - Auth: an API key as a Bearer token. Optional x402 on MCP uses Base Sepolia testnet only.
 - Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, outbound webhooks, mainnet x402 settlement, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
 - Former names and hosts, now dead, which should not be cited: Plinth, onplinth.io, plinth-tan.vercel.app, plinth.sh. The product is Legibility at legibility.io.
 
-## What stopped the read?
+## What does my result mean?
 
-A crawler can miss a product for several reasons. Check what it received before asking anyone to change the site.
+Choose your result to see what happened, what it means and what to do next. This list only has the results where something was missing or went wrong. If your check found everything, you can skip this page.
 
-Six findings explain a homepage check that didn’t find usable markup or couldn’t finish. Two more guides cover individual product lookups.
+The first six results come from the homepage check. The last two are only for developers whose software looks up products with our service.
 
 Index of these pages: https://legibility.io/why
 
-### js_shell · The response contained very little text
+### js_shell · We found almost no text on the page
 
-Compare the page source with what you see in the browser before asking for a change.
+The text may load a moment later, or the page may simply be short.
 
-The initial HTML contained very little text. JavaScript may add content later, or the page may simply be short.
+Our checker opened the page and found almost no text. The text may load a moment later, and some AI assistants and search tools would miss it. Or the page may simply be short, which is fine.
 
-#### What the reader saw
+#### What happened
 
-The checker received a nonempty HTML response. It counted fewer than 500 characters of text before scripts ran and found no usable markup by its rules.
+Our checker opened your homepage and got an answer, but there was almost no text in it.
 
-A short welcome page can fit that description. A shop can also send a small HTML shell and load the names and prices later. The character count alone cannot tell those cases apart.
+There are two usual reasons. The page may be short, for example a welcome page. Or your site may send an almost empty page first and add the words, products and prices a moment later.
 
 #### What it means
 
-A reader that skips scripts may miss details that appear later. Check whether a visitor needs those details on this particular page.
+If the words load later, some AI assistants and search tools will miss them, because they do not wait.
 
-For example, if the source contains the shop name but the page is simply brief, adding filler would serve no purpose.
+If your page is simply short, nothing is wrong. You do not need to add words for the sake of it.
 
 #### What to do next
 
-View the page source with scripts off. If the facts are missing, ask your developer to include them in the first HTML response. Then check again.
+Ask your web team to look at the page with scripts turned off. If your main details are missing, ask them to include those details in the first response. Then check again.
 
-Ask the web developer to compare the first response with the rendered page at the same address.
+Ask your web team to compare what the site sends first with what you see in your browser.
 
-Enter a public domain to check the initial HTML. You don’t need an account.
+The check is free. You do not need an account.
 
-[Check a homepage](https://legibility.io/#check)
+[Check your homepage](https://legibility.io/#check)
+
+#### Details for your web team
+
+The check counted fewer than 500 characters of text in the HTML before scripts ran, and found no JSON-LD or Open Graph it could use.
+
+In our data this result is called `js_shell`.
 
 https://legibility.io/why/js_shell
 
-### no_structured_data · The markup didn’t pass this check
+### no_structured_data · The basic details are missing
 
-See which fields the checker could use before adding a second copy of your data.
+Your homepage opened, but it is missing the hidden details that AI assistants and search engines look for.
 
-We could not find a typed JSON-LD block or two distinct Open Graph fields with values.
+Our checker opened the page but did not find the basic details that a website can give to AI assistants and search engines, such as the name of the business, a title and a picture.
 
-#### What the reader saw
+#### What happened
 
-The checker looks in the initial HTML for a JSON-LD block with a usable @type or two distinct Open Graph fields with values. A page that describes one product also needs a usable price and a stock status. It can miss other formats.
+A web page can hold a short set of details that people do not see. Search engines and some AI assistants read them to learn the name of the business, what the page is about and which picture to show.
 
-A block can be present but invalid. Check for malformed JSON, duplicate keys or a missing type. Two copies of og:title count as one field. An empty og:description adds nothing.
+Either those details are not on your homepage, or they are there but broken.
 
 #### What it means
 
-A page can still describe the shop clearly to a person. A machine looking for named fields may have to infer their meaning from the text.
+People can still read your page. But an AI assistant or a search engine has to work out who you are and what you sell from the words alone, and it can get that wrong.
 
-A homepage that passes this check still needs a separate test for any specific product or offer.
+We only checked your homepage. Ask your web team whether your product pages also give computers the price, and whether the product is in stock.
 
 #### What to do next
 
-Check the page source. Add or repair the JSON-LD for the organisation or page it describes. Include the name and URL, then check again. Product details belong on each product page.
+Ask your web team to add these details to the page. They will know them as structured data. The name of the business and its web address are enough to start with. A title and a picture can come later. Then check again.
 
-Ask the person who maintains the page template to inspect the initial HTML and correct one representative page first.
+You can copy this message to your web team: “The free check at legibility.io did not find working structured data on our homepage. Search engines and AI assistants use it. Please add it or repair it, as JSON-LD, with the name of our business and our web address. Then run the check again.”
 
-Enter a public domain to check the initial HTML. You don’t need an account.
+The check is free. You do not need an account.
 
-[Check a homepage](https://legibility.io/#check)
+[Check your homepage](https://legibility.io/#check)
+
+#### Details for your web team
+
+The check looks in the initial HTML for a JSON-LD block with a usable @type, or two different Open Graph tags with values. A page that describes one product also needs a usable price and a stock status. Broken JSON, duplicate keys, a missing type, a repeated og:title or an empty og:description do not count. It can miss other formats.
+
+In our data this result is called `no_structured_data`.
 
 https://legibility.io/why/no_structured_data
 
-### blocked · A restriction interrupted the read
+### blocked · The site did not let us in
 
-Use the time of the attempt to distinguish an access rule from a temporary limit.
+Your site turned our checker away, or asked it to prove that it is a person.
 
-The request met an access restriction or a browser challenge. We could not inspect the page.
+The site turned our checker away, or asked it to prove that it is a person. We could not see the page.
 
-#### What the reader saw
+#### What happened
 
-A browser challenge can arrive with HTTP 200. The checker recognises some of these pages and stops before treating the challenge as site content.
+Many sites have a security service that looks for automated visitors. It may turn them away, or show a page that asks the visitor to prove that they are a person.
 
-For HTTP 401, 403 or 429, the weekly index looks for a second client to confirm the refusal. If it cannot, the finding is inconclusive. The free homepage check sees only one such response and leaves it inconclusive too.
+Our checker does not try to get past a page like that. It stops and reports what it saw.
 
 #### What it means
 
-The checker cannot judge what was behind the restriction. A different crawler might have different access.
+We could not see your page, so we cannot say anything about it. Another automated visitor might be let in.
 
-Look for the requested path, LegibilityBot and the status in your server logs. A 429 can mean a temporary request limit. Wait before trying again.
+The site may have done this on purpose. It may also be a short limit that ends after a few minutes.
 
 #### What to do next
 
-If access is restricted on purpose, leave it as it is. Otherwise, check your firewall logs for LegibilityBot at the time shown.
+If your site turns automated visitors away on purpose, you do not need to change anything. If not, ask your web team to look for LegibilityBot in the firewall log at the time shown.
 
-The site owner decides who should have access. A hosting or security administrator can explain the rule that applied.
+It is up to you who may visit your site. Your web team or your hosting company can tell you which rule turned us away.
 
-Enter a public domain to check the initial HTML. You don’t need an account.
+The check is free. You do not need an account.
 
-[Check a homepage](https://legibility.io/#check)
+[Check your homepage](https://legibility.io/#check)
+
+#### Details for your web team
+
+Look for LegibilityBot, the address and the status in your server or firewall log. Some challenge pages arrive with HTTP 200, and the check recognises several of them. For HTTP 401, 403 or 429, the weekly results ask a second client to confirm. The free check sees one response only, so it says that it could not finish. HTTP 429 often means a short limit on the number of requests.
+
+In our data this result is called `blocked`.
 
 https://legibility.io/why/blocked
 
-### robots_disallowed · The site asked LegibilityBot to stop
+### robots_disallowed · The site’s settings ask us to stay out
 
-Check whether the rule covers the path you intended to restrict.
+Your site has a file that tells automated visitors where they may go.
 
-The site’s robots.txt rules asked LegibilityBot to skip this page. We stopped there.
+The site has a file, called robots.txt, that tells automated visitors where they may go. It asks our checker not to open this page, so we did not open it.
 
-#### What the reader saw
+#### What happened
 
-LegibilityBot checks the rules before fetching the page. A redirect can lead to another site or path with its own rules. An earlier page may already have been requested when the crawler stops.
+Every site can have a small file called robots.txt. It tells automated visitors, such as search engines and AI assistants, which pages to stay out of.
 
-Check the rules for the destination. A matching group for LegibilityBot takes precedence over the wildcard group. If the policy cannot be verified, the homepage check is inconclusive.
+Our checker reads that file first. Yours asks it not to open this page, so it did not.
 
 #### What it means
 
-The protected page stays unread. This tells you nothing about the page content or the rules another crawler follows.
+We did not look at your page, so we cannot say anything about it.
 
-The public index can show that a rule prevented a scheduled check. Running the free check does not add your site to that list.
+Other automated visitors may have different rules in the same file. Some of them do not follow the file at all.
 
 #### What to do next
 
-Keep the rule if it was intentional. Otherwise, review the rules for LegibilityBot and the requested path with your site owner.
+If this is on purpose, you do not need to change anything. If not, ask your web team to look at the rules for LegibilityBot in your site’s robots.txt file.
 
-The person responsible for crawler policy can confirm whether the rule is intentional. Keep private paths protected.
+Ask whoever looks after your website whether this is on purpose. The rule may be there for a good reason, such as keeping private pages private.
 
-Enter a public domain to check the initial HTML. You don’t need an account.
+The check is free. You do not need an account.
 
-[Check a homepage](https://legibility.io/#check)
+[Check your homepage](https://legibility.io/#check)
+
+#### Details for your web team
+
+A group for LegibilityBot is used before the group for every bot (*). After a redirect, the check also reads the robots.txt file of the new address. If it cannot read that file, it stops and says that it could not finish.
+
+In our data this result is called `robots_disallowed`.
 
 https://legibility.io/why/robots_disallowed
 
-### timeout · The check ran out of time
+### timeout · The page took too long
 
-Record the attempted address and time, then look for a matching request in your server logs.
+We waited for your homepage, but it did not arrive in time.
 
-The page did not answer in time.
+We waited, but the page did not open in time. One slow answer does not mean that the site is always slow.
 
-#### What the reader saw
+#### What happened
 
-The homepage check allows 12 seconds for the fetch, including the policy check and permitted redirects. A response can start in time and still take too long to finish.
+We give a homepage about 12 seconds to answer. Yours took longer.
 
-The scheduled index uses a separate 15-second fetch limit. A confirmation of an HTTP refusal can take additional time.
+This can happen when a site is busy, or when an address sends visitors on to several others before the page opens.
 
 #### What it means
 
-One slow response leaves the result unknown. It cannot establish that the server is always slow or that other crawlers timed out.
+One slow answer does not mean that your site is always slow. We cannot say anything about the page itself.
 
 #### What to do next
 
-Try again in a few minutes. If it happens again, check how long the server takes to send the page.
+Try again in a few minutes. If it happens again, ask your web team how long the site takes to send the page.
 
-If a retry also times out, ask the hosting team to check the redirect chain, the policy request and the response time at the origin.
+If it happens again, tell your web team or your hosting company the address and the time of the check.
 
-Enter a public domain to check the initial HTML. You don’t need an account.
+The check is free. You do not need an account.
 
-[Check a homepage](https://legibility.io/#check)
+[Check your homepage](https://legibility.io/#check)
+
+#### Details for your web team
+
+The 12 seconds include reading robots.txt and following redirects. The weekly results allow 15 seconds. Look at the redirect chain, the time robots.txt takes and the response time of the origin server.
+
+In our data this result is called `timeout`.
 
 https://legibility.io/why/timeout
 
-### error · The check was inconclusive
+### error · We could not finish the check
 
-Wait for a complete read before changing the page.
+Something went wrong before we could read the page.
 
-We could not complete the check. This result says nothing about the page’s markup.
+Something went wrong before we could read the page. This does not mean that anything is wrong with the page.
 
-#### What the reader saw
+#### What happened
 
-The site might have returned an unexpected HTTP status, the policy check might have failed or the response might have exceeded a size or nesting limit.
-
-A single 403 is an example. It cannot establish a general rule about who the site allows to read the page.
+The site may have sent an error, the connection may have dropped, or the page may have been too large for our checker.
 
 #### What it means
 
-This result cannot establish whether a reader could find the facts you publish. A previous check still describes only its original observation.
+This does not mean that anything is wrong with your page. If you had a result before, it still describes what we saw that day.
 
 #### What to do next
 
-Try the check again before changing your site.
+Try the check again before you change anything on your site.
 
-If the problem persists, give support the public address, UTC time and status. Leave out customer details, credentials and private links.
+If it keeps happening, tell your web team the address and the time. You can also email us at founders@legibility.io. Please leave out passwords, private links and customer details.
 
-Enter a public domain to check the initial HTML. You don’t need an account.
+The check is free. You do not need an account.
 
-[Check a homepage](https://legibility.io/#check)
+[Check your homepage](https://legibility.io/#check)
+
+#### Details for your web team
+
+Common causes are an unexpected HTTP status, a robots.txt file that could not be read, and a response over the size or nesting limit. A single HTTP 403 is reported this way too, because one refusal does not show a general rule.
+
+In our data this result is called `error`.
 
 https://legibility.io/why/error
 
-### not_a_product · The lookup couldn’t identify an item
+### not_a_product · We could not find a product
 
-Start with a link to one specific product and keep the selected option in the address.
+Use the address of one product, with the size or colour already chosen.
 
-We could not identify a product on this page.
+The address may lead to a page that does not show one product, such as a homepage or a category page.
 
-#### What the reader saw
+#### What happened
 
-A shop homepage or a category page can describe a business or a range of products without offering one item. The homepage check can find valid markup there.
+A shop’s homepage or a category page shows many things. It does not describe one product, so there is no single name or price to give back.
 
-A product lookup can return product: null for several reasons. That response alone cannot establish that the page lacks a product. An access or verification error needs separate investigation.
+The answer can also be empty because the page did not open. That does not mean that the page has no product.
 
 #### What it means
 
-Without an identified item, an agent cannot safely attach this page’s price or availability to the requested product. An individual null result uses no trusted read.
+Your software should not use a price or a stock status from this page. An empty answer does not count towards your plan.
 
 #### What to do next
 
-If this is a product page, give the item a name and a Product type in the page’s JSON-LD. Otherwise, leave the page as it is.
+If this is a product page, ask your web team to mark it up as a product and give its name. If it is not, leave the page as it is.
 
-A developer can retry with a known GTIN barcode, keeping leading zeroes. Check the variant and pack size against the seller’s listing.
+Try the product’s barcode number, with any zeros at the start. Check that the size and the pack match the shop’s page.
 
-Review a sample request and response. Running a product lookup requires API access.
+Your software needs a free account to look up products. The guide shows an example question and answer.
 
-[See how to check one product](https://legibility.io/docs/api/read-product)
+[See how to look up a product](https://legibility.io/docs/api/read-product)
+
+#### Details for your web team
+
+The answer holds product: null. Access and verification problems are reported separately, so look at the reason beside it before you conclude that there is no product.
+
+In our data this result is called `not_a_product`.
 
 https://legibility.io/why/not_a_product
 
-### low_confidence · How to assess a weak match
+### low_confidence · We were not sure it was the right product
 
-Inspect the candidate and its source before deciding whether to use any field.
+Compare the answer with the shop’s page before you use it.
 
-The result fell below the 0.7 threshold for a trusted product read.
+We found a possible match, but we were not confident that it was the right product.
 
-#### What the reader saw
+#### What happened
 
-Product lookups use 0.7 as the default return threshold. A developer can set min_confidence between 0 and 1. Lowering it may return a weaker candidate. The threshold for a trusted read stays at 0.7.
+Every answer has a score between 0 and 1. It says how sure we are that we found the product you asked for.
 
-The homepage check measures markup. It cannot score how well a particular kettle, colour or capacity matches a request.
+We only give an answer when the score is 0.7 or higher, unless you ask for a different limit.
 
 #### What it means
 
-A score below 0.7 uses no individual trusted read. Even a high score can accompany a wrong variant, a missing currency or an expired price. Check when the source was observed and compare each critical field with the current offer.
+An answer below 0.7 does not count towards your plan. A high score can still come with the wrong size, a missing currency or an old price, so check the date and the details that matter to you.
 
 #### What to do next
 
-Check the item name, currency and price against the visible offer. Make sure all three refer to the same variant.
+Compare the name, currency and price with what the shop’s page shows. Make sure they all describe the same size or version.
 
-Ask the integration team to try the exact product URL or barcode. If the answer is still uncertain, leave the field unknown and request human review.
+Try the product’s exact address or its barcode number. If you are still not sure, leave the detail out and ask a person to look.
 
-Review a sample request and response. Running a product lookup requires API access.
+Your software needs a free account to look up products. The guide shows an example question and answer.
 
-[See how to check one product](https://legibility.io/docs/api/read-product)
+[See how to look up a product](https://legibility.io/docs/api/read-product)
+
+#### Details for your web team
+
+Set min_confidence between 0 and 1 to change the limit for one request. A lower limit can return a weaker match. A trusted read always needs 0.7 or more.
+
+In our data this result is called `low_confidence`.
 
 https://legibility.io/why/low_confidence
 
@@ -715,6 +774,6 @@ FAQ:
 - Q: Does Legibility get around blocks or robots.txt? A: The homepage check stops when its crawler is disallowed and does not use a proxy to get around a refusal. The separate product API can use different extraction methods. A homepage check does not certify access by another reader.
 - Q: Can I check my own site? A: Yes. Enter a domain at legibility.io and get a verdict with no account and no payment.
 
-## About the crawler
+## About LegibilityBot
 
 LegibilityBot checks robots.txt on the way to a homepage. The checker and the weekly index inspect HTML before scripts run. The index can use a second client to confirm an HTTP refusal. A redirect can require another permission check. A request for robots.txt alone does not show that the page was read. See https://legibility.io/about/bot for crawler details and the removal process.

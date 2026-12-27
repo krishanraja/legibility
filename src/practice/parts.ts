@@ -80,14 +80,14 @@ const onward = ({ state, world, path }: Ctx) => {
 const strip = (ctx: Ctx, about: string, day?: string) =>
   html`<div class="lg-strip${day ? " has-day" : ""}">
     <p>
-      <b>Practice street.</b> ${about} Nothing is for sale and no money
-      moves.${/\/(checkout|pay)$|^knock\/p\//.test(ctx.path)
+      <b>Practice shops.</b> ${about} Nothing is for sale and nobody
+      pays.${/\/(checkout|pay)$|^knock\/p\//.test(ctx.path)
         ? " Never type a real card or address."
         : null}
     </p>
     ${day
       ? html`<b class="lg-day">${day}</b>`
-      : html`<nav aria-label="Practice street">
+      : html`<nav aria-label="Practice shops">
           ${ctx.state && onward(ctx)}
           ${ctx.state && unread(ctx)
             ? html`<a class="lg-new" href="${at("home")}" ${ring(ctx, "mind")}

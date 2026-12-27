@@ -4,12 +4,11 @@ import type { BuyAnswer } from "@/lib/api/shop-visit";
 import {
   examplesOf,
   findShop,
-  numberWord,
   picksCaption,
+  resultSentences,
   shopsWords,
   shortLimits,
-  totalsSentence,
-  verdictText,
+  verdictOf,
   visitsOf,
   type Looked,
   type Visit,
@@ -21,18 +20,19 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { Input } from "@/components/ui/input";
 import { Pick } from "./ShopperMarks";
 import { RecordSheet, ShopList, WIDE, type ListHead } from "./ShopperRecord";
-import { About, Agents, Count, LimitsBand, Paid } from "./ShopperSections";
+import { About, Agents, Count, LimitsBand, OwnShop, Paid } from "./ShopperSections";
 import "./shopper.css";
 
 /**
- * The front page that shows where our own AI shopper stopped.
+ * The front page: can AI assistants buy from your shop?
  *
- * It opens on one real visit told step by step, with the totals and the limits beside it, and the
- * main thing a reader does is type or pick a shop and read its record. The result of a lookup
- * always stands beside or under the control the reader used. Every figure and every shop's name
- * comes from the answers the server sent: none is written in this repository. The words and the
- * counts are worked out in src/lib/shopper-view.ts, where they are tested. The look is the site's
- * own (docs-internal/design.md): its header and footer, its bands, its one gold action.
+ * The reader runs a shop's online sales and is not technical. The page says what we tested and
+ * what we found, shows one real result, lets them look their own shop up, and tells them what to
+ * check. The result of a lookup always stands beside or under the control the reader used. Every
+ * figure and every shop's name comes from the answers the server sent: none is written in this
+ * repository. The words that depend on the results are worked out in src/lib/shopper-view.ts,
+ * where they are tested. The look is the site's own (docs-internal/design.md): its header and
+ * footer, its bands, its one gold action.
  */
 export function ShopperPage({
   answers,
@@ -54,15 +54,16 @@ export function ShopperPage({
   );
 }
 
-/** The honest page for the time before the shopper has been anywhere. */
+/** The honest page for the time before the first test. */
 function NoVisits() {
   return (
     <section>
       <Barcode text="legibility.io" letters className="barcode-hero" />
       <div className="wrap hero">
-        <h1>The shopper has not visited any shop yet.</h1>
+        <h1>We have not tested any shops yet.</h1>
         <p className="lede mt-6 max-w-[38rem]">
-          This page will show each visit once there is one to show.
+          This page will show how far an AI assistant can get at an online shop. The results will be
+          here once there are some.
         </p>
       </div>
     </section>
@@ -89,7 +90,7 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
 
   // The server and the browser both start from the first example, so they draw the same page.
   const [shown, setShown] = useState<Shown>({ kind: "visit", shop: first.shop });
-  // What the reader last looked up. The paid frame and the agent's answer follow it.
+  // What the reader last looked up. The example answer for an assistant follows it.
   const [lookedUp, setLookedUp] = useState<{ shop: string } | null>(null);
   const [hint, setHint] = useState("");
   const [said, setSaid] = useState("");
@@ -159,18 +160,18 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
       setLookedUp({ shop: found.shop });
       // One control always shows what is selected: a pressed example, or the address in the box.
       if (input.current) input.current.value = isExample(found.shop) ? "" : found.shop;
-      setHint(how.typed ? `${found.shop} is one of the ${visits.length} shops in the trial.` : "");
-      setSaid(`${found.shop}. ${verdictText(found)}`);
+      setHint(how.typed ? `We have tested ${found.shop}. Here is its result.` : "");
+      setSaid(`${found.shop}. ${verdictOf(found).headline}`);
       if (!how.keep) remember(found.shop);
     },
-    [isExample, remember, visits.length],
+    [isExample, remember],
   );
 
   const ask = useCallback(
     (typed: string, how: Reveal & { typed?: boolean; keep?: boolean }) => {
       const found = findShop(visits, typed);
       if (found.kind === "empty") {
-        setHint(`Type a shop\u2019s web address first, for example ${first.shop}.`);
+        setHint(`Please type a shop\u2019s web address, for example ${first.shop}.`);
         input.current?.focus();
         return;
       }
@@ -178,8 +179,8 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
       reveal.current = how;
       const words =
         found.kind === "missing"
-          ? `There is no record for ${found.shop} here.`
-          : `No shop of that name is among the ${visits.length} in the trial.`;
+          ? `We do not have a result to show for ${found.shop}.`
+          : `We could not find a shop called \u201c${found.typed}\u201d in our list.`;
       setShown(found);
       setLookedUp({ shop: found.kind === "missing" ? found.shop : found.typed });
       setHint(words);
@@ -221,11 +222,10 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
     setShown({ kind: "all" });
     if (input.current) input.current.value = "";
     setHint("");
-    setSaid(`The ${visits.length} shops in the trial are listed by outcome.`);
+    setSaid(`Here are the results for all ${visits.length} shops.`);
     remember(null);
   };
 
-  const short = shortLimits(visits, limits);
   return (
     <>
       <section id="read" aria-labelledby="h-top">
@@ -233,31 +233,32 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
             screen. A scanner still reads it back. */}
         <Barcode text="legibility.io" letters className="barcode-hero" />
         <div className="wrap hero">
-          {/* Each sentence keeps together, so a wide screen breaks between the two. */}
           <h1 id="h-top" ref={heading}>
-            <span className="inline-block">An AI shopper went to {shopsWords(visits.length)}.</span>{" "}
-            <span className="inline-block">This is where it stopped.</span>
+            Can AI assistants buy from your shop?
           </h1>
           <div className="hero-grid">
             <div className="intro">
-              <p className="lede">{totalsSentence(visits)}</p>
-              {(short.length > 0 || limits.length > 0) && (
-                <p className="small-print mt-3">
-                  <b>Limits.</b> {short.join(" ")}{" "}
-                  {limits.length > 0 && (
-                    <a href="#limits">
-                      {limits.length === 1
-                        ? "Read the limit."
-                        : `All ${numberWord(limits.length)} limits.`}
-                    </a>
-                  )}
-                </p>
-              )}
+              <p className="lede">
+                Some people now ask AI assistants such as ChatGPT to shop for them. If the assistant
+                gets stuck at your shop, you could lose the sale.
+              </p>
+              <p className="lede mt-4">
+                We sent our own test shopper, a computer program, to a product page at{" "}
+                {shopsWords(visits.length)}. {resultSentences(visits).join(" ")}
+              </p>
+              <p className="small-print mt-4">
+                {shortLimits(visits).join(" ")}{" "}
+                {limits.length > 0 && <a href="#limits">What this test can’t tell you</a>}
+              </p>
             </div>
 
-            <section className="control" aria-label="Choose a visit to read">
+            <section className="control" aria-label="Look up a shop">
               <p className="check-label">
-                <label htmlFor="shop-input">Type your shop’s address</label>
+                <label htmlFor="shop-input">
+                  {visits.length === 1
+                    ? "Is your shop the one we have tested?"
+                    : `Is your shop one of the ${visits.length}?`}
+                </label>
               </p>
               <div className="check-joined">
                 <form ref={form} onSubmit={submit} noValidate>
@@ -278,10 +279,10 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
                   />
                   <SubmitAction
                     busy={false}
-                    working="Reading…"
-                    noScript={`Without JavaScript this page shows one record, the visit to ${first.shop}.`}
+                    working="Looking…"
+                    noScript={`This page needs JavaScript to look up a shop. Without it, you can see one result, for ${first.shop}.`}
                   >
-                    Read its record
+                    Look it up
                   </SubmitAction>
                 </form>
               </div>
@@ -300,7 +301,7 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
                   className="linkish"
                   onClick={(e) => showAll(e.currentTarget.parentElement)}
                 >
-                  See the results for all {visits.length} shops
+                  See all {visits.length} shops
                 </button>
               </p>
               <div className="examples" role="group" aria-labelledby="l-examples">
@@ -308,7 +309,6 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
                   <Pick
                     key={v.shop}
                     visit={v}
-                    words
                     pressed={shown.kind === "visit" && visit?.shop === v.shop}
                     onPick={(picked, from) => showVisit(picked, { from: from.parentElement })}
                   />
@@ -335,10 +335,11 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
         </div>
       </section>
 
-      {limits.length > 0 && <LimitsBand limits={limits} />}
+      <OwnShop />
       <Count visits={visits} limits={limits} />
-      <Paid steps={first.steps.map((s) => s.step)} looked={looked} />
-      <Agents visits={visits} looked={looked} shown={first} />
+      {limits.length > 0 && <LimitsBand limits={limits} />}
+      <Paid />
+      <Agents looked={looked} shown={first} />
     </>
   );
 }

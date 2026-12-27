@@ -56,7 +56,7 @@ const body = [
   "",
   answers,
   "",
-  "## About the crawler",
+  "## About LegibilityBot",
   "",
   `LegibilityBot checks robots.txt on the way to a homepage. The checker and the weekly index inspect HTML before scripts run. The index can use a second client to confirm an HTTP refusal. A redirect can require another permission check. A request for robots.txt alone does not show that the page was read. See ${ORIGIN}/about/bot for crawler details and the removal process.`,
   "",

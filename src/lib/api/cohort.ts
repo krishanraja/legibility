@@ -107,14 +107,18 @@ export function verdictHeadline(
   subject: string,
   detail?: string | null,
 ) {
+  // A web address keeps its small letters at the start of a sentence.
+  const start = subject.startsWith("this ") ? `T${subject.slice(1)}` : subject;
   if (readable && hasMarkupIssue(detail))
-    return `We found markup on ${subject}. Check the JSON-LD.`;
-  if (readable) return `We found structured data on ${subject}.`;
-  if (!reason || INCONCLUSIVE.includes(reason)) return `The check for ${subject} was inconclusive.`;
-  if (CHOSEN.includes(reason)) return `Access to ${subject} was restricted.`;
-  if (reason === "js_shell") return `We found very little text on ${subject}.`;
-  if (hasProductIssue(detail)) return `The product data on ${subject} needs a correction.`;
-  return `We found no usable markup on ${subject}.`;
+    return `${start} gives basic details to AI assistants and search engines, but part of them is broken.`;
+  if (readable) return `${start} gives basic details to AI assistants and search engines.`;
+  if (!reason || INCONCLUSIVE.includes(reason))
+    return `We could not finish the check of ${subject}.`;
+  if (reason === "robots_disallowed") return `${start} asks our checker to stay out.`;
+  if (CHOSEN.includes(reason)) return `${start} did not let our checker in.`;
+  if (reason === "js_shell") return `We found almost no text on ${subject}.`;
+  if (hasProductIssue(detail)) return `The price or stock details on ${subject} have a problem.`;
+  return `${start} does not give basic details to AI assistants and search engines.`;
 }
 
 // Older checks can still tell us about an outage or a robots decision.
@@ -135,10 +139,10 @@ export function verdictLabel(
   reason: FailureReason | null,
   detail?: string | null,
 ) {
-  if (readable && hasMarkupIssue(detail)) return "Markup found. Check the JSON-LD.";
-  if (readable) return "Markup found";
-  if (!reason || INCONCLUSIVE.includes(reason)) return "Inconclusive";
-  if (CHOSEN.includes(reason)) return "Access restricted";
-  if (hasProductIssue(detail)) return "Product data needs a correction";
-  return "No usable markup";
+  if (readable && hasMarkupIssue(detail)) return "Details found, but part is broken";
+  if (readable) return "Details found";
+  if (!reason || INCONCLUSIVE.includes(reason)) return "Could not finish";
+  if (CHOSEN.includes(reason)) return "Did not let us in";
+  if (hasProductIssue(detail)) return "Problem with price or stock";
+  return "No details found";
 }

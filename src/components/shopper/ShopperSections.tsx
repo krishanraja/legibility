@@ -2,92 +2,174 @@ import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   STATE_WORDS,
-  agentName,
-  agentNote,
+  buyButtonNote,
   chartOf,
-  chosenLimit,
-  countLabel,
-  countSentences,
+  chosenNote,
   figuresSentence,
-  frameNote,
-  noPurchaseSentence,
-  notesOf,
-  numberWord,
   shopperName,
+  stepQuestion,
   tallyOf,
   typo,
-  visitedWords,
-  wholeQuestion,
   wholeWords,
   type Looked,
   type StepState,
+  untestedSentence,
   type Visit,
 } from "@/lib/shopper-view";
+import { buttonVariants } from "@/components/ui/button";
 import { Mark } from "./ShopperMarks";
 
-/** The limits as the server gave them, in full, with how to read a record beside them. */
+/**
+ * What the makers of three assistants say about a shop's robots.txt settings. Each line is their
+ * own page put in plain words, read on the day below. Read the pages again before changing one.
+ */
+const READ_ON = "27 December 2026";
+const MAKERS = [
+  {
+    assistant: "ChatGPT",
+    says: "OpenAI, which makes ChatGPT, says these settings may not apply when a person has asked ChatGPT to open a page.",
+    source: "https://developers.openai.com/api/docs/bots",
+  },
+  {
+    assistant: "Claude",
+    says: "Anthropic, which makes Claude, says its programs follow these settings.",
+    source:
+      "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+  },
+  {
+    assistant: "Perplexity",
+    says: "Perplexity says its assistant generally ignores these settings when a person has asked it to open a page.",
+    source: "https://docs.perplexity.ai/guides/bots",
+  },
+];
+
+/** What a shop can check for itself today, without us, and what the setting does and does not do. */
+export function OwnShop() {
+  return (
+    <section className="own band band-gold" id="own-shop" aria-labelledby="h-own">
+      <div className="wrap">
+        <h2 className="headline-band" id="h-own">
+          How to check your own shop
+        </h2>
+        <div className="own-grid">
+          <ol className="gets">
+            <li>
+              <h3>1. Look at your settings</h3>
+              <p>
+                Open your shop in a browser and add /robots.txt to the end of the address, for
+                example yourshop.co.uk/robots.txt. This page tells automated visitors, such as
+                search engines and AI assistants, which pages to stay out of.
+              </p>
+              <p className="mt-3">
+                Look for a line that starts with “Disallow” and mentions your basket, cart or
+                checkout, such as “Disallow: /basket”. If you find one, your shop is asking at least
+                some of them to stay out.
+              </p>
+            </li>
+            <li>
+              <h3>2. Ask whoever runs your website</h3>
+              <p>
+                Did we choose this? Do we want AI assistants to be able to open our basket? The line
+                may be there for an older reason, such as keeping the basket out of Google’s search
+                results.
+              </p>
+            </li>
+            <li>
+              <h3>3. Decide what you want</h3>
+              <p>
+                If you let assistants in, customers who use one can get further with buying from
+                you. If you ask them to stay out, the ones that follow your settings will not open
+                your basket. Your web team can also let some in and ask others to stay out.
+              </p>
+            </li>
+          </ol>
+          <div className="makers">
+            <h3>Does this setting stop ChatGPT?</h3>
+            <p>
+              Not always. The setting is a request, and the company behind each assistant decides
+              whether to follow it. If you want to keep every assistant out, this setting is not
+              enough. If you want assistants in, ask your web team to change it, because some of
+              them do follow it.
+            </p>
+            <ul>
+              {MAKERS.map((maker) => (
+                <li key={maker.assistant}>
+                  <b>{maker.assistant}.</b> {maker.says}{" "}
+                  <a href={maker.source} rel="noopener noreferrer">
+                    Read their page
+                    <span className="sr-only"> about {maker.assistant}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="small-print">We read these pages on {READ_ON}.</p>
+            <h3 className="mt-8">How many people shop this way?</h3>
+            <p>
+              It is still a small part of all shopping, and it is growing fast. Adobe measures
+              visits to shop websites in the United States. In November and December 2025 it counted
+              almost eight times as many visits from AI tools as a year earlier.{" "}
+              <a
+                href="https://news.adobe.com/news/2026/01/adobe-holiday-shopping-season"
+                rel="noopener noreferrer"
+              >
+                Read Adobe’s figures
+              </a>
+            </p>
+          </div>
+        </div>
+        <div className="own-more">
+          <h3>We can check your homepage now</h3>
+          <p>
+            This check does not look at your basket. It tells you whether your homepage gives AI
+            assistants and search engines the basics about your business. It is free and takes a few
+            seconds.
+          </p>
+          <Link to="/check" hash="check" id="check" className={buttonVariants({ size: "lg" })}>
+            Check your homepage
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const MEANINGS: Array<[StepState, string]> = [
+  ["open", "Our test shopper could do this."],
+  [
+    "unclear",
+    "We could not tell. For example, a cookie message was in the way or we could not find a price. It does not mean something is wrong.",
+  ],
+  [
+    "shut",
+    "The shop’s settings ask programs like ours not to do this, or the shop turned our test shopper away.",
+  ],
+  ["not_tried", "We did not check this."],
+];
+
+/** The limits as the server gave them, in full, with what each answer means beside them. */
 export function LimitsBand({ limits }: { limits: readonly string[] }) {
   return (
     <section className="limits band band-ink" id="limits" aria-labelledby="h-limits">
       <div className="wrap limits-grid">
         <h2 className="headline-band" id="h-limits">
-          This small trial has {numberWord(limits.length)}{" "}
-          {limits.length === 1 ? "limit" : "limits"}.
+          What this test can’t tell you
         </h2>
-        <ol className="limit-list">
-          {limits.map((limit, i) => (
-            <li key={limit}>
-              <span className="k" aria-hidden="true">
-                {i + 1}
-              </span>
-              <span>{typo(limit)}</span>
-            </li>
+        <ul className="limit-list">
+          {limits.map((limit) => (
+            <li key={limit}>{typo(limit)}</li>
           ))}
-        </ol>
+        </ul>
         <div className="howto">
-          <h3 id="l-howto">How to read a record</h3>
+          <h3 id="l-howto">What the answers mean</h3>
           <ul className="states small-print" aria-labelledby="l-howto">
-            <li>
-              <Mark state="open" />
-              <b>open</b>
-              <span>The shopper got through this step.</span>
-            </li>
-            <li>
-              <Mark state="unclear" />
-              <b>unclear</b>
-              <span>
-                The shopper could not find a price or a button, or something stood in the way. It is
-                not a fault.
-              </span>
-            </li>
-            <li>
-              <Mark state="shut" />
-              <b>shut</b>
-              <span>The shop’s own rules say no or the shop refused, and the shopper stopped.</span>
-            </li>
-            <li>
-              <Mark state="not_tried" />
-              <b>not tried</b>
-              <span>The step was left alone in this trial.</span>
-            </li>
+            {MEANINGS.map(([state, meaning]) => (
+              <li key={state}>
+                <Mark state={state} />
+                <b>{STATE_WORDS[state]}</b>
+                <span>{meaning}</span>
+              </li>
+            ))}
           </ul>
-          <dl className="terms small-print">
-            <div>
-              <dt>rules for robots</dt>
-              <dd>A public file in which a shop says where machines may and may not go.</dd>
-            </div>
-            <div>
-              <dt>outline</dt>
-              <dd>
-                The list of headings, buttons, links and words that a machine reads in place of the
-                picture a person sees.
-              </dd>
-            </div>
-            <div>
-              <dt>data for machines</dt>
-              <dd>Product information that a shop puts inside its page for software to read.</dd>
-            </div>
-          </dl>
         </div>
       </div>
     </section>
@@ -119,28 +201,28 @@ function Tally({ state, k, words }: { state: StepState; k: number; words: string
   );
 }
 
-/** The count across every shop, step by step. Each mark is one shop. */
+/** The count across every shop, question by question. Each square is one shop. */
 export function Count({ visits, limits }: { visits: readonly Visit[]; limits: readonly string[] }) {
   const tally = tallyOf(visits);
   const chart = chartOf(visits);
   const whole = wholeWords(visits);
-  const chosen = chosenLimit(limits);
+  const chosen = chosenNote(limits);
+  const buy = buyButtonNote(visits);
   return (
     <section className="count band" id="count" aria-labelledby="h-count">
       <div className="wrap">
         <h2 className="headline-band" id="h-count">
-          {tally.open} of the {tally.shops} {tally.shops === 1 ? "shop was" : "shops were"} open at
-          every step the shopper could check.
+          {tally.shops === 1
+            ? "The result for the one shop we tested"
+            : `Results for all ${tally.shops} shops`}
         </h2>
-        <p className="label-line mt-5">{countLabel(visits)}</p>
-        <p className="lede mt-2 max-w-[48rem]">{countSentences(visits).join(" ")}</p>
+        <p className="lede mt-4">Each square is one shop.</p>
         <ol className="chart" style={{ "--sv-n": tally.shops } as CSSProperties}>
           <li className="row row-whole">
             <div className="row-name">
               <p className="step-line">
-                <span className="name">The whole visit</span>
+                <span className="name">Overall</span>
               </p>
-              <p className="q small-print">{wholeQuestion(visits)}</p>
             </div>
             <Marks
               counts={[
@@ -161,11 +243,9 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
             <li className="row" key={row.n}>
               <div className="row-name">
                 <p className="step-line">
-                  <span className="n">{row.n}</span>
-                  <span className="name">{typo(row.step)}</span>
+                  <span className="name">{stepQuestion(row.step)}</span>
                 </p>
-                {row.question && <p className="q small-print">{row.question}</p>}
-                {row.n === 1 && chosen && <p className="q small-print">{typo(chosen)}</p>}
+                {row.n === 1 && chosen && <p className="q small-print">{chosen}</p>}
               </div>
               <Marks counts={ORDER.map((state) => [state, row.counts[state]])} />
               <p className="counts small-print">
@@ -180,140 +260,38 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
               </p>
             </li>
           ))}
-          {chart.untried.length > 0 && (
-            <li className="row row-untried">
-              <div className="row-name">
-                <p className="part-name">Not tried in this trial</p>
-                {chart.untried.map((step) => (
-                  <p className="step-line" key={step.n}>
-                    <span className="n">{step.n}</span>
-                    <span className="name">{typo(step.step)}</span>
-                  </p>
-                ))}
-              </div>
-              <Marks counts={[["not_tried", tally.shops]]} />
-              <p className="counts small-print">
-                <Tally
-                  state="not_tried"
-                  k={tally.shops}
-                  words={
-                    chart.untried.length === 2
-                      ? "not tried, at either step"
-                      : chart.untried.length > 2
-                        ? "not tried, at any of these steps"
-                        : "not tried"
-                  }
-                />
-              </p>
-            </li>
-          )}
         </ol>
-        <ul className="notes">
-          {notesOf(visits).map((note) => (
-            <li className="note" key={note.lead}>
-              <span className="figure">{note.figure}</span>
-              <p>
-                <b>{note.lead}</b> {note.rest}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-8 max-w-[48rem] space-y-4">
+          {buy && <p>{buy}</p>}
+          {chart.untried.length > 0 && (
+            <p>{untestedSentence(chart.untried, tally.shops === 1 ? "" : " at any shop")}</p>
+          )}
+        </div>
       </div>
     </section>
   );
 }
 
-/**
- * What a shop gets if it pays. The frame shows the reader's own shop in the first row once they
- * have looked one up. The rival rows hold no marks at all, so an empty row cannot be read as a
- * result.
- */
-export function Paid({ steps, looked }: { steps: readonly string[]; looked: Looked }) {
+/** The address people already write to about this site (terms, privacy and removal pages). */
+const WRITE_TO = "founders@legibility.io";
+
+/** What a shop could pay for later. It says plainly that it cannot be bought yet. */
+export function Paid() {
   return (
-    <section className="paid band band-gold" id="shops" aria-labelledby="h-shops">
+    <section className="paid band" id="shops" aria-labelledby="h-shops">
       <div className="wrap split">
         <h2 className="headline-row" id="h-shops">
-          These results are free. A shop that pays gets two more things.
+          Coming later: a daily check of your shop
         </h2>
         <div>
-          <ol className="gets">
-            <li>
-              <div>
-                <h3>Its own results every day, beside three rivals.</h3>
-                <p>
-                  The shopper visits your shop and three rivals every day. You read the four records
-                  side by side and see where a shopper gets further with a rival than with you.
-                </p>
-              </div>
-              <div className="fig">
-                <table className="frame">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="f-shop">
-                        shop
-                      </th>
-                      {steps.map((step, i) => (
-                        <th scope="col" key={step}>
-                          <span aria-hidden="true">{i + 1}</span>
-                          <span className="sr-only">
-                            Step {i + 1}, {typo(step)}
-                          </span>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="f-own">
-                      {looked.kind === "visit" ? (
-                        <>
-                          <th scope="row">{looked.visit.shop}</th>
-                          {looked.visit.steps.map((step) => (
-                            <td key={step.n}>
-                              <Mark state={step.state} />
-                              <span className="sr-only">{STATE_WORDS[step.state]}</span>
-                            </td>
-                          ))}
-                        </>
-                      ) : (
-                        <>
-                          <th scope="row">
-                            {looked.kind === "unvisited" ? looked.shop : "your shop"}
-                          </th>
-                          <td colSpan={steps.length}>
-                            <span className="blank">
-                              {looked.kind === "unvisited"
-                                ? "no record on this page"
-                                : "not looked up yet"}
-                            </span>
-                          </td>
-                        </>
-                      )}
-                    </tr>
-                    {[1, 2, 3].map((k) => (
-                      <tr key={k}>
-                        <th scope="row">rival {k}</th>
-                        <td colSpan={steps.length}>
-                          <span className="blank">not yet chosen</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="small-print mt-3">{frameNote(looked)}</p>
-              </div>
-            </li>
-            <li>
-              <div>
-                <h3>A warning when a step that worked stops working.</h3>
-                <p>
-                  If the shopper could read your price yesterday and cannot read it today, you are
-                  told which step changed and why, in the same plain words as the records above.
-                </p>
-              </div>
-            </li>
-          </ol>
-          <p className="mt-6">
-            <a href="#read">Start by reading your own shop’s record.</a>
+          <p className="lede">
+            The results on this page are free. We are also planning a paid service for shops. It
+            would test your shop and three competitors every day, and tell you when something that
+            worked has stopped working.
+          </p>
+          <p className="mt-4">
+            You cannot buy it yet and we have not set a price. If it would be useful to you, email{" "}
+            <a href={`mailto:${WRITE_TO}`}>{WRITE_TO}</a> and tell us which shop you run.
           </p>
         </div>
       </div>
@@ -321,109 +299,83 @@ export function Paid({ steps, looked }: { steps: readonly string[]; looked: Look
   );
 }
 
-/** What an agent would be told about the shop the reader last looked up, from that shop's record. */
+/** For the people who make assistants: the free answer, shown for the shop last looked up. */
 export function Agents({
-  visits,
   looked,
   shown,
 }: {
-  visits: readonly Visit[];
   looked: Looked;
-  /** The record the page opened with, which stands in until the reader looks a shop up. */
+  /** The result the page opened with, which stands in until the reader looks a shop up. */
   shown: Visit;
 }) {
-  const visit = looked.kind === "visit" ? looked.visit : looked.kind === "none" ? shown : null;
-  const shop = looked.kind === "unvisited" ? looked.shop : visit!.shop;
+  const visit = looked.kind === "visit" ? looked.visit : shown;
   return (
     <section className="agents band band-ink" id="agents" aria-labelledby="h-agents">
       <div className="wrap split">
         <div>
           <h2 className="headline-row" id="h-agents">
-            An agent can ask Legibility where our shopper stopped at a shop before it goes there
-            itself.
+            Are you building an AI assistant?
           </h2>
-          <p className="label-line mt-5">For people who build AI agents</p>
+          <p className="mt-5">
+            Your assistant can ask us about a shop before it goes there. Asking about a shop is free
+            and you do not need an account. Here is an example.
+          </p>
+          <p className="ways">
+            <Link to="/docs/mcp">See how to connect</Link>
+            <Link to="/check" hash="pricing" id="pricing">
+              Prices for developers
+            </Link>
+          </p>
         </div>
-        <div>
-          <dl className="qa">
-            <div>
-              <dt>asked</dt>
-              <dd>Where did your shopper stop at {shop}?</dd>
-            </div>
-            <div>
-              <dt>answer</dt>
-              <dd>
-                {visit
-                  ? typo(visit.answer)
-                  : `This page holds no visit to ${shop}, so it has no answer to show for this shop.`}
-              </dd>
-            </div>
-            {visit?.visitedAt && (
-              <div>
-                <dt>from</dt>
-                <dd>
-                  One visit to one product page, on {visitedWords(visit.visitedAt)}.
-                  {visit.shopper && ` The shopper gave its name, ${agentName(visit.shopper)}.`}
-                </dd>
-              </div>
-            )}
-          </dl>
-          <p className="small-print mt-4">{agentNote(looked, shown)}</p>
-          <p className="small-print mt-4">{noPurchaseSentence(visits)}</p>
-        </div>
+        <dl className="qa">
+          <div>
+            <dt>Question</dt>
+            <dd>Can an AI assistant buy from {visit.shop}?</dd>
+          </div>
+          <div>
+            <dt>Our answer</dt>
+            <dd>{typo(visit.answer)}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   );
 }
 
 /**
- * Who the shopper is, where the figures come from, what the page does not claim, and the ways on.
- * The last four links carry the names of the homepage's parts, so a link to one of them from
+ * Who runs the test, where the numbers come from, and the ways on. Four links on this page carry
+ * the names of the homepage's parts (check, pricing, method, faq), so a link to one of them from
  * anywhere on the site lands beside the way there even when the page's scripts do not run.
  */
 export function About({ visits }: { visits: readonly Visit[] }) {
   const name = shopperName(visits);
   return (
-    <section className="about band" aria-label="About the shopper and the rest of Legibility">
+    <section className="about band" aria-label="About Legibility">
       <div className="wrap split">
         <div>
-          <p className="lede">
-            Legibility sends an AI shopper to online shops, records where it could and could not get
-            on with buying, and publishes the results free. The shopper gives its real name
-            {name ? `, ${name},` : ","} obeys each shop’s rules and never disguises itself.
+          <h2>Who runs this test?</h2>
+          <p className="mt-4">
+            Legibility does. We test how well websites work with AI assistants. When our test
+            shopper opens a page, it tells the shop its real name{name ? `, ${name}` : ""}. It
+            follows the shop’s settings and never pretends to be a person.
           </p>
-          {visits.length > 0 && (
-            <p className="small-print mt-4">
-              {figuresSentence(visits)} This page makes no claim about any other shop or any other
-              day.
-            </p>
-          )}
+          {visits.length > 0 && <p className="mt-4">{figuresSentence(visits)}</p>}
           <p className="ways">
-            <Link to="/about/bot">About the shopper</Link>
-            <Link to="/takedown">Ask for a shop to be left out</Link>
+            <Link to="/about/bot">About our test shopper</Link>
+            <Link to="/takedown">Ask us to remove your shop</Link>
           </p>
         </div>
         <div>
-          <h2>Legibility also checks homepages and reads products.</h2>
+          <h2>About the homepage check</h2>
           <ul className="ways">
             <li>
-              <Link to="/check" hash="check" id="check">
-                Check a homepage
-              </Link>
-            </li>
-            <li>
               <Link to="/check" hash="method" id="method">
-                How a reading is judged
-              </Link>
-            </li>
-            <li>
-              <Link to="/check" hash="pricing" id="pricing">
-                Product API plans
+                How the homepage check works
               </Link>
             </li>
             <li>
               <Link to="/check" hash="faq" id="faq">
-                Questions
+                Common questions
               </Link>
             </li>
           </ul>

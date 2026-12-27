@@ -13,8 +13,9 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/takedown")({
   head: () => ({
     meta: pageMeta({
-      title: "Takedown · Legibility",
-      description: "Request a review of a published homepage finding or cached product data.",
+      title: "Correct or remove a result · Legibility",
+      description:
+        "Tell us if a result about your website is wrong, or if you want us to remove it.",
       path: "/takedown",
     }),
   }),
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/takedown")({
 });
 
 type Field = "email" | "url" | "reason";
-const unconfirmed = "We could not confirm your request. Try again with the same details.";
+const unconfirmed =
+  "We are not sure your request reached us. Please send it again with the same details.";
 
 function Takedown() {
   const [receipt, setReceipt] = useState<{ email: string; url: string } | null>(null);
@@ -93,7 +95,7 @@ function Takedown() {
       } else if (response.status === 409) {
         setError({
           message:
-            "These details do not match the earlier request. Check the address and try again.",
+            "These details are different from your earlier request. Please check them and send it again.",
         });
         attempt.current = null;
       } else if (response.status === 200 && takedownReceipt(await response.json(), request_id)) {
@@ -110,10 +112,11 @@ function Takedown() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main id="main-content" data-feedback className="reading wrap band">
-        <h1 className="max-w-[16em]">Takedown request</h1>
+        <h1 className="max-w-[16em]">Correct or remove a result</h1>
         <p className="lede mt-6">
-          Ask us to review a published homepage finding or cached product data. We aim to respond
-          within 24 hours. Sending this form does not remove the page.
+          We publish test results about some websites. If one is about yours and it is wrong, or you
+          want us to remove it, tell us here. A person reads every request and replies by email. We
+          aim to do that within 24 hours.
         </p>
         {receipt ? (
           <div
@@ -122,7 +125,7 @@ function Takedown() {
             tabIndex={-1}
             ref={revealFeedback}
           >
-            <h2>Request received</h2>
+            <h2>We have your request</h2>
             <p className="mt-3">
               We’ll review <strong>{receipt.url}</strong> and reply to{" "}
               <strong>{receipt.email}</strong>.
@@ -139,7 +142,7 @@ function Takedown() {
             </div>
             <div className="space-y-2">
               <label className="block font-[650]" htmlFor="takedown-url">
-                Public page or domain
+                Which website is the result about?
               </label>
               <Input
                 {...control("url")}
@@ -152,7 +155,7 @@ function Takedown() {
             </div>
             <div className="space-y-2">
               <label className="block font-[650]" htmlFor="takedown-reason">
-                What should we remove and why?
+                What should we correct or remove, and why?
               </label>
               <Textarea
                 {...control("reason")}
@@ -164,15 +167,15 @@ function Takedown() {
               />
               {fieldError("reason")}
               <p id="reason-hint" className="small-print text-muted-foreground">
-                Please leave out passwords, private links and customer details.
+                Please leave out passwords and customer details.
               </p>
             </div>
             <SubmitAction
               busy={busy}
-              working="Filing…"
-              noScript="Enable JavaScript to file a request or contact founders@legibility.io. No request has been sent."
+              working="Sending…"
+              noScript="This form needs JavaScript. Please turn it on, or email founders@legibility.io. We have not received anything yet."
             >
-              File request
+              Send request
             </SubmitAction>
             {error && !error.field && (
               <p

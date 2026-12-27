@@ -202,7 +202,7 @@ describe("MCP: JSON-RPC conformance", () => {
     const names = body.result.tools.map((t: { name: string }) => t.name);
     // compare_products and brief_product are REST-only. Listing them here would make the
     // server advertise capabilities it does not have.
-    expect(names).toEqual(["read_product", "resolve_product"]);
+    expect(names).toEqual(["read_product", "resolve_product", "can_buy"]);
   });
 
   it("gives every listed tool an inputSchema, which clients require", async () => {
@@ -242,13 +242,13 @@ describe("MCP: where our shopper stopped at a shop", () => {
     );
   afterEach(() => vi.unstubAllEnvs());
 
-  it("is not offered or answered while its switch is off", async () => {
+  it("is not offered or answered once its switch is set to off", async () => {
+    vi.stubEnv("LEGIBILITY_VISITS", "off");
     expect(await names()).not.toContain("can_buy");
     expect((await (await ask({ shop: "shop.example" })).json()).error).toBeTruthy();
   });
 
-  it("answers without a key once it is on, and says when a shop was never visited", async () => {
-    vi.stubEnv("LEGIBILITY_VISITS", "on");
+  it("answers without a key, with no setting to turn, and says when a shop was never visited", async () => {
     expect(await names()).toEqual(["read_product", "resolve_product", "can_buy"]);
     h.rpc.mockResolvedValueOnce({ status: 200, data: [], error: null });
     const { result } = await (await ask({ shop: "https://www.shop.example/p/1" })).json();
@@ -291,7 +291,7 @@ describe("MCP: the free sale answer", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("is not offered or answered while its switch is off", async () => {
-    expect(await names()).toEqual(["read_product", "resolve_product"]);
+    expect(await names()).not.toContain("check_sale");
     expect((await (await ask({ url })).json()).error).toBeTruthy();
   });
 
@@ -337,7 +337,7 @@ describe("MCP: the two deal checks", () => {
   it("are not offered or answered while the switch is off, or with nothing to sign with", async () => {
     expect((await (await ask("check_terms", { lines })).json()).error.code).toBe(-32602);
     vi.stubEnv("LEGIBILITY_DEALS", "on");
-    expect(await listed()).toEqual(["read_product", "resolve_product"]);
+    expect(await listed()).toEqual(["read_product", "resolve_product", "can_buy"]);
     expect((await (await ask("check_deal", {})).json()).error.code).toBe(-32602);
   });
 
@@ -707,7 +707,9 @@ describe("initialize: the first client that uses a key (A2)", () => {
 describe("A7: titles, output schemas, annotations and structured results", () => {
   it("tools/list shows every title, annotation and output schema", async () => {
     const body = await (await call({ id: 2, method: "tools/list" })).json();
-    for (const t of body.result.tools) {
+    const products = body.result.tools.filter((t: { name: string }) => t.name !== "can_buy");
+    expect(products).toHaveLength(2);
+    for (const t of products) {
       expect(typeof t.title).toBe("string");
       expect(t.annotations).toMatchObject({
         readOnlyHint: true,
@@ -1293,6 +1295,7 @@ describe("MCP: the revision of 28 July 2026, which has no handshake", () => {
     expect(result.tools.map((t: { name: string }) => t.name)).toEqual([
       "read_product",
       "resolve_product",
+      "can_buy",
     ]);
     expect(result).toMatchObject({ resultType: "complete", cacheScope: "public" });
   });

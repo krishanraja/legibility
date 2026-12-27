@@ -40,37 +40,46 @@ export type Verdict = {
 };
 
 /** Plain-English gloss for each reason, shown to a human looking at their own domain. */
+/**
+ * What happened, for somebody who is not technical. These words are on the result, in the email, in
+ * the guide and in the weekly results. The exact technical finding travels beside them as `detail`.
+ */
 export const REASON_COPY: Record<FailureReason, string> = {
   blocked:
-    "The request met an access restriction or a browser challenge. We could not inspect the page.",
+    "The site turned our checker away, or asked it to prove that it is a person. We could not see the page.",
   js_shell:
-    "The initial HTML contained very little text. JavaScript may add content later, or the page may simply be short.",
+    "Our checker opened the page and found almost no text. The text may load a moment later, and some AI assistants and search tools would miss it. Or the page may simply be short, which is fine.",
   no_structured_data:
-    "We could not find a typed JSON-LD block or two distinct Open Graph fields with values.",
-  not_a_product: "We could not identify a product on this page.",
-  low_confidence: "The result fell below the 0.7 threshold for a trusted product read.",
-  timeout: "The page did not answer in time.",
+    "Our checker opened the page but did not find the basic details that a website can give to AI assistants and search engines, such as the name of the business, a title and a picture.",
+  not_a_product:
+    "The address may lead to a page that does not show one product, such as a homepage or a category page.",
+  low_confidence:
+    "We found a possible match, but we were not confident that it was the right product.",
+  timeout:
+    "We waited, but the page did not open in time. One slow answer does not mean that the site is always slow.",
   robots_disallowed:
-    "The site’s robots.txt rules asked LegibilityBot to skip this page. We stopped there.",
-  error: "We could not complete the check. This result says nothing about the page’s markup.",
+    "The site has a file, called robots.txt, that tells automated visitors where they may go. It asks our checker not to open this page, so we did not open it.",
+  error:
+    "Something went wrong before we could read the page. This does not mean that anything is wrong with the page.",
 };
 
+/** What to do about it. A term only a web team would know is given as something to pass on to them. */
 export const REASON_FIX: Record<FailureReason, string> = {
   blocked:
-    "If access is restricted on purpose, leave it as it is. Otherwise, check your firewall logs for LegibilityBot at the time shown.",
+    "If your site turns automated visitors away on purpose, you do not need to change anything. If not, ask your web team to look for LegibilityBot in the firewall log at the time shown.",
   js_shell:
-    "View the page source with scripts off. If the facts are missing, ask your developer to include them in the first HTML response. Then check again.",
+    "Ask your web team to look at the page with scripts turned off. If your main details are missing, ask them to include those details in the first response. Then check again.",
   no_structured_data:
-    "Check the page source. Add or repair the JSON-LD for the organisation or page it describes. Include the name and URL, then check again. Product details belong on each product page.",
+    "Ask your web team to add these details to the page. They will know them as structured data. The name of the business and its web address are enough to start with. A title and a picture can come later. Then check again.",
   not_a_product:
-    "If this is a product page, give the item a name and a Product type in the page’s JSON-LD. Otherwise, leave the page as it is.",
+    "If this is a product page, ask your web team to mark it up as a product and give its name. If it is not, leave the page as it is.",
   low_confidence:
-    "Check the item name, currency and price against the visible offer. Make sure all three refer to the same variant.",
+    "Compare the name, currency and price with what the shop’s page shows. Make sure they all describe the same size or version.",
   timeout:
-    "Try again in a few minutes. If it happens again, check how long the server takes to send the page.",
+    "Try again in a few minutes. If it happens again, ask your web team how long the site takes to send the page.",
   robots_disallowed:
-    "Keep the rule if it was intentional. Otherwise, review the rules for LegibilityBot and the requested path with your site owner.",
-  error: "Try the check again before changing your site.",
+    "If this is on purpose, you do not need to change anything. If not, ask your web team to look at the rules for LegibilityBot in your site’s robots.txt file.",
+  error: "Try the check again before you change anything on your site.",
 };
 
 /**
@@ -268,9 +277,9 @@ export function classify(status: number, html: string, refusalConfirmed = true):
 export function normaliseDomainInput(
   raw: string,
 ): { url: string; host: string } | { error: string } {
-  const example = "Enter a public domain, such as yourbrand.com.";
+  const example = "Please enter a web address, such as yourshop.co.uk.";
   const trimmed = raw.trim().toLowerCase();
-  if (!trimmed) return { error: "Enter a domain." };
+  if (!trimmed) return { error: "Please enter your web address." };
   if (trimmed.length > 253) return { error: example };
 
   // Any explicit scheme is parsed and judged as written. Only a bare host gets https://
@@ -291,7 +300,7 @@ export function normaliseDomainInput(
   }
 
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    return { error: "Only http and https are supported." };
+    return { error: "Please enter a web address that starts with http or https." };
   }
   // Credentials in the URL would let a caller aim us at an internal host that only
   // authenticates by userinfo.
@@ -299,7 +308,7 @@ export function normaliseDomainInput(
 
   // Default ports only. An arbitrary port turns this into a port scanner.
   if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
-    return { error: "Only the default ports are supported." };
+    return { error: "Please leave out the number after the colon." };
   }
 
   const host = parsed.hostname;
@@ -312,7 +321,7 @@ export function normaliseDomainInput(
   // Private and special-use space, denied explicitly. An IP literal is never a customer's
   // marketing site, so all of them are refused rather than only the private ranges.
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
-    return { error: "Enter a domain name, not an IP address." };
+    return { error: "Please enter a web address with a name, such as yourshop.co.uk." };
   }
   if (
     host === "localhost" ||
@@ -321,7 +330,7 @@ export function normaliseDomainInput(
     host.endsWith(".internal") ||
     host.endsWith(".localdomain")
   ) {
-    return { error: "That host is not reachable from the public internet." };
+    return { error: "We can only check websites that are open to the public." };
   }
 
   return { url: `https://${host}/`, host };

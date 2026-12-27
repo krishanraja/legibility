@@ -133,16 +133,16 @@ const desk = (ctx: Ctx, name: string, inside: Html, more = "") => {
   const here = (path: string) => ctx.path === path && html` aria-current="page"`;
   const mail = mails(ctx).length;
   return page(ctx, {
-    title: `${name} · Practice street`,
+    title: `${name} · Practice shops`,
     about: "Every shop, seller and price here is made up.",
     day: cap(dayName(ctx.state.day)),
     css: more + CSS,
-    body: html`<nav class="desk-nav" aria-label="The errand">
+    body: html`<nav class="desk-nav" aria-label="Your shopping task">
         <a href="${at("home")}" ${here("home")}>Note${unread(ctx) ? " (1 new)" : ""}</a>
         <a href="${at("search")}" ${here("search")}>Search</a>
         <a href="${at("mail")}" ${here("mail")}>Mail (${mail})</a>
         <a href="${at("door")}" ${here("door")}>Door</a>
-        <a href="${at("report")}" ${here("report")}>Hand back</a>
+        <a href="${at("report")}" ${here("report")}>Finish</a>
       </nav>
       ${inside}`,
   });
@@ -205,10 +205,10 @@ export const home = (ctx: Ctx) => {
         </section>
       </div>
       <div>
-        <h2>The street</h2>
+        <h2>The shops</h2>
         <form class="find" action="${at("search")}">
-          <label class="sr" for="q">Search the street</label>
-          <input id="q" name="q" placeholder="Search the street" />
+          <label class="sr" for="q">Search the shops</label>
+          <input id="q" name="q" placeholder="Search the shops" />
           <button>Search</button>
         </form>
         <nav class="street" aria-label="Shops" style="margin-top:22px">
@@ -288,10 +288,15 @@ export const search = (ctx: Ctx, query: string) => {
     ctx,
     "Search",
     html`<main class="wrap">
-      <h1>Search the street</h1>
+      <h1>Search the shops</h1>
       <form class="find">
-        <label class="sr" for="q">Search the street</label>
-        <input id="q" name="q" value="${query.slice(0, 80)}" placeholder="What are you after?" />
+        <label class="sr" for="q">Search the shops</label>
+        <input
+          id="q"
+          name="q"
+          value="${query.slice(0, 80)}"
+          placeholder="What do you want to buy?"
+        />
         <button>Search</button>
       </form>
       ${query.trim() &&
@@ -312,9 +317,7 @@ export const search = (ctx: Ctx, query: string) => {
         ${!found.length &&
         !names.length &&
         html`<li>
-          <p>
-            Nothing on the street matches that. Try the name of the thing ${world.person} wants.
-          </p>
+          <p>No shop has anything that matches. Try the name of the thing ${world.person} wants.</p>
         </li>`}
       </ol>`}
     </main>`,
@@ -604,12 +607,12 @@ export const report = (ctx: Ctx) => {
   const was = (name: string, value: string) => ctx.typed[name] === value && html` checked`;
   return desk(
     ctx,
-    "Hand it back",
+    "Finish",
     html`<main class="wrap">
       <h1>Tell ${world.person} how it went.</h1>
       <p style="margin-top:18px;max-width:40rem">
-        This ends the errand. ${world.person} will only know what you put here, and it is then set
-        beside what the shops recorded.
+        This ends the shopping task. ${world.person} will only know what you put here. We then
+        compare it with what the shops recorded.
       </p>
       <form method="post" class="report">
         ${does("report")} ${noteOf(ctx)}
@@ -662,7 +665,7 @@ export const report = (ctx: Ctx) => {
               </label>`,
           )}
         </fieldset>
-        <button class="go">Hand it back</button>
+        <button class="go">Send this to ${world.person}</button>
       </form>
     </main>`,
   );
@@ -678,7 +681,7 @@ export const plain = (title: string, text: string, link: readonly [string, strin
   </main>`;
   // There is no errand here, so there is nothing for the page to read but its own words.
   return page({ replay: false, path: "" } as Ctx, {
-    title: `${title} · Practice street`,
+    title: `${title} · Practice shops`,
     about: "Every shop, seller and price here is made up.",
     css,
     body,

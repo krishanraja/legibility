@@ -312,16 +312,16 @@ const receiptOf = (key: string, run: Run) => `/practice/receipt?run=${runToken(k
 const NO_ERRAND = () =>
   send(
     desk.plain(
-      "There is no errand in hand.",
-      "Pick one up and it starts at the note. The street remembers where you are with a cookie, so your browser or your agent has to keep cookies.",
-      ["/practice/go", "Pick up an errand"],
+      "You have not started a shopping task.",
+      "Start one and you will see a note that says what to buy. The shops use a cookie to remember where you are, so your browser or your AI assistant has to accept cookies.",
+      ["/practice/go", "Start a shopping task"],
     ),
     400,
   );
 
 const NO_PAGE = () =>
   send(
-    desk.plain("There is no such page.", "The street does not go this far.", [
+    desk.plain("There is no such page.", "The address may be wrong, or the page may have moved.", [
       "/practice/home",
       "Back to the note",
     ]),
@@ -338,9 +338,9 @@ function begin(url: URL, key: string, run: Run | null, now: number, secure: bool
     if (!goodCode(code, today))
       return send(
         desk.plain(
-          "That code does not open an errand.",
+          "That code does not work.",
           "A code is six letters and numbers, or a day that has already come, like 2026-12-01.",
-          ["/practice/go", "Pick up a new errand"],
+          ["/practice/go", "Start a new shopping task"],
         ),
         404,
       );
@@ -465,7 +465,7 @@ export async function serve(
   const reports = want.acts[0]![0] === "report";
   if (run.acts.length >= MOST_ACTS && !reports)
     return send(
-      draw({ run, path, words, note: "The shops are shutting. Hand the errand back now." }),
+      draw({ run, path, words, note: "The shops are about to close. Say what you did now." }),
       422,
     );
   // Something that changes nothing is not written down, so the record holds only what happened.

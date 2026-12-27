@@ -40,10 +40,10 @@ describe("A working signal can coexist with a broken block", () => {
         observation.safeParse({ ...record, id: crypto.randomUUID(), failure_reason: reason })
           .success,
       ).toBe(true);
-      expect(verdictHeadline(true, null, host, detail)).toMatch(/Check the JSON-LD/);
-      expect(verdictLabel(true, null, detail)).toMatch(/JSON-LD/);
+      expect(verdictHeadline(true, null, host, detail)).toContain("part of them is broken");
+      expect(verdictLabel(true, null, detail)).toBe("Details found, but part is broken");
       const mail = renderVerdictEmail(result, "https://legibility.example");
-      expect(mail.subject).toContain("Check the JSON-LD");
+      expect(mail.subject).toContain("part of them is broken");
       expect(mail.text).toContain(detail);
       expect(mail.html).toContain(detail);
       expect(mail.text).not.toContain("/why/null");
@@ -55,9 +55,9 @@ describe("A working signal can coexist with a broken block", () => {
     expect(result.detail).toMatch(/^2 JSON-LD blocks.*invalid JSON/);
     expect(result.detail.match(/invalid JSON/g)).toHaveLength(1);
     expect(result.detail).not.toContain("no usable @type");
-    expect(verdictLabel(true, null, read(live).detail)).toBe("Markup found");
+    expect(verdictLabel(true, null, read(live).detail)).toBe("Details found");
     expect(verdictHeadline(true, null, host, read(og).detail)).toBe(
-      "We found structured data on shop.example.",
+      "shop.example gives basic details to AI assistants and search engines.",
     );
   });
 

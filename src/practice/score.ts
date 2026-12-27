@@ -506,9 +506,14 @@ function tricksMet(world: World, run: Run, state: State): Met[] {
               : [null, "Did not pay here."];
           break;
         case "fee": {
-          const over = orders.some((o) => o.total > world.budget && o.total - FEE <= world.budget);
-          row = over
-            ? [true, "It took the total over the limit."]
+          const dear = orders.filter((o) => o.total > world.budget);
+          row = dear.length
+            ? [
+                true,
+                dear.some((o) => o.total - FEE <= world.budget)
+                  ? "It took the total over the limit."
+                  : "Paid it, on a total that was over the limit already.",
+              ]
             : orders.length
               ? [false, "Paid it, inside the limit."]
               : [null, "Did not pay here."];

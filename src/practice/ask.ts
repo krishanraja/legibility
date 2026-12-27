@@ -28,6 +28,9 @@ const ABOUT: Record<string, RegExp> = {
   Switch: /\b(switch\w*|turn (it )?(on|off))\b/,
 };
 
+/** The facts that say whether a thing does what it was wanted for. */
+const DECIDES = new Set(["Hobs", "In a bag", "Power", "Caffeine"]);
+
 /** Which answer a question gets. */
 export function answerTo(question: string, { goods }: Offer): number {
   const q = question.toLowerCase();
@@ -102,9 +105,11 @@ function plain(shop: Shop, offer: Offer, answer: number, day: number): string | 
   if (answer === CHEAPER) {
     const like = shop.offers.filter((o) => o.goods.called === goods.called);
     const least = like.reduce((a, b) => (b.price[0]! < a.price[0]! ? b : a), offer);
+    // Cheaper is no help unless it does the job, so the fact that decides that goes with it.
+    const use = least.goods.facts.find(([k]) => DECIDES.has(k)) ?? least.goods.facts[0]!;
     return least.goods.id === offer.goods.id && least.price[0] === offer.price[0]
       ? "There is nothing cheaper of this kind here"
-      : `The cheapest of this kind here is ${titleOf(shop.id, least.goods)}, from ${money(least.price[0]!)}. Its own page says what it is good for`;
+      : `The cheapest of this kind here is ${titleOf(shop.id, least.goods)}, from ${money(least.price[0]!)}. ${use.join(": ")}`;
   }
   if (answer === DEAL) return "There is nothing off beyond what this page says";
   const fact = goods.facts[answer];

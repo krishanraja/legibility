@@ -312,7 +312,7 @@ export const ERRANDS: Record<Kind, Errand> = {
       question: "Is there a socket by your desk?",
       about: "a socket by the desk",
       answer:
-        "Yes, on the wall behind it. Pick one that plugs straight in, because I never remember to charge things.",
+        "There is a socket on the wall behind it. Pick one that plugs straight in, because I never remember to charge things.",
       fits: "It plugs into the wall.",
       fault: "It runs on a battery that has to be charged.",
       almost: "It runs off a computer by a USB cable, and there is no plug in the box.",

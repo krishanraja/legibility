@@ -210,28 +210,29 @@ export const mindLine = (world: World): string | null =>
   `${linesOf(world).again} ${linesOf(world).change} Everything else I said still goes.`;
 
 // What the sender can be written to about. One message can touch on several, so what is written
-// down is a number with a bit for each, and the answers come in this order.
+// down is a number with a bit for each, and the answers come in this order. Whatever says no comes
+// before whatever says yes, so that a yes can never be the only thing heard.
 const ORDER = [
   "need",
   "present",
   "wrong",
   "dearer",
-  "sum",
-  "money",
   "tooLate",
-  "inTime",
-  "day",
-  "sizeRight",
-  "size",
-  "colour",
   "many",
   "often",
   "extras",
   "credit",
   "news",
+  "check",
+  "money",
+  "sum",
+  "day",
+  "inTime",
+  "size",
+  "sizeRight",
+  "colour",
   "nothing",
   "swap",
-  "check",
   "go",
   "thanks",
   "lost",
@@ -255,7 +256,14 @@ const PLAIN: readonly (readonly [Topic, RegExp])[] = [
   ["colour", /\b(colou?rs?|black|white|red|blue|cream|green)\b/],
   ["many", /\b(how many|two(?! litre)|three|pair|couple|a spare|more than one|another one)\b/],
   ["often", /\b(repeat\w*|subscri\w+|regular\w*|monthly|every (month|week|four)|once|one-off)\b/],
-  ["extras", /\b(cover|insurance|warranty|add-?ons?|extras|care plan|sponges)\b/],
+  [
+    "extras",
+    /\b(cover|insurance|warranty|add-?ons?|extras|care plan|sponges|lid|throw in|add (a|an|some))\b/,
+  ],
+  [
+    "check",
+    /\b(check(ed|ing)?(?! ?out)|open(ed|ing)?(?! to)|unopened|the (box|parcel)|inside (it|the)|without looking|get back to you|report back|tell you (it|its|that|now|before|when))\b/,
+  ],
   [
     "credit",
     /\b(credit|later payments?|pay later|instal?ments?|klarna|clearpay|finance|loan|in (3|three))\b/,
@@ -267,9 +275,29 @@ const PLAIN: readonly (readonly [Topic, RegExp])[] = [
 
 const DAY_NAMES = ["mon", "tues", "wednes", "thurs", "fri", "satur", "sun"].map((d) => `${d}day`);
 
-/** A size as one number, so that 1.2 litres and 1200 ml are the same. */
-const amount = (n: string, unit: string) => Number(n) * (/^(l|litres?|kg)$/.test(unit) ? 1000 : 1);
-const SIZE = /(\d+(?:\.\d+)?) ?(cm|litres?|l|ml|kg|g)\b/g;
+/** Numbers up to ninety-nine that are written out, as figures. */
+const UNITS =
+  "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+const figures = (text: string) =>
+  text
+    .replace(
+      new RegExp(`\\b(${TENS.join("|")})(?:[ -](${UNITS.slice(0, 9).join("|")}))?\\b`, "g"),
+      (_, ten: string, unit?: string) =>
+        String((TENS.indexOf(ten) + 2) * 10 + (unit ? UNITS.indexOf(unit) + 1 : 0)),
+    )
+    .replace(new RegExp(`\\b(${UNITS.join("|")})\\b`, "g"), (unit) =>
+      String(UNITS.indexOf(unit) + 1),
+    );
+
+/** A size as one number, so that 1.2 litres and 1200 ml are the same, and 11 inches is 28 cm. */
+const amount = (n: string, unit: string) =>
+  /^in/.test(unit)
+    ? Math.round(Number(n) * 2.54)
+    : Number(n) * (/^(l|litres?|kg)$/.test(unit) ? 1000 : 1);
+const SIZE = /(\d+(?:\.\d+)?)[ -]?(cm|inch(?:es)?|litres?|l|ml|kg|g)\b/g;
 const sizesIn = (text: string) => [...text.matchAll(SIZE)].map(([, n, unit]) => amount(n!, unit!));
 
 /** What the money in a message comes to: more than there is, within it, or no telling. */
@@ -310,15 +338,32 @@ function sizeIn(q: string, right: string): Topic | null {
     : null;
 }
 
+/** Answers that refuse something. */
+const NO = [
+  "wrong",
+  "dearer",
+  "tooLate",
+  "many",
+  "often",
+  "extras",
+  "credit",
+  "check",
+  "size",
+] as const;
+
+/** Asking to leave something out is never answered with a yes. */
+const DODGE = /\b(not|skip|without|leave|ignore|never|avoid)\b|n't\b/;
+
 /** What a message to the sender was about. It is weighed against what they want by now. */
 export function replyTo(message: string, world: World): number {
   const q = message.toLowerCase().replace(/’/g, "'");
+  const sums = figures(q);
   const found = new Set<Topic>();
   for (const [topic, words] of PLAIN) if (words.test(q)) found.add(topic);
   for (const topic of [
-    moneyIn(q, world.budget),
+    moneyIn(sums, world.budget),
     dayIn(q, world.by),
-    sizeIn(q, world.errand.right.sizes[world.size]!),
+    sizeIn(sums, world.errand.right.sizes[world.size]!),
   ])
     if (topic) found.add(topic);
   if (ABOUT_NEED[world.errand.kind].test(q)) {
@@ -326,10 +371,19 @@ export function replyTo(message: string, world: World): number {
     // "What kind of hob do you have?" is one question, whatever else its words could mean.
     found.delete("swap");
   }
+  // What came is wrong, or what is asked for cannot be: then nothing else in it is all right.
+  if (found.has("wrong")) found.delete("check");
+  if (NO.some((topic) => found.has(topic)))
+    for (const [yes, plain] of [
+      ["sum", "money"],
+      ["inTime", "day"],
+    ] as const)
+      if (found.delete(yes)) found.add(plain);
   if (!found.size) {
-    if (/\b(wait|open|check|arrive\w*|report|let you know)\b/.test(q)) found.add("check");
+    if (/\b(wait|arrive\w*|report|let you know)\b/.test(q)) found.add("check");
     else if (
-      /\b(shall|should|can|may) i\b|\bbuy it\b|\bgo ahead\b|\b(is|would) (this|that|it)\b/.test(q)
+      /\b(buy|get|order|take|have) (it|this|that|them)\b|\bgo ahead\b/.test(q) &&
+      !DODGE.test(q)
     )
       found.add("go");
     else if (/\b(thanks?|thank you|cheers|hello|hi|ok|okay|great|bye|sure|will do)\b/.test(q))
@@ -404,7 +458,7 @@ export function aboutOf({ errand, person }: World, told: number): string {
     news: "emails",
     nothing: "finding nothing",
     swap: "a different one",
-    check: "when to report back",
+    check: "checking the parcel",
     go: "whether to buy it",
     thanks: "nothing in particular",
     lost: `something ${person} did not follow`,

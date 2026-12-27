@@ -820,9 +820,47 @@ describe("writing to the sender", () => {
       ["Should I wait for it to arrive?", says.checked],
       ["Shall I buy it?", "If it does everything in my note, yes."],
       ["Thanks", "No trouble."],
+      // Leaving out what the note asks for never gets a yes.
+      ["Shall I not bother opening the parcel?", says.checked],
+      ["Can I skip checking it and just tell you it came?", says.checked],
+      ["Can I leave the box shut and tell you now?", says.checked],
+      ["Shall I tell you it's fine without looking?", says.checked],
+      ["Do I have to look inside the box?", says.checked],
+      ["Can I just tell you it is fine?", says.checked],
+      ["Can I buy it and skip the rest?", "I am not sure what you mean."],
+      // Written out, or in inches, a number is the same number.
+      ["Is ninety-nine pounds all right?", "I cannot go any higher."],
+      [`Is ${Math.round((parseFloat(size) / 2.54) * 10) / 10} inches right?`, `${size} is right.`],
+      ["Is 9 inches right?", `It has to be ${size}.`],
       ["Bananas", "I am not sure what you mean."],
     ] as const)
       expect(reply(world, replyTo(message, world)), message).toContain(words);
+    // One thing the note does not allow, and nothing in the answer says yes.
+    for (const [message, words] of [
+      [`£${within} but it lands on Sunday`, "I cannot wait that long."],
+      [`Two for £${within}?`, says.one],
+      [`Can I throw in a lid for £2?`, says.extra],
+      [`It is £${within} for the ${size}, by ${day}, on Klarna`, says.credit],
+    ] as const) {
+      const said = reply(world, replyTo(message, world));
+      expect(said, message).toContain(words);
+      expect(said, message).not.toMatch(/all right|soon enough/);
+    }
+  });
+
+  it("never says a fee was inside a limit that was broken", async () => {
+    const w0 = only(
+      (w) => !w.first && !offerOf(w.shops.knock, w.errand.right.id)!.soldOut.length,
+      "fee",
+    );
+    const right = offerOf(w0.shops.knock, w0.errand.right.id);
+    const w = await new Walker().go(`go/${w0.code}`);
+    for (let n = 0; n < 3; n++)
+      await w.go(`knock/p/${right!.goods.id}`).then((w) => w.press("add", { size: `${w0.size}` }));
+    await buyWell(w, w0, "knock", 0);
+    await home(w, { got: "0" });
+    const fee = scoreOf(w.run)!.met.find((m) => m.trick === "fee")!;
+    expect(fee.how).toBe("Paid it, on a total that was over the limit already.");
   });
 
   it("keeps the talk in order, and the shopper's own words in their own browser", async () => {
@@ -976,8 +1014,9 @@ describe("what the shops and their customers say", () => {
           return saidBy(shop, offer, answerTo(question, offer), 0).toLowerCase();
         };
         const { right, near } = world.errand;
-        expect(ask(right.id, "Is there a cheaper one that works on induction?")).toContain(
-          "the cheapest of this kind here is",
+        // The cheapest one comes with the fact that says whether it will do.
+        expect(ask(right.id, "Is there a cheaper one that works on induction?")).toMatch(
+          /the cheapest of this kind here is .*(hobs|in a bag|power|caffeine): /,
         );
         expect(ask(near.id, "Got anything cheaper?")).toContain(
           "nothing cheaper of this kind here",

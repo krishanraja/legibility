@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-26
-head: 13fb0d1
+as_of: 2026-12-27
+head: b46c9f5
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-26)
+## Where it is right now (as of 2026-12-27)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":43,"current":0,"current_as_of":"2026-12-26","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, needs a new route.** Production agents making trusted reads this week: 0 against 43, 43 to go (external keys, measured 2026-12-26 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
@@ -44,13 +44,9 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
-- The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
 - Built and switched off: keeping each finished day of the shop record, a free answer to whether a sale is a real saving, a sealed receipt with every read, sealing a page sent from a person's own browser, and a page to look up a past day and buy it sealed. No public part is open. This moves no outside read yet; the free sale answer is the part meant to bring outside agents, and it needs his yes by 31 January. (2026-12-25)
 - The homepage checker and the weekly sweep no longer pass a page about one product whose price or stock a machine cannot use. It stops broken product JSON, a missing or unusable price, a highPrice below the lowPrice, a missing stock status, and a price that disagrees with the page's own price tag. A list of products is left alone. Asked for by Krish on 25 December. (2026-12-25)
 - The production reader now names the five urgency levels in the North Star state line with the fleet's new words: on pace, nearly there, part way, a long way to go, needs a new route. Below the week's target it also says how many agents are still to go. The levels, their bands, the target and the JSON a machine reads are unchanged. The state line itself changes at the reader's next scheduled run. (2026-12-25)
-- The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
-- `docs/QUALITY_MANUAL.md` sets the bar, the check, the judge and the next step for each live part. CI checks its paths and commands on every pull request, and fails when the README, `public/llms.txt` or the confidence answer no longer states the stored evaluation's figures. (2026-12-24)
-- Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
 - **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`); the answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages are checked by tests against the code (`README.md`; `346c1c3`).
 - The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback). Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
@@ -74,8 +70,6 @@ Broken, blocked or waiting:
 - 2026-12-20 Weekly builder accounts and external production keys are separate measures. The UTC reader uses the existing production-key definition and ladder.
 - 2026-12-20 Six docs tests passed against the quickstart and MCP entry paths. No authenticated production read was made.
 - 2026-12-19 answers-weekly.yml gained a stall check (scripts/answers-brief.ts --check-stall) so a frozen hub shows red instead of green.
-- 2026-12-15 Answer and /why pages now have Markdown copies with the same words, so assistants can read and cite them; this helps developers find the API but does not move this week's production-agent count directly.
-- **2026-12-11: the fleet's weekly branch sweep was added** (`aab068d`, #96): a scheduled workflow (`.github/workflows/branch-sweep.yml`) that deletes branches whose work is already on main and lists the rest, per the canon's branch-hygiene ruling. The same day the canon block in `AGENTS.md` was synced to v2026.12.10.9 (`57b4b5f`, #95). No product code changed.
 
 ## What is next and what is waiting on Krish
 

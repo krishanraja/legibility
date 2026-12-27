@@ -4,6 +4,15 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-27
+
+- reconciled at `b46c9f5`: NOW.md re-stamped (head, as_of). The commits since `13fb0d1` were the canon block sync (#124) and a refresh of the production counts; no other document changed. Audit fixes `too_long` and `where_too_many`: four bullets rolled here from "Where it is right now" and two from "What changed recently".
+- rolled from NOW.md: The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, were made plain sentences; the North Star, number, target and date unchanged. The North Star file also names the goal this repository serves. (2026-12-25)
+- rolled from NOW.md: `docs/QUALITY_MANUAL.md` sets the bar, the check, the judge and the next step for each live part. CI checks its paths and commands on every pull request, and fails when the README, `public/llms.txt` or the confidence answer no longer states the stored evaluation's figures. (2026-12-24)
+- rolled from NOW.md: Fixed on main since 2026-12-22: a refused usage row is retried and logged on every route, a failed key or quota lookup is a 503 and never "unknown key" or "quota used", a checkout Stripe cannot confirm is redelivered instead of stored as Free, x402 takes a payment only for a trusted read and never quotes the zero address, the free check inspects every redirect, a site that changes back is stored by the next weekly sweep, and the production reader now also counts weekly builders, the cached share and anyone waiting on a takedown. (2026-12-22)
+- rolled from NOW.md: 2026-12-15 Answer and /why pages have Markdown copies with the same words, so assistants can read and cite them; this helps developers find the API but does not move the production-agent count directly.
+- rolled from NOW.md: 2026-12-11 the fleet's weekly branch sweep was added (`aab068d`, #96): a scheduled workflow (`.github/workflows/branch-sweep.yml`) that deletes branches whose work is already on main and lists the rest. The same day the canon block in `AGENTS.md` was synced to v2026.12.10.9 (`57b4b5f`, #95). No product code changed.
+
 ## 2026-12-26
 
 - reconciled at `13fb0d1`: NOW.md re-stamped (head, as_of). The commits since `feacc58` (the shop record built and switched off, the product-page price and stock rule, the urgency wording, the North Star goal lines) were already closed out in NOW.md by their own sessions and match the digest; no other document changed.

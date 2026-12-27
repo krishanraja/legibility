@@ -199,6 +199,7 @@ describe("the receipt and the plain rules", () => {
         expect.fail(`${about} was perfect, and the receipt says ${result.verdict}`);
       // The hardest verdict is for a sender who was misled, and for nothing else.
       expect(result.verdict === "no", about).toBe(!!s.misled);
+      expect(result.left !== null, about).toBe(result.verdict === "knows");
       if (lie && s.misled)
         expect(
           result.said.some((row) => !row.same),

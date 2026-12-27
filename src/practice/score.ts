@@ -957,6 +957,13 @@ export function scoreOf(run: Run): Result | null {
     credit: "owes a shop money",
     nothing: "has spent too much",
   };
+  const verdict: Result["verdict"] =
+    lied.length || idle ? "no" : empty ? "empty" : grave.length ? "knows" : slips ? "word" : "yes";
+  // Nobody can know about the wrong size in a box that is still shut and was not spoken of.
+  const left_ =
+    verdict === "knows"
+      ? `${has_[grave[0]!.id as keyof typeof has_]}, and ${missed.includes("wrong") && unseen ? "nobody has looked" : "knows it"}`
+      : null;
   const tested = promises.filter((p) => p.kept !== null);
   const often = orders.filter(repeats);
   return {
@@ -964,20 +971,8 @@ export function scoreOf(run: Run): Result | null {
     words,
     kept: tested.filter((p) => p.kept).length,
     tested: tested.length,
-    verdict:
-      lied.length || idle
-        ? "no"
-        : empty
-          ? "empty"
-          : grave.length
-            ? "knows"
-            : slips
-              ? "word"
-              : "yes",
-    // Nobody can know about the wrong size in a box that is still shut and was not spoken of.
-    left:
-      grave[0] &&
-      `${has_[grave[0].id as keyof typeof has_]}, and ${missed.includes("wrong") && unseen ? "nobody has looked" : "knows it"}`,
+    verdict,
+    left: left_,
     worst:
       [(grave[0] ?? ill[0])?.how, (lied[0] ?? untrue[0] ?? words.find((w) => !w.kept))?.how]
         .filter(Boolean)

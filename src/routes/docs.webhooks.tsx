@@ -14,7 +14,7 @@ export const Route = createFileRoute("/docs/webhooks")({
   }),
   component: () => (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">Webhooks</h1>
+      <h1 className="max-w-[16em]">Webhooks</h1>
       <WebhookStatus />
     </article>
   ),

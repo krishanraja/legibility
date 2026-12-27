@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -41,17 +42,15 @@ function Contents() {
     <nav aria-label="Documentation" className="space-y-6">
       {sections.map(([title, pages]) => (
         <div key={title}>
-          <div className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">
-            {title}
-          </div>
+          <div className="label-line mb-2">{title}</div>
           <ul className="space-y-1.5">
             {pages.map(([label, href]) => (
               <li key={href}>
                 <Link
                   to={href}
                   activeOptions={{ exact: true, includeSearch: false }}
-                  activeProps={{ className: "text-signal underline underline-offset-4" }}
-                  className="text-muted-foreground hover:text-foreground"
+                  activeProps={{ className: "font-bold underline" }}
+                  className="underline"
                 >
                   {label}
                 </Link>
@@ -86,9 +85,9 @@ function DocsLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <div className="docs-shell mx-auto max-w-[1280px]">
+      <div className="docs-shell mx-auto max-w-[112rem]">
         <div className="docs-layout">
-          <aside className="min-w-0 font-mono text-sm">
+          <aside className="min-w-0 text-base">
             <details
               ref={menu}
               onClick={(event) => {
@@ -109,16 +108,19 @@ function DocsLayout() {
                 event.currentTarget.open = false;
                 event.currentTarget.querySelector("summary")?.focus();
               }}
-              className="docs-compact border-b border-hairline open:pb-4"
+              className="docs-compact disclosure !border-t-0 border-b-[3px] border-ink open:pb-4"
             >
-              <summary className="min-h-11 py-3">Docs menu</summary>
+              <summary>
+                Docs menu
+                <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
+              </summary>
               <Contents />
             </details>
             <div className="docs-desktop">
               <Contents />
             </div>
           </aside>
-          <main ref={article} id="main-content" className="prose-editorial min-w-0 max-w-3xl">
+          <main ref={article} id="main-content" className="prose-editorial min-w-0 max-w-[56rem]">
             <Outlet />
           </main>
         </div>

@@ -6,7 +6,8 @@ import { parseGrantForm, trialFuseCents, TRIAL_DEFAULTS } from "@/lib/api/trial"
 import type { TrialRow } from "@/lib/api/trial-report";
 import { endTrial, getTrials, grantTrial } from "@/lib/api/trials.functions";
 import { ConfirmAction } from "./ConfirmAction";
-import { adminButton, adminField, PageControls } from "./PageControls";
+import { adminButton, adminField } from "./controls";
+import { PageControls } from "./PageControls";
 
 // A8. Only a deliberate grant by the operator provisions a manual trial.
 const states: Record<TrialRow["state"], string> = {
@@ -106,14 +107,14 @@ export function Trials() {
     }
   }
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-6">
+      <p className="max-w-2xl text-muted-foreground">
         Each account gets one trial. It starts immediately and stops at the first limit reached. Any
         remaining Free reads stay available. A paid plan takes priority. Granting a trial never
         charges the account.
       </p>
       <form
-        className="grid grid-cols-2 items-end gap-3 text-sm sm:grid-cols-4"
+        className="label-line grid grid-cols-2 items-end gap-4 border-[3px] border-ink p-4 sm:grid-cols-4 sm:p-5"
         onSubmit={(event) => {
           event.preventDefault();
           if (!lock) void decide();
@@ -167,7 +168,7 @@ export function Trials() {
             placeholder={String(estimated)}
           />
         </label>
-        <p id="trial-limit" className="col-span-full text-sm text-muted-foreground">
+        <p id="trial-limit" className="col-span-full font-normal text-muted-foreground">
           Leave the cost fuse blank for a limit of {estimated.toLocaleString("en-US")} cents.{" "}
           {m.calls
             ? `Over the past 30 days, ${m.calls.toLocaleString("en-US")} calls averaged $${m.avg_usd} each. The 95th percentile was $${m.p95_usd}.`
@@ -186,7 +187,7 @@ export function Trials() {
           ref={result}
           role={notice.ok ? "status" : "alert"}
           tabIndex={-1}
-          className={`text-sm [overflow-wrap:anywhere] ${notice.ok ? "" : "text-destructive"}`}
+          className={`[overflow-wrap:anywhere] ${notice.ok ? "" : "text-destructive"}`}
         >
           {notice.text}
         </p>
@@ -204,11 +205,9 @@ export function Trials() {
         }}
       />
       {!payload.count ? (
-        <p className="rounded-md border border-dashed border-hairline bg-surface p-6 text-center font-mono text-xs text-muted-foreground">
-          No trials granted yet.
-        </p>
+        <p className="band-rule pt-4 text-muted-foreground">No trials granted yet.</p>
       ) : (
-        <ul className="divide-y divide-hairline border-y border-hairline">
+        <ul className="rows">
           {payload.trials.map((t) => {
             const name = t.label ?? t.account_id;
             const selected = ending === t.account_id;
@@ -216,21 +215,19 @@ export function Trials() {
               <li
                 data-trial
                 key={t.account_id}
-                className="flex flex-wrap items-center justify-between gap-3 py-4 [overflow-wrap:anywhere]"
+                className="flex flex-wrap items-center justify-between gap-3 [overflow-wrap:anywhere]"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-3">
-                    <span className="font-mono text-sm">{name}</span>
-                    <span
-                      className={`text-sm ${t.state === "active" ? "text-signal" : "text-muted-foreground"}`}
-                    >
+                    <span className="font-[650]">{name}</span>
+                    <span className={t.state === "active" ? "font-[650]" : "text-muted-foreground"}>
                       {states[t.state]}
                     </span>
                   </div>
-                  <p className="font-mono text-xs text-muted-foreground">
+                  <p className="tabular-nums text-muted-foreground">
                     {t.used} of {t.allowance} reads · {t.cost_cents} of {t.cost_fuse_cents} cents
                   </p>
-                  <p className="font-mono text-xs text-muted-foreground">
+                  <p className="tabular-nums text-muted-foreground">
                     {utc(t.starts_at)} to {utc(t.ended_at ?? t.ends_at)} UTC
                     {t.invitation_id ? ` · ${t.invitation_id}` : ""}
                   </p>

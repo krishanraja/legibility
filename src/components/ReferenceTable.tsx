@@ -1,3 +1,5 @@
+import { curly } from "@/lib/curly";
+
 type ReferenceTableProps = {
   label: string;
   kind: "errors" | "metrics";
@@ -13,15 +15,17 @@ export function ReferenceTable({ label, kind, columns, rows }: ReferenceTablePro
   const errors = kind === "errors";
   const key = errors ? 1 : 0;
   return (
-    <div className="reference-table rounded-md border border-hairline" data-kind={kind}>
-      <table aria-label={label} role="table" className="w-full text-left text-sm">
-        <thead
-          role="rowgroup"
-          className="bg-surface font-mono text-xs uppercase tracking-widest text-muted-foreground"
-        >
+    <div className="reference-table border-y-[3px] border-ink" data-kind={kind}>
+      <table aria-label={label} role="table" className="w-full text-left text-base">
+        <thead role="rowgroup" className="label-line border-b border-hairline">
           <tr role="row">
             {columns.map((title) => (
-              <th scope="col" role="columnheader" key={title} className="px-4 py-3">
+              <th
+                scope="col"
+                role="columnheader"
+                key={title}
+                className="whitespace-nowrap py-3 pr-4"
+              >
                 {title}
               </th>
             ))}
@@ -37,25 +41,21 @@ export function ReferenceTable({ label, kind, columns, rows }: ReferenceTablePro
                       key={columns[i]}
                       scope="row"
                       role="rowheader"
-                      className="px-4 py-3 font-mono font-medium"
+                      className={"py-3 pr-4 " + (errors ? "font-mono font-medium" : "font-[650]")}
                     >
                       {value}
                     </th>
                   );
                 }
-                const className = !errors
-                  ? "font-mono text-xs tabular-nums"
-                  : i === 0
-                    ? "font-mono text-signal"
-                    : "text-muted-foreground";
+                const className = !errors ? "tabular-nums" : i === 0 ? "font-mono font-medium" : "";
                 return (
-                  <td role="cell" className={"px-4 py-3 " + className} key={columns[i]}>
+                  <td role="cell" className={"py-3 pr-4 " + className} key={columns[i]}>
                     {(!errors || i === 0) && (
                       <span aria-hidden="true" className="column-label text-muted-foreground">
                         {columns[i]}{" "}
                       </span>
                     )}
-                    <span>{value}</span>
+                    <span>{!errors || i === 0 ? value : curly(value)}</span>
                   </td>
                 );
               })}

@@ -94,32 +94,27 @@ export function AuthModal({
           // The focus trap can wrap without scrolling the next control into view.
           event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
         }}
-        className="max-h-[90dvh] w-[calc(100%-24px)] max-w-[420px] grid-cols-[minmax(0,1fr)] overflow-y-auto scroll-py-2 border-hairline bg-surface p-[clamp(16px,5vw,24px)] [overflow-wrap:anywhere]"
+        className="max-h-[90dvh] w-[calc(100%-24px)] max-w-[420px] grid-cols-[minmax(0,1fr)] overflow-y-auto scroll-py-2 p-[clamp(16px,5vw,24px)] [overflow-wrap:anywhere]"
       >
         <DialogHeader className="min-w-0 text-left">
-          <DialogTitle className="mr-[32px] font-display text-2xl font-normal leading-[1.15] tracking-normal">
-            {next.title}
-          </DialogTitle>
-          <DialogDescription className="text-muted-foreground">
+          <DialogTitle className="mr-[32px]">{next.title}</DialogTitle>
+          <DialogDescription>
             {destination === "starter" || destination === "growth"
               ? "We’ll email you a sign-in link. New accounts start free. You can review the price before opening Stripe."
               : "We’ll email you a sign-in link. If you’re new, signing in creates your free account."}
           </DialogDescription>
         </DialogHeader>
         {sent ? (
-          <div
-            role="status"
-            className="min-w-0 rounded-md border border-hairline bg-background p-[16px] text-sm"
-          >
-            <p tabIndex={-1} ref={focusMessage} className="font-medium text-foreground">
+          <div role="status" className="min-w-0 border-t-[3px] border-ink pt-4 text-base">
+            <p tabIndex={-1} ref={focusMessage} className="font-bold">
               Check your inbox.
             </p>
-            <p className="mt-1 text-muted-foreground">
-              We sent a sign-in link to <span className="font-mono">{sent}</span>.
+            <p className="mt-1">
+              We sent a sign-in link to <strong>{sent}</strong>.
             </p>
             <button
               type="button"
-              className="mt-2 min-h-11 underline"
+              className="mt-2 min-h-11 font-semibold underline"
               onClick={() => {
                 editingAgain.current = true;
                 setSent(null);
@@ -130,7 +125,7 @@ export function AuthModal({
           </div>
         ) : (
           <form onSubmit={send} className="min-w-0 space-y-3">
-            <label htmlFor="signin-email" className="block text-sm">
+            <label htmlFor="signin-email" className="block font-[650]">
               Email address
             </label>
             <Input
@@ -149,7 +144,7 @@ export function AuthModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="min-w-0 bg-background"
+              className="min-w-0"
             />
             {error && (
               <p
@@ -157,7 +152,7 @@ export function AuthModal({
                 tabIndex={-1}
                 ref={focusMessage}
                 id="sign-in-error"
-                className="text-sm text-signal"
+                className="font-semibold text-destructive"
               >
                 {error}
               </p>
@@ -165,11 +160,12 @@ export function AuthModal({
             <Button
               type="submit"
               disabled={sending || !email}
-              className="h-auto min-h-11 w-full whitespace-normal bg-signal px-3 py-2 text-background hover:bg-signal/90"
+              size="lg"
+              className="h-auto w-full whitespace-normal"
             >
               {sending ? "Sending…" : "Send magic link"}
             </Button>
-            <p className="text-xs text-muted-foreground">
+            <p className="small-print text-muted-foreground">
               By continuing you agree to the{" "}
               <a href="/terms" className="underline">
                 Terms

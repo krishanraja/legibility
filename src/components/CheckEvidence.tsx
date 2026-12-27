@@ -21,7 +21,7 @@ type Evidence = {
 export function CheckEvidence({ readable, reason, method, detail, guidanceId }: Evidence) {
   return (
     <div className="wrap-anywhere">
-      <p id={readable ? guidanceId : undefined} className="mt-3 text-muted-foreground">
+      <p id={readable ? guidanceId : undefined} className="mt-4 max-w-[38em]">
         {readable
           ? hasMarkupIssue(detail)
             ? MIXED_GUIDANCE
@@ -30,26 +30,26 @@ export function CheckEvidence({ readable, reason, method, detail, guidanceId }: 
             ? PRODUCT_COPY
             : (reason && REASON_COPY[reason]) || "The result was inconclusive."}
       </p>
-      <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4 font-mono text-xs">
+      <dl className="mt-5 grid grid-cols-2 gap-4 border-t-[3px] border-ink pt-4 text-base">
         <div className="col-span-2">
-          <dt className="text-muted-foreground">evidence</dt>
-          <dd className="mt-1 font-sans text-sm leading-relaxed text-foreground">
-            {detail ?? "Not recorded"}
-          </dd>
+          <dt className="font-[650]">Evidence</dt>
+          <dd className="mt-1">{detail ?? "Not recorded"}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">verdict</dt>
-          <dd className="mt-1 text-foreground">{verdictLabel(readable, reason, detail)}</dd>
+          <dt className="font-[650]">Verdict</dt>
+          <dd className="mt-1">{verdictLabel(readable, reason, detail)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">method</dt>
-          <dd className="mt-1 text-foreground">{method}</dd>
+          <dt className="font-[650]">Method</dt>
+          <dd className="mt-1">{method}</dd>
         </div>
       </dl>
       {!readable && reason && (
-        <p id={guidanceId} className="mt-4 border-t border-hairline pt-4 text-sm text-foreground">
-          {hasProductIssue(detail) ? PRODUCT_FIX : REASON_FIX[reason]}
-        </p>
+        <div className="mt-4 border-t-[3px] border-ink pt-4">
+          <p id={guidanceId} className="max-w-[38em]">
+            {hasProductIssue(detail) ? PRODUCT_FIX : REASON_FIX[reason]}
+          </p>
+        </div>
       )}
     </div>
   );

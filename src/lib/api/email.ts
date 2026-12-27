@@ -99,30 +99,30 @@ export function renderVerdictEmail(v: VerdictEmailInput, origin: string): Render
   // fallback for older mail clients let long hostnames and codes wrap.
   const wrap = "word-wrap:break-word;word-break:break-word;overflow-wrap:anywhere";
   const link = (url: string, label: string) =>
-    `<a href="${escapeHtml(url)}" style="display:inline-block;padding:5px 0;color:#A74210;text-decoration:underline">${escapeHtml(label)}</a>`;
+    `<a href="${escapeHtml(url)}" style="display:inline-block;padding:5px 0;color:#0B0B0B;font-weight:600;text-decoration:underline">${escapeHtml(label)}</a>`;
   const row = (k: string, val: string) =>
-    `<tr><th scope="row" style="width:31%;padding:6px 8px 6px 0;color:#3D4955;text-align:left;vertical-align:top;font-size:14px;font-weight:500;${wrap}">${escapeHtml(k)}</th><td style="padding:6px 0;color:#071725;font:14px/1.5 ui-monospace,monospace;${wrap}">${escapeHtml(val)}</td></tr>`;
+    `<tr><th scope="row" style="width:31%;padding:6px 8px 6px 0;color:#0B0B0B;text-align:left;vertical-align:top;font-size:14px;font-weight:700;${wrap}">${escapeHtml(k)}</th><td style="padding:6px 0;color:#0B0B0B;font-size:14px;line-height:1.5;${wrap}">${escapeHtml(val)}</td></tr>`;
 
   const html = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(verdictLine)}</title></head>
-<body style="margin:0;padding:24px 16px;background:#F4EDE5;font:16px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#071725">
+<body style="margin:0;padding:24px 16px;background:#FFFFFF;font:16px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#0B0B0B">
 <div style="max-width:560px;margin:0 auto;${wrap}">
-<p style="font:13px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#A74210;margin:0 0 20px">Legibility</p>
-<h1 style="font:normal 26px/1.2 Georgia,serif;margin:0 0 16px;${wrap}">${escapeHtml(verdictLine)}</h1>
-<p style="color:#3D4955;margin:0 0 16px">${escapeHtml(explanation)}</p>
+<p style="margin:0 0 28px"><img src="${escapeHtml(origin)}/email/legibility-logo-black.png" width="206" height="56" alt="Legibility" style="display:block;border:0;width:206px;height:56px"></p>
+<h1 style="font-size:28px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0 0 16px;${wrap}">${escapeHtml(verdictLine)}</h1>
+<p style="margin:0 0 16px">${escapeHtml(explanation)}</p>
 ${fix && guide ? `<p style="margin:0 0 16px"><strong>What to check next.</strong> ${escapeHtml(fix)}<br>${link(guide, "Guide to this finding")}</p>` : ""}
-<table style="table-layout:fixed;border-collapse:collapse;border-top:1px solid #D2CDC5;border-bottom:1px solid #D2CDC5;margin:24px 0;width:100%">
-<caption style="text-align:left;padding-bottom:8px;font-weight:600">Your check</caption>
+<table style="table-layout:fixed;border-collapse:collapse;border-top:3px solid #0B0B0B;border-bottom:3px solid #0B0B0B;margin:24px 0;width:100%">
+<caption style="text-align:left;padding-bottom:8px;font-weight:700">Your check</caption>
 ${row("Host", v.host)}
 ${row("Verdict", finding)}
 ${row("Method", v.method)}
 ${row("Evidence", v.detail)}
 ${row("Checked", checked)}
 </table>
-<p style="color:#3D4955;font-size:14px;margin:0 0 8px">${scope}</p>
+<p style="color:#595959;font-size:14px;margin:0 0 8px">${scope}</p>
 <p style="font-size:14px;margin:0 0 20px">${link(`${origin}/about/bot`, "How the bot works")}<br>${link(`${origin}/#method`, "What the check covers")}</p>
-<p style="color:#3D4955;font-size:14px;margin:0;border-top:1px solid #D2CDC5;padding-top:16px">${requested}<br>${link(`${origin}/privacy`, "How we use your email")}</p>
+<p style="color:#595959;font-size:14px;margin:0;border-top:3px solid #0B0B0B;padding-top:16px">${requested}<br>${link(`${origin}/privacy`, "How we use your email")}</p>
 </div></body></html>`;
 
   return { subject: verdictLine, text, html };

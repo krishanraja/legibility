@@ -92,7 +92,7 @@ export function useCheckout() {
       role="alert"
       tabIndex={-1}
       ref={revealFeedback}
-      className="mt-4 wrap-anywhere text-sm text-foreground"
+      className="mt-4 wrap-anywhere border-[3px] border-destructive p-4"
     >
       <p>{notice.message}</p>
       {change && (
@@ -103,7 +103,7 @@ export function useCheckout() {
           </p>
           <button
             type="button"
-            className="mt-2 min-h-11 text-left text-signal underline"
+            className="mt-2 min-h-11 text-left font-semibold underline"
             onClick={() => start(change.plan, change.amount, change.terms, change.prior)}
           >
             Close {label[change.previous]} checkout and open {label[change.plan]} at{" "}

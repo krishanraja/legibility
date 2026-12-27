@@ -123,7 +123,7 @@ function Challenge({ siteKey, onToken }: { siteKey: string; onToken: (value: str
       )}
       {(state === "failed" || state === "expired") && (
         <div>
-          <p role="alert" className="text-sm text-signal">
+          <p role="alert" className="font-semibold text-destructive">
             {state === "expired"
               ? "Verification expired."
               : "We could not load the verification check."}{" "}
@@ -373,9 +373,9 @@ function FoundingSession({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main data-feedback id="main-content" className="mx-auto max-w-3xl space-y-10 px-6 py-16">
+      <main data-feedback id="main-content" className="reading wrap band space-y-10">
         {entry ? (
-          <h1 className="font-display text-4xl">Your saved product test</h1>
+          <h1 className="max-w-[16em]">Your saved product test</h1>
         ) : setup?.siteKey ? (
           <Intro autoTrial={setup.autoTrial} />
         ) : (
@@ -406,7 +406,12 @@ function FoundingSession({
           />
         ) : entry && welcome && !welcome.ok ? (
           <div>
-            <p role="alert" tabIndex={-1} ref={revealFeedback} className="text-sm text-signal">
+            <p
+              role="alert"
+              tabIndex={-1}
+              ref={revealFeedback}
+              className="font-semibold text-destructive"
+            >
               {welcome.message}
             </p>
             <a className="inline-flex min-h-11 items-center underline" href="/founding-200">
@@ -447,7 +452,12 @@ function FoundingSession({
               />
             )}
             {message && (
-              <p role="alert" ref={revealFeedback} tabIndex={-1} className="text-sm text-signal">
+              <p
+                role="alert"
+                ref={revealFeedback}
+                tabIndex={-1}
+                className="font-semibold text-destructive"
+              >
                 {message}
               </p>
             )}

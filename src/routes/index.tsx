@@ -1,12 +1,13 @@
 import { CheckChange } from "@/components/CheckChange";
 import { fromHistory } from "@/components/check-change";
-import { ArrowRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { CheckEvidence } from "@/components/CheckEvidence";
 import { verdictHeadline } from "@/lib/api/cohort";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { Barcode } from "@/components/site/Barcode";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SubmitAction } from "@/components/SubmitAction";
@@ -131,9 +132,10 @@ function MatchContext({ sample }: { sample: { products: number; accepted: number
         Precision among accepted matches was {percent(calibration.precision_at_gate)}. This test
         cannot establish accuracy for your catalogue today.
       </p>
-      <details className="group mt-3">
-        <summary className="min-h-11 cursor-pointer py-2 text-signal underline underline-offset-4">
+      <details className="disclosure mt-5">
+        <summary>
           See which results counted
+          <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
         </summary>
         {sample && (
           <p className="mt-2">
@@ -145,7 +147,7 @@ function MatchContext({ sample }: { sample: { products: number; accepted: number
         <p className="mt-2">
           The Wilson lower bound for precision was {percent(calibration.precision_wilson_low)}.
           Expected calibration error across all scores was {percent(calibration.ece)}. The version
-          tested was <code className="break-words">{calibration.calibration_version}</code>.
+          tested was <code className="inline-block">{calibration.calibration_version}</code>.
         </p>
       </details>
     </>
@@ -181,14 +183,26 @@ function showDomainError(message: HTMLParagraphElement | null) {
   message?.scrollIntoView({ block: "nearest" });
 }
 
+/**
+ * The longest address the result card draws as a barcode. A symbol is 11 modules a character
+ * plus 55 with its margins, so 60 characters is 715 modules, about the most a wide screen can
+ * show with every bar wide enough to scan. The stylesheet hides a shorter one too wherever the
+ * card is too narrow for it (.barcode-result). The address and the time are always there as text.
+ */
+const LONGEST_BARCODE = 60;
+
 function DomainChecker({
   initialDomain,
   earlier,
   onSignIn,
+  intro,
+  children,
 }: {
   initialDomain?: string;
   earlier?: ReturnType<typeof fromHistory>;
   onSignIn: (address?: string) => void;
+  intro: React.ReactNode;
+  children: React.ReactNode;
 }) {
   const { user } = useAuth();
   const [invalidDomain, setInvalidDomain] = useState(false);
@@ -274,75 +288,78 @@ function DomainChecker({
     }
   }
 
+  // The reason on the left, the form on the right, and the result full width under both.
+  // One feedback region holds all three, so focus can move from the form to the result.
   return (
-    <div data-feedback className="mt-6 lg:mt-9">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-        <label htmlFor="homepage-domain" className="font-medium">
-          Your domain
-        </label>
-        <span id="check-terms" className="text-muted-foreground">
-          Free. No sign-in needed.
-        </span>
-      </div>
-      <form onSubmit={submit} className="check-fields" aria-busy={busy}>
-        <Input
-          id="homepage-domain"
-          ref={input}
-          autoComplete={initialDomain ? "off" : undefined}
-          required
-          readOnly={busy}
-          autoCapitalize="none"
-          spellCheck={false}
-          defaultValue={initialDomain}
-          onChange={() => {
-            setInvalidDomain(false);
-            setError(null);
-            setResult(null);
-          }}
-          placeholder="yourbrand.com"
-          inputMode="url"
-          maxLength={253}
-          aria-invalid={invalidDomain || undefined}
-          aria-errormessage={invalidDomain ? "domain-error" : undefined}
-          aria-describedby={error && !invalidDomain ? "domain-error check-terms" : "check-terms"}
-          className="min-h-11 bg-surface font-mono"
-        />
-        <SubmitAction
-          busy={busy}
-          working="Reading…"
-          noScript="Enable JavaScript to check this homepage. No address has been sent."
-        >
-          Check homepage
-        </SubmitAction>
-      </form>
+    <div data-feedback className="hero-two">
+      {intro}
+      <div>
+        <div className="check-label">
+          <label htmlFor="homepage-domain">Your domain</label>
+          <span id="check-terms">Free. No sign-in needed.</span>
+        </div>
+        <div className="check-joined">
+          <form onSubmit={submit} aria-busy={busy}>
+            <Input
+              id="homepage-domain"
+              ref={input}
+              autoComplete={initialDomain ? "off" : undefined}
+              required
+              readOnly={busy}
+              autoCapitalize="none"
+              spellCheck={false}
+              defaultValue={initialDomain}
+              onChange={() => {
+                setInvalidDomain(false);
+                setError(null);
+                setResult(null);
+              }}
+              placeholder="yourbrand.com"
+              inputMode="url"
+              maxLength={253}
+              aria-invalid={invalidDomain || undefined}
+              aria-errormessage={invalidDomain ? "domain-error" : undefined}
+              aria-describedby={
+                error && !invalidDomain ? "domain-error check-terms" : "check-terms"
+              }
+            />
+            <SubmitAction
+              busy={busy}
+              working="Reading…"
+              noScript="Enable JavaScript to check this homepage. No address has been sent."
+            >
+              Check homepage
+            </SubmitAction>
+          </form>
+        </div>
 
-      {error && (
-        <p
-          role="alert"
-          id="domain-error"
-          tabIndex={invalidDomain ? undefined : -1}
-          ref={invalidDomain ? showDomainError : revealFeedback}
-          className="mt-4 text-sm text-signal"
-        >
-          {error}
-        </p>
-      )}
+        {error && (
+          <p
+            role="alert"
+            id="domain-error"
+            tabIndex={invalidDomain ? undefined : -1}
+            ref={invalidDomain ? showDomainError : revealFeedback}
+            className="mb-3 font-semibold text-destructive"
+          >
+            {error}
+          </p>
+        )}
+        {children}
+      </div>
 
       {result && (
-        <div className="mt-6 rounded-md border border-hairline bg-surface p-[min(1rem,5vw)] sm:p-[min(1.5rem,5vw)] wrap-anywhere">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        <div className="hero-result result-card wrap-anywhere">
+          {result.host.length <= LONGEST_BARCODE && (
+            <Barcode text={result.host} className="barcode-result" decorative />
+          )}
+          <div className="result-meta">
             <span>{result.host}</span>
             <span>
               {new Date(result.checked_at).toISOString().slice(0, 16).replace("T", " ")} UTC
             </span>
           </div>
 
-          <h2
-            aria-describedby="check-guidance"
-            tabIndex={-1}
-            ref={revealVerdict}
-            className="font-display mt-3 text-3xl text-foreground"
-          >
+          <h2 aria-describedby="check-guidance" tabIndex={-1} ref={revealVerdict} className="mt-4">
             {verdictHeadline(result.readable, result.reason, "this homepage", result.detail)}
           </h2>
 
@@ -355,17 +372,17 @@ function DomainChecker({
           />
           <CheckChange before={earlier} after={result} />
 
-          <div className="mt-5 border-t border-hairline pt-4">
+          <div className="mt-6 border-t-[3px] border-ink pt-5">
             {result.signature ? (
               <>
-                <p id="save-purpose" className="mb-4 text-sm text-muted-foreground">
+                <p id="save-purpose" className="mb-4 max-w-[38em]">
                   Save this check to your history and get a copy by email. We’ll link this result to
                   the address you enter.
                 </p>
                 <CaptureEmail key={user?.id ?? "visitor"} result={result} onSignIn={onSignIn} />
               </>
             ) : (
-              <p role="status" className="text-sm">
+              <p role="status">
                 Saving and email are unavailable. You can still copy the result above.
               </p>
             )}
@@ -502,7 +519,7 @@ function CaptureEmail({
       id="save-error"
       tabIndex={-1}
       ref={revealFeedback}
-      className="mt-2 text-sm text-signal"
+      className="mt-3 font-semibold text-destructive"
     >
       {error}
     </p>
@@ -511,15 +528,10 @@ function CaptureEmail({
     return (
       <div className="space-y-3">
         <div>
-          <h3
-            key={String(saved.emailed)}
-            tabIndex={-1}
-            ref={revealReceipt}
-            className="font-mono text-xs uppercase tracking-widest text-muted-foreground"
-          >
+          <h3 key={String(saved.emailed)} tabIndex={-1} ref={revealReceipt}>
             Check receipt
           </h3>
-          <p role="status" aria-atomic="true" className="mt-1 text-sm text-foreground">
+          <p role="status" aria-atomic="true" className="mt-2">
             Check saved for {saved.address}.{" "}
             {saved.emailed
               ? "Our email provider accepted the message. Check your inbox."
@@ -531,7 +543,7 @@ function CaptureEmail({
           {suggestion === saved.address ? (
             <Link
               to="/dashboard"
-              className="inline-flex min-h-11 items-center text-signal underline"
+              className="inline-flex min-h-11 items-center font-semibold underline"
             >
               View saved checks
             </Link>
@@ -539,14 +551,14 @@ function CaptureEmail({
             <Button
               onClick={() => onSignIn(saved.address)}
               variant="outline"
-              className="min-h-11 h-auto whitespace-normal"
+              className="h-auto whitespace-normal"
             >
               Sign in to see your checks
             </Button>
           )}
           {!saved.emailed && (
             <button
-              className="min-h-11 text-sm underline"
+              className="min-h-11 font-semibold underline"
               disabled={busy}
               onClick={() => save(saved.address)}
             >
@@ -579,14 +591,8 @@ function CaptureEmail({
           placeholder="you@company.com"
           aria-label="Your email"
           aria-describedby={error ? "save-error save-purpose" : "save-purpose"}
-          className="min-h-11 bg-background"
         />
-        <Button
-          type="submit"
-          disabled={busy}
-          variant="outline"
-          className="min-h-11 h-auto whitespace-normal"
-        >
+        <Button type="submit" disabled={busy} className="h-auto whitespace-normal">
           {busy ? "Saving…" : "Save and email this check"}
         </Button>
       </div>
@@ -636,55 +642,56 @@ function Index() {
           "#thesis", an id that stopped existing when this page was rewritten, so every
           anchor added here carries a target rather than a hope.
         */}
-        <section id="check" className="border-b border-hairline">
-          <div className="check-intro mx-auto max-w-[820px] px-[min(1.5rem,6.5vw)] py-[clamp(1.5rem,6svh,5rem)] lg:py-[clamp(4rem,10svh,7rem)]">
-            <Link
-              to="/readability"
-              className="font-mono text-xs uppercase tracking-[0.2em] text-signal hover:underline"
-            >
-              Machine readability index &#8594;
-            </Link>
-            <h1 className="font-display mt-4 text-[clamp(2.375rem,10.9vw,3.75rem)] leading-[1.05] text-balance text-foreground lg:mt-6">
-              See what a crawler can read{" "}
-              <span className="mt-1 block italic text-stone lg:mt-3">on your homepage.</span>
-            </h1>
-            <p className="mt-5 max-w-[38em] leading-normal text-muted-foreground sm:text-lg lg:mt-8">
-              A shop can look complete in a browser while a crawler misses the details. Check for
-              structured data before scripts run.
-            </p>
+        <section id="check">
+          {/* The site's own address as a Code 128 barcode. A scanner reads it back. */}
+          <Barcode text="legibility.io" letters className="barcode-hero" />
+          <div className="check-intro wrap">
+            {/* The no-break space keeps the last line from being one word on a phone. */}
+            <h1>See what a crawler can read on your{"\u00a0"}homepage.</h1>
 
             <DomainChecker
               key={initialDomain ? "saved" : "visitor"}
               initialDomain={initialDomain}
               earlier={initialDomain ? savedSite?.reading : undefined}
               onSignIn={onSignIn}
-            />
-
-            <p className="mt-4 font-mono text-xs text-muted-foreground">
-              LegibilityBot respects robots.txt. We save your result only when you ask.
-            </p>
-            <p className="mt-6 text-muted-foreground">
-              The weekly index covers twenty retail and news homepages.{" "}
-              <Link to="/readability" className="text-signal underline underline-offset-4">
-                View the latest check
-              </Link>
-              .
-            </p>
+              intro={
+                <p className="lede">
+                  A shop can look complete in a browser while a crawler misses the details. Check
+                  for structured data before scripts run.
+                </p>
+              }
+            >
+              <p className="small-print">
+                LegibilityBot respects robots.txt. We save your result only when you ask.
+              </p>
+              <p className="small-print mt-2">
+                The weekly index covers twenty retail and news homepages.{" "}
+                <Link to="/readability" className="inline-block">
+                  View the latest check
+                </Link>
+                .
+              </p>
+            </DomainChecker>
           </div>
         </section>
 
         {/* HOW IT WAS MEASURED, INCLUDING THE LIMITS */}
-        <section id="method" className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-24 lg:grid-cols-[280px_1fr]">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §01 · method
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-balance text-foreground">
-                How the reading is judged.
-              </h2>
+        <section id="method" className="band band-ink">
+          <div className="method wrap">
+            {/* Decoration: the sentence beside it states the same figure in words. */}
+            <div aria-hidden className="method-fig">
+              0.7
             </div>
-            <div className="space-y-6 text-muted-foreground">
+            <div className="method-side">
+              <h2>How the reading is judged.</h2>
+              <h3>What a match tells you</h3>
+              <p>
+                The product API needs a score of at least 0.7 for a trusted read. A match can still
+                carry the wrong price. Check the offer with the seller before buying.
+              </p>
+              <MatchContext sample={calibration.archived_sample} />
+            </div>
+            <div className="method-rest">
               <p>
                 We look for a JSON-LD block with a type, such as <code>Organization</code> or{" "}
                 <code>Product</code>. If we find none, we check for at least two different Open
@@ -694,23 +701,8 @@ function Index() {
               <p>
                 An access rule, a short page and a failed connection call for different responses.
                 Each result includes the evidence we have.{" "}
-                <Link to="/why" className="text-signal underline underline-offset-4">
-                  See what each finding means
-                </Link>
-                .
+                <Link to="/why">See what each finding means</Link>.
               </p>
-
-              <div className="rounded-md border border-hairline bg-background p-6">
-                <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                  what a match tells you
-                </div>
-                <p className="mt-3 text-foreground">
-                  The product API needs a score of at least 0.7 for a trusted read. A match can
-                  still carry the wrong price. Check the offer with the seller before buying.
-                </p>
-                <MatchContext sample={calibration.archived_sample} />
-              </div>
-
               <p>
                 The free check covers one homepage. It cannot establish catalogue coverage or
                 predict what an AI assistant will cite.
@@ -720,23 +712,16 @@ function Index() {
         </section>
 
         {/* WHAT TO DO ABOUT IT */}
-        <section id="pricing" className="plan-section border-b border-hairline">
-          <div className="mx-auto max-w-[1280px] px-6 py-24">
-            <div className="mx-auto mb-14 max-w-2xl text-center">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §02 · pricing
-              </p>
-              <h2 className="font-display mt-3 text-5xl text-balance text-foreground">
-                Product API plans.
-              </h2>
-              <p className="mt-4 text-muted-foreground">
-                Developers can look up individual products by URL, barcode or name. Each plan
-                includes confidence scores by field.
-              </p>
-            </div>
-            <div className="plan-options grid grid-cols-1 gap-6">
+        <section id="pricing" className="band band-gold">
+          <div className="wrap">
+            <h2 className="headline-band">Product API plans.</h2>
+            <p className="lede plan-intro">
+              Developers can look up individual products by URL, barcode or name. Each plan includes
+              confidence scores by field.
+            </p>
+            <div className="plan-rows">
               {plansData.plans.map((p) => (
-                <PlanCard
+                <PlanRow
                   key={p.id}
                   plan={p}
                   onSignIn={() =>
@@ -745,13 +730,11 @@ function Index() {
                 />
               ))}
             </div>
-            <div className="mx-auto mt-8 max-w-2xl space-y-3 text-center text-sm text-muted-foreground">
+            <div className="small-print max-w-[60em] space-y-3">
               <p>
                 A trusted read counts once, including a cached result. A missed read uses no
                 allowance. Paid overages are measured. We contact you before invoicing them.{" "}
-                <a href="/docs/rate-limits" className="text-signal underline underline-offset-4">
-                  How rate limits work
-                </a>
+                <a href="/docs/rate-limits">How rate limits work</a>
               </p>
               <p>
                 Homepage checks are free, with no monthly cap. You can run up to{" "}
@@ -762,60 +745,40 @@ function Index() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="border-b border-hairline bg-surface/40">
-          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-6 py-24 lg:grid-cols-[280px_1fr]">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                §03 · questions
-              </p>
-              <h2 className="font-display mt-3 text-4xl text-foreground">Reasonable objections.</h2>
-            </div>
-            <div className="divide-y divide-hairline border-y border-hairline">
+        <section id="faq" className="band">
+          <div className="wrap">
+            <h2 className="headline-band">Reasonable objections.</h2>
+            <div className="faq-list">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="group py-5">
-                  <summary className="flex cursor-pointer items-center justify-between gap-4">
-                    <span className="font-display text-xl text-foreground">{q}</span>
-                    <Plus
-                      aria-hidden
-                      className="size-4 shrink-0 text-signal transition-transform group-open:rotate-45"
-                    />
+                <details key={q}>
+                  <summary>
+                    <h3>{q}</h3>
+                    <Plus aria-hidden strokeWidth={3} strokeLinecap="square" />
                   </summary>
-                  <p className="mt-3 text-muted-foreground">{a}</p>
+                  <p>{a}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        {/* THE API, QUIETLY */}
-        <section className="border-b border-hairline">
-          <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 py-14 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-muted-foreground">
+        {/* THE API, STATED ONCE */}
+        <section className="band band-ink">
+          <div className="wrap">
+            <p className="api-lede">
               Read product data over REST or MCP. The response includes the method, observation time
               and extraction cost.
             </p>
-            <div className="flex min-w-0 flex-col gap-2 sm:items-end">
-              <a
-                href="/docs"
-                className="inline-flex min-h-11 items-center font-mono text-sm text-signal underline underline-offset-4"
-              >
-                Read the docs →
-              </a>
+            <div className="api-links">
+              <a href="/docs">Read the docs</a>
               {/* A3: builders try it on their own product before anything else is asked. */}
-              <Link
-                to="/founding-200"
-                className="inline-flex min-h-11 items-center font-mono text-sm text-signal underline underline-offset-4"
-              >
-                Building an agent? Test it on your own product →
-              </Link>
+              <Link to="/founding-200">Building an agent? Test it on your own product</Link>
             </div>
-          </div>
-          <div className="mx-auto max-w-[1280px] px-6 pb-14">
             <pre
               role="group"
               aria-label="REST product read command"
               tabIndex={0}
-              className="overflow-x-auto rounded-md border border-hairline bg-surface p-5 font-mono text-xs leading-relaxed text-muted-foreground"
+              className="api-command"
             >
               {demoCurl()}
             </pre>
@@ -839,9 +802,9 @@ function Index() {
 }
 
 /**
- * One pricing card, with an action.
+ * One plan as a full-width row, with an action.
  *
- * The previous cards were non-interactive divs. The pricing section had no way to buy
+ * The first cards were non-interactive divs. The pricing section had no way to buy
  * anything: checkout existed only inside the dashboard, which you could only reach by
  * finding the sign-in button in the header first. Someone who read the pricing and decided
  * to pay had nowhere to click.
@@ -852,7 +815,7 @@ function Index() {
  * has no seed in any migration, so the button is shown and createCheckoutSession reports
  * the truth at click time.
  */
-function PlanCard({
+function PlanRow({
   plan,
   onSignIn,
 }: {
@@ -875,56 +838,56 @@ function PlanCard({
     await checkout.start(plan.id as "starter" | "growth", amount, plan.terms);
   }
 
+  // One block for every thousand trusted reads the plan includes, counted from the plan data.
+  const thousands = Math.floor(plan.terms.included / 1000);
+
   return (
-    <div
-      data-feedback
-      className={`flex flex-col rounded-md border p-[min(1.75rem,6vw)] ${featured ? "border-signal" : "border-hairline"} bg-background`}
-    >
-      <h3
-        className={`font-mono text-sm uppercase tracking-widest ${featured ? "text-signal" : "text-muted-foreground"}`}
-      >
-        {plan.name}
-      </h3>
-      <div className="font-display mt-3 text-5xl text-foreground">
+    <div data-feedback className="plan-row">
+      <h3>{plan.name}</h3>
+      <p className="plan-price">
         {plan.price}
-        <span className="text-base text-muted-foreground">/mo</span>
-      </div>
+        <small>/mo</small>
+      </p>
       {/* The generated first two lines are checked against the numeric allowance and
           overage. The remaining marketing lines describe shared features or repeat the rate. */}
-      <ul className="mt-6 space-y-2 text-sm text-foreground">
+      <ul>
         {[...plan.features.slice(0, 2), planRate(plan.terms)].map((feature) => (
-          <li key={feature} className="flex gap-2">
-            <ArrowRight aria-hidden className="mt-0.5 size-4 shrink-0 text-signal" />
-            {feature}
-          </li>
+          <li key={feature}>{feature}</li>
         ))}
       </ul>
-      <div className="mt-6 flex-1" />
-      <Button
-        onClick={act}
-        disabled={!!checkout.busy}
-        variant={featured ? "default" : "outline"}
-        className={`h-auto min-h-11 w-full whitespace-normal py-2 ${featured ? "bg-signal text-background hover:opacity-90" : ""}`}
-      >
-        {checkout.busy
-          ? "Opening checkout…"
-          : !user
-            ? paid
-              ? "Review " + plan.name
-              : "Create a free account"
-            : paid
-              ? `Choose ${plan.name}`
-              : "Go to dashboard"}
-      </Button>
-      {checkout.message}
-      {checkout.message && (
-        <Link
-          className="mt-2 inline-flex min-h-11 items-center text-sm underline"
-          to="/dashboard/billing"
+      <div className="plan-action">
+        <Button
+          onClick={act}
+          disabled={!!checkout.busy}
+          variant={featured ? "default" : "outline"}
+          size="lg"
+          className="h-auto whitespace-normal"
         >
-          View billing
-        </Link>
-      )}
+          {checkout.busy
+            ? "Opening checkout…"
+            : !user
+              ? paid
+                ? "Review " + plan.name
+                : "Create a free account"
+              : paid
+                ? `Choose ${plan.name}`
+                : "Go to dashboard"}
+        </Button>
+        {checkout.message}
+        {checkout.message && (
+          <Link
+            className="mt-2 inline-flex min-h-11 items-center font-semibold underline"
+            to="/dashboard/billing"
+          >
+            View billing
+          </Link>
+        )}
+      </div>
+      <div aria-hidden className="plan-blocks">
+        {Array.from({ length: thousands }, (_, i) => (
+          <i key={i} />
+        ))}
+      </div>
     </div>
   );
 }

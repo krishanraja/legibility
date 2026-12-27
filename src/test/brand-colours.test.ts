@@ -61,11 +61,13 @@ describe("brand colour copies", () => {
   it("converts oklch the way the browser renders it", () => {
     expect(oklchToHex(0.95, 0.013, 75)).toBe("#F4EDE5");
     expect(oklchToHex(0.2, 0.035, 245)).toBe("#071725");
+    // The gold of the look approved on 25 December 2026.
+    expect(oklchToHex(0.8009, 0.1552, 86.87)).toBe("#E9B626");
   });
 
   it("finds the light tokens", () => {
     expect(tokens.map((t) => t.name)).toEqual(
-      expect.arrayContaining(["background", "foreground", "signal", "hairline", "stone"]),
+      expect.arrayContaining(["background", "foreground", "signal", "hairline", "stone", "gold"]),
     );
   });
 

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/docs/api/resolve-product")({
   }),
   component: () => (
     <article className="space-y-6">
-      <h1 className="font-display text-5xl">resolve_product</h1>
+      <h1 className="max-w-[16em]">resolve_product</h1>
       <p className="text-lg text-muted-foreground">
         Use this when you have a product name. If you already know the exact page or barcode, use{" "}
         <a href="/docs/api/read-product" className="underline">
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/docs/api/resolve-product")({
         </a>
         .
       </p>
-      <h2 className="font-display text-2xl">Request</h2>
+      <h2>Request</h2>
       <p>
         Set <code>LEGIBILITY_API_KEY</code> as in the{" "}
         <a href="/docs/quickstart" className="underline">
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/docs/api/resolve-product")({
         Leave out customer details.
       </p>
       <Command text={demoCurl(undefined, "resolve_product")} />
-      <h2 className="font-display text-2xl">Check the match</h2>
+      <h2>Check the match</h2>
       <p>
         The search and page reading finish in the same response. Compare <code>product.title</code>,{" "}
         <code>product.url</code> and the selected variant with the original request. A similar name

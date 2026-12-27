@@ -13,6 +13,7 @@ afterEach(() => {
 it.each([
   "/",
   "/#check",
+  "/check#pricing",
   "/docs/api/read-product",
   "/dashboard/usage",
   "/?utm_source=business&utm_campaign=spring&utm_content=legibility:shop.1",

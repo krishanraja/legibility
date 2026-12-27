@@ -25,44 +25,15 @@ import {
 } from "@/lib/shopper-view";
 import { Mark } from "./ShopperMarks";
 
-/** The name of the site and, when the page has its parts, the way to each of them. */
-export function TopBar({ parts = true }: { parts?: boolean }) {
-  return (
-    <header className="wrap">
-      <div className="bar">
-        <Link className="mark" to="/">
-          Legibility
-        </Link>
-        {parts && (
-          <>
-            <nav aria-label="On this page">
-              <a href="#limits">The limits</a>
-              <a href="#count">The count</a>
-              <a href="#shops">For shops</a>
-              <a href="#agents">For agent builders</a>
-            </nav>
-            <a className="bar-link" href="#limits">
-              The limits of this trial
-            </a>
-          </>
-        )}
-      </div>
-    </header>
-  );
-}
-
 /** The limits as the server gave them, in full, with how to read a record beside them. */
 export function LimitsBand({ limits }: { limits: readonly string[] }) {
   return (
-    <section className="sec limits band" id="limits" aria-labelledby="h-limits">
+    <section className="limits band band-ink" id="limits" aria-labelledby="h-limits">
       <div className="wrap limits-grid">
-        <div className="lim-head">
-          <p className="label">The limits of this trial</p>
-          <h2 className="big" id="h-limits">
-            This small trial has {numberWord(limits.length)}{" "}
-            {limits.length === 1 ? "limit" : "limits"}.
-          </h2>
-        </div>
+        <h2 className="headline-band" id="h-limits">
+          This small trial has {numberWord(limits.length)}{" "}
+          {limits.length === 1 ? "limit" : "limits"}.
+        </h2>
         <ol className="limit-list">
           {limits.map((limit, i) => (
             <li key={limit}>
@@ -74,10 +45,8 @@ export function LimitsBand({ limits }: { limits: readonly string[] }) {
           ))}
         </ol>
         <div className="howto">
-          <h3 className="label" id="l-howto">
-            How to read a record
-          </h3>
-          <ul className="states" aria-labelledby="l-howto">
+          <h3 id="l-howto">How to read a record</h3>
+          <ul className="states small-print" aria-labelledby="l-howto">
             <li>
               <Mark state="open" />
               <b>open</b>
@@ -85,7 +54,7 @@ export function LimitsBand({ limits }: { limits: readonly string[] }) {
             </li>
             <li>
               <Mark state="unclear" />
-              <b className="w-light">unclear</b>
+              <b>unclear</b>
               <span>
                 The shopper could not find a price or a button, or something stood in the way. It is
                 not a fault.
@@ -98,11 +67,11 @@ export function LimitsBand({ limits }: { limits: readonly string[] }) {
             </li>
             <li>
               <Mark state="not_tried" />
-              <b className="w-light">not tried</b>
+              <b>not tried</b>
               <span>The step was left alone in this trial.</span>
             </li>
           </ul>
-          <dl className="terms">
+          <dl className="terms small-print">
             <div>
               <dt>rules for robots</dt>
               <dd>A public file in which a shop says where machines may and may not go.</dd>
@@ -157,21 +126,21 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
   const whole = wholeWords(visits);
   const chosen = chosenLimit(limits);
   return (
-    <section className="sec" id="count" aria-labelledby="h-count">
+    <section className="count band" id="count" aria-labelledby="h-count">
       <div className="wrap">
-        <p className="label">{countLabel(visits)}</p>
-        <h2 className="big" id="h-count">
+        <h2 className="headline-band" id="h-count">
           {tally.open} of the {tally.shops} {tally.shops === 1 ? "shop was" : "shops were"} open at
           every step the shopper could check.
         </h2>
-        <p className="sub">{countSentences(visits).join(" ")}</p>
+        <p className="label-line mt-5">{countLabel(visits)}</p>
+        <p className="lede mt-2 max-w-[48rem]">{countSentences(visits).join(" ")}</p>
         <ol className="chart" style={{ "--sv-n": tally.shops } as CSSProperties}>
           <li className="row row-whole">
             <div className="row-name">
               <p className="step-line">
                 <span className="name">The whole visit</span>
               </p>
-              <p className="q">{wholeQuestion(visits)}</p>
+              <p className="q small-print">{wholeQuestion(visits)}</p>
             </div>
             <Marks
               counts={[
@@ -180,7 +149,7 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
                 ["shut", tally.stopped],
               ]}
             />
-            <p className="counts">
+            <p className="counts small-print">
               {tally.open > 0 && <Tally state="open" k={tally.open} words={whole.open} />}
               {tally.unclear > 0 && (
                 <Tally state="unclear" k={tally.unclear} words={whole.unclear} />
@@ -195,11 +164,11 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
                   <span className="n">{row.n}</span>
                   <span className="name">{typo(row.step)}</span>
                 </p>
-                {row.question && <p className="q">{row.question}</p>}
-                {row.n === 1 && chosen && <p className="q q-note">{typo(chosen)}</p>}
+                {row.question && <p className="q small-print">{row.question}</p>}
+                {row.n === 1 && chosen && <p className="q small-print">{typo(chosen)}</p>}
               </div>
               <Marks counts={ORDER.map((state) => [state, row.counts[state]])} />
-              <p className="counts">
+              <p className="counts small-print">
                 {ORDER.filter((state) => row.counts[state] > 0).map((state) => (
                   <Tally
                     key={state}
@@ -223,7 +192,7 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
                 ))}
               </div>
               <Marks counts={[["not_tried", tally.shops]]} />
-              <p className="counts">
+              <p className="counts small-print">
                 <Tally
                   state="not_tried"
                   k={tally.shops}
@@ -242,7 +211,7 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
         <ul className="notes">
           {notesOf(visits).map((note) => (
             <li className="note" key={note.lead}>
-              <span className="fig">{note.figure}</span>
+              <span className="figure">{note.figure}</span>
               <p>
                 <b>{note.lead}</b> {note.rest}
               </p>
@@ -261,20 +230,14 @@ export function Count({ visits, limits }: { visits: readonly Visit[]; limits: re
  */
 export function Paid({ steps, looked }: { steps: readonly string[]; looked: Looked }) {
   return (
-    <section className="sec ruled" id="shops" aria-labelledby="h-shops">
+    <section className="paid band band-gold" id="shops" aria-labelledby="h-shops">
       <div className="wrap split">
-        <div>
-          <p className="label">What a shop gets if it pays</p>
-          <h2 className="big" id="h-shops">
-            These results are free. A shop that pays gets two more things.
-          </h2>
-        </div>
+        <h2 className="headline-row" id="h-shops">
+          These results are free. A shop that pays gets two more things.
+        </h2>
         <div>
           <ol className="gets">
             <li>
-              <span className="k" aria-hidden="true">
-                1
-              </span>
               <div>
                 <h3>Its own results every day, beside three rivals.</h3>
                 <p>
@@ -292,7 +255,7 @@ export function Paid({ steps, looked }: { steps: readonly string[]; looked: Look
                       {steps.map((step, i) => (
                         <th scope="col" key={step}>
                           <span aria-hidden="true">{i + 1}</span>
-                          <span className="sr">
+                          <span className="sr-only">
                             Step {i + 1}, {typo(step)}
                           </span>
                         </th>
@@ -307,7 +270,7 @@ export function Paid({ steps, looked }: { steps: readonly string[]; looked: Look
                           {looked.visit.steps.map((step) => (
                             <td key={step.n}>
                               <Mark state={step.state} />
-                              <span className="sr">{STATE_WORDS[step.state]}</span>
+                              <span className="sr-only">{STATE_WORDS[step.state]}</span>
                             </td>
                           ))}
                         </>
@@ -336,13 +299,10 @@ export function Paid({ steps, looked }: { steps: readonly string[]; looked: Look
                     ))}
                   </tbody>
                 </table>
-                <p className="figcap">{frameNote(looked)}</p>
+                <p className="small-print mt-3">{frameNote(looked)}</p>
               </div>
             </li>
             <li>
-              <span className="k" aria-hidden="true">
-                2
-              </span>
               <div>
                 <h3>A warning when a step that worked stops working.</h3>
                 <p>
@@ -352,7 +312,7 @@ export function Paid({ steps, looked }: { steps: readonly string[]; looked: Look
               </div>
             </li>
           </ol>
-          <p className="next">
+          <p className="mt-6">
             <a href="#read">Start by reading your own shop’s record.</a>
           </p>
         </div>
@@ -375,14 +335,14 @@ export function Agents({
   const visit = looked.kind === "visit" ? looked.visit : looked.kind === "none" ? shown : null;
   const shop = looked.kind === "unvisited" ? looked.shop : visit!.shop;
   return (
-    <section className="sec ruled" id="agents" aria-labelledby="h-agents">
+    <section className="agents band band-ink" id="agents" aria-labelledby="h-agents">
       <div className="wrap split">
         <div>
-          <p className="label">For people who build AI agents</p>
-          <h2 className="big" id="h-agents">
+          <h2 className="headline-row" id="h-agents">
             An agent can ask Legibility where our shopper stopped at a shop before it goes there
             itself.
           </h2>
+          <p className="label-line mt-5">For people who build AI agents</p>
         </div>
         <div>
           <dl className="qa">
@@ -408,38 +368,67 @@ export function Agents({
               </div>
             )}
           </dl>
-          <p className="qa-note">{agentNote(looked, shown)}</p>
-          <p className="qa-note">{noPurchaseSentence(visits)}</p>
+          <p className="small-print mt-4">{agentNote(looked, shown)}</p>
+          <p className="small-print mt-4">{noPurchaseSentence(visits)}</p>
         </div>
       </div>
     </section>
   );
 }
 
-/** Who the shopper is, where the figures come from, what the page does not claim, and two ways on. */
-export function PageFooter({ visits }: { visits: readonly Visit[] }) {
+/**
+ * Who the shopper is, where the figures come from, what the page does not claim, and the ways on.
+ * The last four links carry the names of the homepage's parts, so a link to one of them from
+ * anywhere on the site lands beside the way there even when the page's scripts do not run.
+ */
+export function About({ visits }: { visits: readonly Visit[] }) {
   const name = shopperName(visits);
   return (
-    <footer className="band">
-      <div className="wrap">
-        <p className="mark">Legibility</p>
-        <p>
-          Legibility sends an AI shopper to online shops, records where it could and could not get
-          on with buying, and publishes the results free. The shopper gives its real name
-          {name ? `, ${name},` : ","} obeys each shop’s rules and never disguises itself.
-        </p>
-        {visits.length > 0 && (
-          <p>
-            {figuresSentence(visits)} This page makes no claim about any other shop or any other
-            day.
+    <section className="about band" aria-label="About the shopper and the rest of Legibility">
+      <div className="wrap split">
+        <div>
+          <p className="lede">
+            Legibility sends an AI shopper to online shops, records where it could and could not get
+            on with buying, and publishes the results free. The shopper gives its real name
+            {name ? `, ${name},` : ","} obeys each shop’s rules and never disguises itself.
           </p>
-        )}
-        <p className="foot-links">
-          <Link to="/about/bot">About the shopper</Link>
-          <Link to="/takedown">Ask for a shop to be left out</Link>
-          <a href="#main-content">Back to the top</a>
-        </p>
+          {visits.length > 0 && (
+            <p className="small-print mt-4">
+              {figuresSentence(visits)} This page makes no claim about any other shop or any other
+              day.
+            </p>
+          )}
+          <p className="ways">
+            <Link to="/about/bot">About the shopper</Link>
+            <Link to="/takedown">Ask for a shop to be left out</Link>
+          </p>
+        </div>
+        <div>
+          <h2>Legibility also checks homepages and reads products.</h2>
+          <ul className="ways">
+            <li>
+              <Link to="/check" hash="check" id="check">
+                Check a homepage
+              </Link>
+            </li>
+            <li>
+              <Link to="/check" hash="method" id="method">
+                How a reading is judged
+              </Link>
+            </li>
+            <li>
+              <Link to="/check" hash="pricing" id="pricing">
+                Product API plans
+              </Link>
+            </li>
+            <li>
+              <Link to="/check" hash="faq" id="faq">
+                Questions
+              </Link>
+            </li>
+          </ul>
+        </div>
       </div>
-    </footer>
+    </section>
   );
 }

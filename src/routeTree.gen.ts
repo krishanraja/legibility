@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as CheckRouteImport } from './routes/check'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as Founding200RouteImport } from './routes/founding-200'
 import { Route as LookupRouteImport } from './routes/lookup'
@@ -72,6 +73,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckRoute = CheckRouteImport.update({
+  id: '/check',
+  path: '/check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -350,6 +356,7 @@ const ApiInternalGrowthExportRoute = ApiInternalGrowthExportRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/check': typeof CheckRoute
   '/docs': typeof DocsRouteWithChildren
   '/founding-200': typeof Founding200Route
   '/lookup': typeof LookupRoute
@@ -406,6 +413,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/check': typeof CheckRoute
   '/founding-200': typeof Founding200Route
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
@@ -462,6 +470,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/check': typeof CheckRoute
   '/docs': typeof DocsRouteWithChildren
   '/founding-200': typeof Founding200Route
   '/lookup': typeof LookupRoute
@@ -520,6 +529,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/check'
     | '/docs'
     | '/founding-200'
     | '/lookup'
@@ -576,6 +586,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/check'
     | '/founding-200'
     | '/lookup'
     | '/privacy'
@@ -631,6 +642,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/check'
     | '/docs'
     | '/founding-200'
     | '/lookup'
@@ -689,6 +701,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  CheckRoute: typeof CheckRoute
   DocsRoute: typeof DocsRouteWithChildren
   Founding200Route: typeof Founding200Route
   LookupRoute: typeof LookupRoute
@@ -742,6 +755,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/check': {
+      id: '/check'
+      path: '/check'
+      fullPath: '/check'
+      preLoaderRoute: typeof CheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -1182,6 +1202,7 @@ const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  CheckRoute: CheckRoute,
   DocsRoute: DocsRouteWithChildren,
   Founding200Route: Founding200Route,
   LookupRoute: LookupRoute,

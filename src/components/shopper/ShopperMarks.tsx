@@ -2,15 +2,15 @@ import { Fragment } from "react";
 import { briefOf, type StepState, type Visit } from "@/lib/shopper-view";
 
 /**
- * The four states of a step as shapes: a filled disc for open, a ring for unclear, a square in the
- * one signal colour for shut, a small dot for not tried. A mark never stands alone: the state is
- * always given in words beside it, or in the name of the control that holds it.
+ * The four states of a step as square marks: a solid square for open, an outline for unclear, a
+ * gold square with a bar across it for shut, a small square for not tried. A mark never stands
+ * alone: the state is always given in words beside it, or in the name of the control that holds it.
  */
 export function Mark({ state }: { state: StepState }) {
   return <i className={`mk mk-${state}`} aria-hidden="true" />;
 }
 
-/** One visit as a row of marks, a step each, with a dashed line before the steps left untried. */
+/** One visit as a row of marks, a step each, with a gap before the steps left untried. */
 export function Strip({ visit }: { visit: Visit }) {
   let lastTried = -1;
   visit.steps.forEach((s, i) => {
@@ -53,7 +53,12 @@ export function Pick({
     >
       <span className="pick-name">{visit.shop}</span>
       <Strip visit={visit} />
-      {words && <span className="pick-words">{brief}</span>}
+      {words && (
+        <>
+          {" "}
+          <span className="pick-words">{brief}</span>
+        </>
+      )}
     </button>
   );
 }

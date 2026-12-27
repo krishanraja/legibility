@@ -15,18 +15,20 @@ Each visit keeps the shop software the page runs on as `facts.platform`, and the
 
 ## What is built
 
-| Part                                                   | Where                                                                                  | State                                                                             |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| The shopper                                            | `legibility-worker`, `src/shopper/`, on branch `claude/ai-shopper`                     | Run once by hand on 26 December 2026. No timer                                    |
-| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                                            | Built                                                                             |
-| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                                     | Shut until `LEGIBILITY_VISITS` says `on`                                          |
-| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                                            | Answers only the worker's own job                                                 |
-| The front page Krish approved on 26 December 2026      | `src/components/shopper/`, `src/lib/shopper-view.ts`, loaded by `src/routes/index.tsx` | Shows only while `LEGIBILITY_VISITS` is on. Until then the older front page shows |
-| The table and its three functions                      | `supabase/migrations/20261226190000_shop_visits.sql`                                   | Written, not applied                                                              |
+| Part                                                   | Where                                                                                  | State                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| The shopper                                            | `legibility-worker`, `src/shopper/`, on branch `claude/ai-shopper`                     | Run once by hand on 26 December 2026. No timer                                  |
+| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                                            | Built                                                                           |
+| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                                     | Shut until `LEGIBILITY_VISITS` says `on`                                        |
+| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                                            | Answers only the worker's own job                                               |
+| The front page Krish approved on 26 December 2026      | `src/components/shopper/`, `src/lib/shopper-view.ts`, loaded by `src/routes/index.tsx` | Shows only while `LEGIBILITY_VISITS` is on. Until then the homepage check shows |
+| The table and its three functions                      | `supabase/migrations/20261226190000_shop_visits.sql`                                   | Written, not applied                                                            |
 
 Nothing here is linked from the site, listed in `public/llms.txt` or offered to an agent.
 
-No shop's name is written in this repository. The page reads its visits from the database, and its tests use made-up shops. The new front page has its own bar and footer, as drawn, so it carries no link to the docs, the prices or sign-in yet.
+No shop's name is written in this repository. The page reads its visits from the database, and its tests use made-up shops. The new front page wears the site's black, white and gold look, with the shared header and footer, since 27 December 2026.
+
+**The homepage check keeps a home.** Today's front page holds the free homepage check, the method, the plans and the questions. While `LEGIBILITY_VISITS` is on, all of it is at `/check` (`src/routes/check.tsx`), and a link to `/#check`, `/#pricing`, `/#method` or `/#faq` is sent on to the same part there. While the switch is off, `/check` leads to the front page. Both draw `src/components/home/HomePage.tsx`.
 
 ## What the answer says
 
@@ -63,4 +65,4 @@ to get past a refusal. Krish ended both on 26 December 2026, and the change is i
 3. A person opens every page a run called shut and agrees with at least 19 in 20.
 4. A lawyer reads the plan to publish results about named shops.
 5. The shopper's job gets its own timer in the worker, and hands its visits in each day.
-6. Only then is `LEGIBILITY_VISITS` set, and the answer added to `public/llms.txt` and the docs.
+6. Only then is `LEGIBILITY_VISITS` set, and the answer added to `public/llms.txt` and the docs. On that day the line in `vite.config.ts` that keeps `/check` out of `public/sitemap.xml` comes out, and the links to `/#check` in `public/llms-full.txt` change to `/check#check`.

@@ -81,6 +81,7 @@ describe("answer hub content", () => {
       "src/components/site/SiteHeader.tsx",
       "src/components/site/SiteFooter.tsx",
       "src/routes/index.tsx",
+      "src/components/home/HomePage.tsx",
     ]) {
       expect(read(f), f).not.toMatch(/["'`]\/answers/);
     }

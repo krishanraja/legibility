@@ -13,9 +13,14 @@ import {
   type Looked,
   type Visit,
 } from "@/lib/shopper-view";
+import { SubmitAction } from "@/components/SubmitAction";
+import { Barcode } from "@/components/site/Barcode";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { Input } from "@/components/ui/input";
 import { Pick } from "./ShopperMarks";
 import { RecordSheet, ShopList, WIDE, type ListHead } from "./ShopperRecord";
-import { Agents, Count, LimitsBand, PageFooter, Paid, TopBar } from "./ShopperSections";
+import { About, Agents, Count, LimitsBand, Paid } from "./ShopperSections";
 import "./shopper.css";
 
 /**
@@ -25,7 +30,8 @@ import "./shopper.css";
  * main thing a reader does is type or pick a shop and read its record. The result of a lookup
  * always stands beside or under the control the reader used. Every figure and every shop's name
  * comes from the answers the server sent: none is written in this repository. The words and the
- * counts are worked out in src/lib/shopper-view.ts, where they are tested.
+ * counts are worked out in src/lib/shopper-view.ts, where they are tested. The look is the site's
+ * own (docs-internal/design.md): its header and footer, its bands, its one gold action.
  */
 export function ShopperPage({
   answers,
@@ -36,8 +42,13 @@ export function ShopperPage({
 }) {
   const visits = useMemo(() => visitsOf(answers), [answers]);
   return (
-    <div className="shopper-page">
-      {visits.length > 0 ? <Visits visits={visits} limits={limits} /> : <NoVisits />}
+    <div className="shopper-page min-h-screen bg-background text-foreground">
+      <SiteHeader />
+      <main id="main-content">
+        {visits.length > 0 ? <Visits visits={visits} limits={limits} /> : <NoVisits />}
+        <About visits={visits} />
+      </main>
+      <SiteFooter />
     </div>
   );
 }
@@ -45,18 +56,15 @@ export function ShopperPage({
 /** The honest page for the time before the shopper has been anywhere. */
 function NoVisits() {
   return (
-    <>
-      <TopBar parts={false} />
-      <main id="main-content" className="wrap empty">
+    <section>
+      <Barcode text="legibility.io" letters className="barcode-hero" />
+      <div className="wrap hero">
         <h1>The shopper has not visited any shop yet.</h1>
-        <p>
-          Legibility sends an AI shopper to online shops and records, step by step, where it could
-          and could not get on with buying. This page will show each visit once there is one to
-          show.
+        <p className="lede mt-6 max-w-[38rem]">
+          This page will show each visit once there is one to show.
         </p>
-      </main>
-      <PageFooter visits={[]} />
-    </>
+      </div>
+    </section>
   );
 }
 
@@ -121,13 +129,16 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
     const head = box.querySelector<HTMLElement>("#verdict-head");
     const bottom = head ? head.getBoundingClientRect().bottom : top + 80;
     let move = 0;
-    if (top < 0) {
-      move = top - 12;
+    // The site's bar stays at the top of the screen, except in a short window.
+    const bar = document.querySelector<HTMLElement>(".public-header");
+    const clear = (bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + 12;
+    if (top < clear) {
+      move = top - clear;
     } else if (bottom > window.innerHeight - 8) {
       move = bottom - window.innerHeight + 24;
       if (how.from && !window.matchMedia(WIDE).matches)
-        move = Math.max(move, how.from.getBoundingClientRect().top - 12);
-      move = Math.min(move, top - 12);
+        move = Math.max(move, how.from.getBoundingClientRect().top - clear);
+      move = Math.min(move, top - clear);
     }
     if (move) window.scrollTo({ top: Math.max(0, window.scrollY + move), behavior: "instant" });
     if (how.focus) head?.focus({ preventScroll: true });
@@ -209,17 +220,21 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
   const short = shortLimits(visits, limits);
   return (
     <>
-      <TopBar />
-      <main id="main-content">
-        <section className="hero wrap" id="read" aria-labelledby="h-top">
+      <section id="read" aria-labelledby="h-top">
+        {/* The site's own address as a Code 128 barcode, lower here so the record is on the first
+            screen. A scanner still reads it back. */}
+        <Barcode text="legibility.io" letters className="barcode-hero" />
+        <div className="wrap hero">
+          {/* Each sentence keeps together, so a wide screen breaks between the two. */}
+          <h1 id="h-top" ref={heading}>
+            <span className="inline-block">An AI shopper went to {shopsWords(visits.length)}.</span>{" "}
+            <span className="inline-block">This is where it stopped.</span>
+          </h1>
           <div className="hero-grid">
             <div className="intro">
-              <h1 id="h-top" ref={heading}>
-                An AI shopper went to {shopsWords(visits.length)}. This is where it stopped.
-              </h1>
               <p className="lede">{totalsSentence(visits)}</p>
               {(short.length > 0 || limits.length > 0) && (
-                <p className="brief">
+                <p className="small-print mt-3">
                   <b>Limits.</b> {short.join(" ")}{" "}
                   {limits.length > 0 && (
                     <a href="#limits">
@@ -233,12 +248,12 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
             </div>
 
             <section className="control" aria-label="Choose a visit to read">
-              <form className="lookup" ref={form} onSubmit={submit} noValidate>
-                <label className="label" htmlFor="shop-input">
-                  Type your shop’s address
-                </label>
-                <div className="lookup-row">
-                  <input
+              <p className="check-label">
+                <label htmlFor="shop-input">Type your shop’s address</label>
+              </p>
+              <div className="check-joined">
+                <form ref={form} onSubmit={submit} noValidate>
+                  <Input
                     id="shop-input"
                     ref={input}
                     name="shop"
@@ -253,18 +268,24 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
                     placeholder="yourshop.co.uk"
                     aria-describedby="lookup-hint"
                   />
-                  <button type="submit">Read its record</button>
-                </div>
-                <datalist id="shop-list">
-                  {visits.map((v) => (
-                    <option key={v.shop} value={v.shop} />
-                  ))}
-                </datalist>
-                <p className="hint" id="lookup-hint" role="status">
-                  {hint}
-                </p>
-              </form>
-              <p className="picks-cap">
+                  <SubmitAction
+                    busy={false}
+                    working="Reading…"
+                    noScript={`Without JavaScript this page shows one record, the visit to ${first.shop}.`}
+                  >
+                    Read its record
+                  </SubmitAction>
+                </form>
+              </div>
+              <datalist id="shop-list">
+                {visits.map((v) => (
+                  <option key={v.shop} value={v.shop} />
+                ))}
+              </datalist>
+              <p className="hint small-print" id="lookup-hint" role="status">
+                {hint}
+              </p>
+              <p className="picks-cap small-print">
                 <span id="l-examples">{picksCaption(examples.length)}</span>{" "}
                 <button
                   type="button"
@@ -285,11 +306,6 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
                   />
                 ))}
               </div>
-              <noscript>
-                <p className="hint">
-                  Without JavaScript this page shows one record, the visit to {first.shop}.
-                </p>
-              </noscript>
             </section>
 
             <div className="panel" id="panel" ref={panel}>
@@ -305,17 +321,16 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
               )}
             </div>
           </div>
-          <p className="sr" role="status" aria-live="polite">
+          <p className="sr-only" role="status" aria-live="polite">
             {said}
           </p>
-        </section>
+        </div>
+      </section>
 
-        {limits.length > 0 && <LimitsBand limits={limits} />}
-        <Count visits={visits} limits={limits} />
-        <Paid steps={first.steps.map((s) => s.step)} looked={looked} />
-        <Agents visits={visits} looked={looked} shown={first} />
-      </main>
-      <PageFooter visits={visits} />
+      {limits.length > 0 && <LimitsBand limits={limits} />}
+      <Count visits={visits} limits={limits} />
+      <Paid steps={first.steps.map((s) => s.step)} looked={looked} />
+      <Agents visits={visits} looked={looked} shown={first} />
     </>
   );
 }

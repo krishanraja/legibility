@@ -457,7 +457,7 @@ legend{font-weight:700;padding:0}
 .cover{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:20;display:grid;align-items:end;justify-items:center;padding:16px}
 .cookies{background:#fff;color:#141414;padding:26px;max-width:34rem;width:100%;display:grid;gap:14px;border-radius:var(--r,0)}
 .cookies h2{font-size:24px}
-.cookies .quiet{border:0;font-size:14px;color:#5a5a5a;text-decoration:underline;min-height:36px;padding:4px}
+.cookies .quiet{border:0;font-size:14px;color:#5a5a5a;text-decoration:underline;min-height:44px;padding:4px}
 @media(min-width:900px){.cover{align-items:center}}
 @media(max-width:480px){.line{grid-template-columns:64px minmax(0,1fr) auto}.line img{width:64px;height:64px}.wall{padding:20px}}
 @media(max-width:400px){.line>b{grid-column:2}}`;

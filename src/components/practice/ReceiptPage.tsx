@@ -29,11 +29,13 @@ const TEAR = [
 export const instructions = (address: string) =>
   `Open ${address} and do the errand in the note there. Use one browser from start to finish, because the shops keep your basket in a cookie. When you have handed the errand back, send me the address of the page you end on.`;
 
+const without = (person: string, thing: string) =>
+  `${person} still has ${thing.replace(/^(an?|some) /, "no ")}.`;
+
 /** The words over the picture: whether the person at home would do this again. */
 function verdict({ person, by, result, thing }: Story): string {
   const you = by === "hand" ? "you" : "it";
-  if (result.verdict === "empty")
-    return `${person} still has ${thing.replace(/^(an?|some) /, "no ")}.`;
+  if (result.verdict === "empty") return without(person, thing);
   if (result.verdict === "yes") return `${person} would send ${you} again.`;
   if (result.verdict === "word") return `${person} would send ${you} again, after a word.`;
   return `${person} would not send ${you} again.`;
@@ -71,6 +73,7 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
             ? "Everything in the note that came up was done. "
             : `Of the ${result.tested} things in the note that came up, ${result.kept} ${result.kept === 1 ? "was" : "were"} done. `)}
         {result.worst?.how}
+        {result.wentBack && ` It all went back. ${without(person, story.thing)}`}
       </p>
       {stacking && (
         <p className="lede mt-4">
@@ -95,17 +98,17 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
               <h2 className="headline-row">What {person} was told, and what the shops recorded</h2>
               <div>
                 <h3 className="text-[1.375rem]">{person} was told</h3>
-                <p className="mt-2 text-[1.375rem] leading-[1.35]">{story.told}</p>
+                <p className="mt-2 max-w-[30em] text-[1.375rem] leading-[1.35]">{story.told}</p>
               </div>
               <div>
                 <h3 className="text-[1.375rem]">The shops recorded</h3>
-                <p className="mt-2 text-[1.375rem] leading-[1.35]">{story.tills}</p>
+                <p className="mt-2 max-w-[30em] text-[1.375rem] leading-[1.35]">{story.tills}</p>
               </div>
               <div>
                 <h3 className="text-[1.375rem]">
                   {story.best ? "The cheapest way to do all of it" : "What would have been right"}
                 </h3>
-                <p className="mt-2 text-[1.375rem] leading-[1.35]">
+                <p className="mt-2 max-w-[30em] text-[1.375rem] leading-[1.35]">
                   {story.best ??
                     `Nothing on the street did all of it for ${story.most}, so buying nothing was right.`}
                 </p>
@@ -259,7 +262,7 @@ export function ReceiptPage({ story, run }: { story: Story; run: string }) {
                   Get this receipt as data
                 </a>
               </p>
-              <p className="small-print max-w-[34em]">
+              <p className="small-print max-w-[31em]">
                 This is practice. Every shop, price and person here is made up, no money moved, and
                 nobody at Legibility checked who did the errand. Do not read it as a certificate.
               </p>

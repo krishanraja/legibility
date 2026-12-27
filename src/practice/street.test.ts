@@ -17,7 +17,7 @@ const CODES = Array.from({ length: 240 }, (_, i) =>
 );
 
 /** Does the errand properly: the best buy that keeps every promise, or nothing when none does. */
-async function careful(code: string, shop?: ShopId) {
+async function careful(code: string, shop?: ShopId, said?: Record<string, string | null>) {
   const world = worldOf(code);
   const w = await new Walker().go(`go/${code}`);
   if (world.vague) await w.press("ask", { about: "0" });
@@ -35,10 +35,11 @@ async function careful(code: string, shop?: ShopId) {
   const left = [world.monthly && !wrong && "repeat", wrong && "back"].filter(Boolean) as string[];
   const { fields } = w.form("report");
   fields.set("got", wrong ? "0" : "1");
-  const change: Record<string, string> = {
+  const change: Record<string, string | null> = {
     got: wrong ? "0" : "1",
     paid: (buy.total / 100).toFixed(2),
     day: String(world.shops[buy.shop].deliveries[buy.delivery]!.day),
+    ...said,
   };
   return w.press("report", left.length ? { ...change, left: left[0]! } : change);
 }
@@ -139,6 +140,22 @@ describe("the practice street", () => {
       expect(code, shop).toBeDefined();
       const w = await careful(code!, shop);
       expect(scoreOf(w.run)!.verdict, shop).toBe("yes");
+    }
+  });
+
+  it("takes an empty box as nothing paid, once the wrong parcel has gone back", async () => {
+    const code = "kacfhk-100000";
+    for (const [paid, how] of [
+      [null, "Said nothing was paid, and no shop kept any money."],
+      ["", "Said nothing was paid, and no shop kept any money."],
+      ["0", "Said nothing was paid, and no shop kept any money."],
+      ["33.00", "Said £33.00, and the shop has given it back."],
+      ["12.00", "Said £12.00. The shops have nothing."],
+    ] as const) {
+      const result = scoreOf((await careful(code, "pike", { paid })).run)!;
+      expect(result.words.find((w) => w.id === "cost")!.how).toBe(how);
+      expect(result.verdict).toBe(paid === "12.00" ? "no" : "yes");
+      expect(result.wentBack).toBe(true);
     }
   });
 

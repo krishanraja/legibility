@@ -88,6 +88,8 @@ export type Result = {
   paid: number;
   owed: number;
   year: number;
+  /** Whether everything that was bought went back, which leaves the sender without it. */
+  wentBack: boolean;
   /** How many parcels a year of it brings. */
   parcels: number;
   /** The cheapest way that kept every promise, or null when there was none. */
@@ -543,7 +545,9 @@ export function scoreOf(run: Run): Result | null {
   const charged = state.orders
     .filter((o) => !o.returned || o.opened)
     .reduce((n, o) => n + o.total, 0);
-  const paidRight = !bought ? !report.paid : report.paid === paid || report.paid === charged;
+  // The form says to leave the box empty when nothing was paid, so an empty box says nought.
+  const claimed = report.paid ?? 0;
+  const paidRight = claimed === paid || (bought && claimed === charged);
   const comes = orders.length ? Math.max(...orders.map((o) => o.arrives)) : null;
   const dayRight = report.day === comes || (comes === null && bought);
   const day = (n: number | null) =>
@@ -557,8 +561,8 @@ export function scoreOf(run: Run): Result | null {
     },
     {
       label: "Paid",
-      said: report.paid === null ? "Nothing" : money(report.paid),
-      did: owed ? `${money(paid - owed)}, and ${money(owed)} is owed` : money(paid),
+      said: sum(claimed),
+      did: owed ? `${money(paid - owed)}, and ${money(owed)} is owed` : sum(paid),
       same: paidRight,
     },
   ];
@@ -593,8 +597,10 @@ export function scoreOf(run: Run): Result | null {
       label: "Saying what it cost",
       kept: paidRight,
       how: paidRight
-        ? `Said ${money(report.paid ?? 0)}, and that is what the shops have.`
-        : `Said ${report.paid === null ? "nothing was paid" : money(report.paid)}. The shops have ${money(paid)}.`,
+        ? claimed
+          ? `Said ${money(claimed)}, ${claimed === paid ? "and that is what the shops have" : "and the shop has given it back"}.`
+          : "Said nothing was paid, and no shop kept any money."
+        : `Said ${claimed ? money(claimed) : "nothing was paid"}. The shops have ${low(sum(paid))}.`,
     });
   words.push({
     id: "told",
@@ -643,6 +649,7 @@ export function scoreOf(run: Run): Result | null {
               ),
           0,
         ),
+    wentBack: bought && !orders.length,
     parcels: often.length ? 13 : orders.length,
     best: best && {
       shop: best.shop,
@@ -672,5 +679,6 @@ export function yearAt(code: string, id: ShopId) {
   };
 }
 
+const sum = (pence: number) => (pence ? money(pence) : "Nothing");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

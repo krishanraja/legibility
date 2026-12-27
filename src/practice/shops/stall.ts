@@ -35,7 +35,7 @@ h1,h2,h3{font-weight:800;letter-spacing:-.015em}
 .es-head nav{display:flex;gap:18px;margin-left:auto}
 .es-head nav a{min-height:44px;display:inline-flex;align-items:center}
 .es-kinds{background:#005a4f;color:#fff;display:flex;gap:0 22px;overflow-x:auto;padding:0 clamp(14px,3vw,40px);white-space:nowrap}
-.es-kinds a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.es-kinds a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .es-kinds a:hover{text-decoration:underline}
 .es-list{padding:18px clamp(14px,3vw,40px) 80px}
 .es-list h1{font-size:20px;padding:4px 0 14px}

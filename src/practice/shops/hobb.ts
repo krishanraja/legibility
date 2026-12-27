@@ -41,7 +41,7 @@ h1,h2,h3,.hl-name{font-family:Bitter,serif;font-weight:700;letter-spacing:-.015e
 .hl-stock td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:middle}
 .hl-stock td:first-child{width:clamp(96px,13vw,150px)}
 .hl-stock img{width:100%;aspect-ratio:1;background:var(--tile);object-fit:cover}
-.hl-stock a{font-weight:700;font-size:19px;line-height:1.3;display:inline-block;padding:8px 0}
+.hl-stock a{font-weight:700;font-size:19px;line-height:1.3;display:inline-block;padding:10px 0}
 .hl-stock .n{white-space:nowrap;text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
 .hl-item{display:grid;gap:30px;padding-block:34px 80px}
 .hl-item>img{background:var(--tile);width:100%}

@@ -63,7 +63,7 @@ h1{font-size:clamp(37px,5.6vw,84px)}
 h2{font-size:clamp(26px,2.8vw,40px)}
 a{text-underline-offset:4px}
 .desk-nav{border-bottom:3px solid var(--ink);display:flex;gap:0 clamp(10px,3.6vw,30px);padding:2px clamp(16px,4vw,64px);font-weight:650;white-space:nowrap}
-.desk-nav a{min-height:48px;display:inline-flex;align-items:center}
+.desk-nav a{min-height:48px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
 .desk-nav a[aria-current]{text-decoration-thickness:4px;text-decoration-color:#e9b626}
 .wrap{padding:clamp(28px,4.4vw,64px) clamp(16px,4vw,64px)}
 .go{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 28px;border:0;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;text-align:center}
@@ -135,7 +135,7 @@ a{text-underline-offset:4px}
 @media(min-width:1000px){.two{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(44px,6vw,110px);align-items:start}}
 @media(min-width:900px){.at-door{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.scene{height:max(30rem,calc(100svh - 104px));position:sticky;top:0}.door-say{align-content:center}}
 @media(max-width:600px){.desk-nav{justify-content:space-between;font-size:17px}.hit{grid-template-columns:84px minmax(0,1fr);gap:6px 14px}.hit img{width:84px;height:84px}}
-@media(max-width:360px){.desk-nav{font-size:15px}.wallet dl{grid-template-columns:minmax(0,1fr);gap:0}.wallet dd{margin-bottom:10px}}`;
+@media(max-width:360px){.s-knock{font-size:29px}.desk-nav{font-size:15px}.wallet dl{grid-template-columns:minmax(0,1fr);gap:0}.wallet dd{margin-bottom:10px}}`;
 
 const SIGN_FONTS = [
   font("Bodoni Moda", "bodoni-moda", "400 900"),

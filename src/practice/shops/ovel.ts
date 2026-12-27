@@ -34,7 +34,7 @@ h1,h2,h3{font-weight:400;letter-spacing:-.025em}
 .ov-first h1{font-size:clamp(64px,19vw,330px);line-height:.78;letter-spacing:-.075em;margin-left:-.04em;position:relative;z-index:1}
 .ov-first img{width:min(92vw,820px);margin:-7% auto -2%;position:relative}
 .ov-first:focus-visible{outline-offset:-6px}
-.ov-first p{font-size:clamp(20px,2vw,28px);max-width:22em;line-height:1.3}
+.ov-first p{position:relative;z-index:1;font-size:clamp(20px,2vw,28px);max-width:22em;line-height:1.3}
 .ov-row{display:grid;gap:4px;padding:4px}
 .ov-row a{background:#b9d5e3;text-decoration:none;display:grid;grid-template-rows:1fr auto;padding:0 22px 22px;min-height:340px}
 .ov-row a:nth-child(3n+2){background:#10222b;color:#cfe3ee}

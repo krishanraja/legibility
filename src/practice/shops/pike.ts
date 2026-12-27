@@ -38,7 +38,7 @@ h1,h2,h3,.pike-name{font-family:"Bodoni Moda",serif;font-weight:500;letter-spaci
 .pike-hero img{width:100%;height:clamp(260px,40vw,560px);object-fit:cover;object-position:50% 62%}
 .pike-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px;padding:46px clamp(16px,4vw,64px) 90px}
 .pike-grid a{text-decoration:none;text-align:center;display:block}
-.pike-grid img{background:var(--tile);width:100%;aspect-ratio:4/5;object-fit:cover}
+.pike-grid img{background:var(--tile);width:100%;aspect-ratio:1;object-fit:cover}
 .pike-grid h2{font-size:clamp(19px,1.9vw,25px);line-height:1.2;margin:16px 0 4px;text-wrap:balance}
 .pike-grid a:hover h2{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .pike-item{display:grid;gap:34px;padding:0 0 90px}
@@ -62,10 +62,10 @@ h1,h2,h3,.pike-name{font-family:"Bodoni Moda",serif;font-weight:500;letter-spaci
 .is-paid.f-pike{text-align:center;max-width:44rem}.is-paid.f-pike .line{text-align:left}
 .is-paid.f-pike h1{font-size:clamp(46px,8vw,96px)}
 .pike-foot{border-top:1px solid var(--ink);text-align:center;padding:30px 16px 44px;font-size:16px;color:var(--soft)}
+@media(max-width:759px){.pike-hero img{display:none}.pike-grid a:first-child{grid-column:1/-1}.pike-grid a:first-child img{aspect-ratio:2}}
 @media(min-width:760px){.pike-hero{grid-template-columns:1fr 1.15fr}.pike-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 24px}}
 @media(min-width:900px){.f-pike .two-up{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px}.f-pike .tot{border:0;padding:0}}
-@media(min-width:1000px){.pike-item{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,88px)}.pike-item>img{height:100%;max-height:900px}.pike-buy{padding:54px 40px 0 0}}
-@media(min-width:1200px){.pike-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.pike-grid a:first-child{grid-column:span 2}.pike-grid a:first-child img{aspect-ratio:auto;height:calc((100vw - 200px)/4*1.25)}}`;
+@media(min-width:1000px){.pike-item{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,88px)}.pike-item>img{height:auto;aspect-ratio:1}.pike-buy{padding:54px 40px 0 0}}`;
 
 export const frame = (ctx: ShopCtx, inside: Html) =>
   html`<header class="pike-head">

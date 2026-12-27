@@ -46,7 +46,9 @@ export function Command({ text, label = "command" }: { text: string; label?: str
           {state === "done"
             ? label === "command"
               ? "Command copied."
-              : "Example copied."
+              : label === "these words"
+                ? "Copied."
+                : "Example copied."
             : state === "manual"
               ? "Copy was blocked. Select the text above and copy it manually."
               : null}

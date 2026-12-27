@@ -95,7 +95,7 @@ a{text-underline-offset:4px}
 .msgs li{background:#f2f2f2;padding:16px 20px;font-size:clamp(18px,1.5vw,22px);line-height:1.42}
 .msgs .new{background:#e9b626}
 .msgs .me{background:#0b0b0b;color:#fff;justify-self:end;max-width:90%}
-.asks{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.asks{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;max-width:44rem}
 .wallet{margin-top:34px;border-top:3px solid var(--ink);padding-top:16px;max-width:44rem}
 .wallet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 22px;margin-top:10px}
 .wallet dt{color:var(--soft)}.wallet dd{font-weight:650;overflow-wrap:anywhere}

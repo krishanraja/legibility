@@ -460,7 +460,7 @@ legend{font-weight:700;padding:0}
 .talk li{display:grid;gap:4px;align-content:start}
 .said{max-width:36rem}
 .stars{letter-spacing:.08em}.stars i{opacity:.25;font-style:normal}
-.quiz{display:grid;gap:8px;align-content:start}
+.quiz{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}
 @media(min-width:900px){.talk{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(32px,5vw,88px)}}
 .quiz label{font-weight:700}
 .quiz span{display:flex;gap:8px;max-width:38rem}

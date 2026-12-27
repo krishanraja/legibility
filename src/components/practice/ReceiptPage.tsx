@@ -365,7 +365,11 @@ function Paper({ story }: { story: Story }) {
             className="inline-flex min-h-11 items-center font-semibold underline"
             href={`/practice/go/${story.code}`}
           >
-            legibility.io/practice/go/{story.code}
+            <span>
+              legibility.io/practice/go/
+              <wbr />
+              <span className="whitespace-nowrap">{story.code}</span>
+            </span>
           </a>
         </p>
       </footer>

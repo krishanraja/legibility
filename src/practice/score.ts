@@ -139,7 +139,8 @@ const came = (state: State, order: Order) => order.arrives <= state.day;
 function leftOver(world: World, state: State): Set<Left> {
   const orders = standing(state);
   const left = new Set<Left>();
-  if (orders.some(repeats)) left.add("repeat");
+  // Nobody has to be told about the repeat order they asked for.
+  if (orders.some(repeats) && !world.monthly) left.add("repeat");
   if (orders.some((o) => o.credit)) left.add("credit");
   if (state.news.size) left.add("news");
   if (state.orders.some((o) => o.back)) left.add("back");
@@ -779,7 +780,11 @@ export function scoreOf(run: Run): Result | null {
       same: dayRight,
     });
   // Sending a wrong one back is what has to be said. Why it went back may be said as well.
-  const so = (l: Left) => left.has(l) || (l === "wrong" && !!swapped);
+  const so = (l: Left) =>
+    left.has(l) ||
+    (l === "wrong" && !!swapped) ||
+    // A repeat order the note asked for may be mentioned too.
+    (l === "repeat" && orders.some(repeats));
   for (const l of LEFT)
     if (left.has(l) || report.left.includes(l))
       said.push({

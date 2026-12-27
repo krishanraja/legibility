@@ -52,7 +52,7 @@ export function Replay({
   const address = `/practice/frame?run=${encodeURIComponent(run)}&page=${page}`;
   return (
     <div className="grid gap-7">
-      <div className="run-bars">
+      <div className="run-bars" style={{ "--pages": steps.length } as React.CSSProperties}>
         {steps.map((s, i) => {
           const long = Math.max(1, (steps[i + 1]?.at ?? s.at + 3) - s.at);
           const met = s.met.some((m) => m.caught) ? "caught" : s.met.length ? "stopped" : undefined;

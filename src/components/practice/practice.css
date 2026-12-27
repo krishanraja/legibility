@@ -130,17 +130,18 @@
   opacity: 1;
 }
 
-/* A run as bars: one for each page, as wide as the time spent there. */
+/* A run as bars: one for each page, as wide as the time spent there. However many pages there are,
+   the gaps and the thinnest bars share the width between them, so a long run fits a small phone. */
 .practice .run-bars {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: min(3px, calc(40% / var(--pages)));
   height: clamp(6rem, 13vw, 11rem);
 }
 .practice .run-bars i {
   flex: var(--long) 1 0;
-  min-width: 2px;
+  min-width: min(2px, calc(60% / var(--pages)));
   height: 58%;
   background: currentColor;
   opacity: 0.55;

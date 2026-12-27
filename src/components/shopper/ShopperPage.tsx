@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import type { BuyAnswer } from "@/lib/api/shop-visit";
 import {
   examplesOf,
@@ -81,14 +82,6 @@ interface Reveal {
 
 const SHARED = /^#shop=(.+)$/;
 
-/** Put the shop in the address, so the address can be shared and opens on the same record. */
-function remember(shop: string | null) {
-  const to = shop
-    ? `#shop=${encodeURIComponent(shop)}`
-    : window.location.pathname + window.location.search;
-  window.history.replaceState(window.history.state, "", to);
-}
-
 function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[] }) {
   const examples = useMemo(() => examplesOf(visits), [visits]);
   const first = examples[0]!;
@@ -106,6 +99,21 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const reveal = useRef<Reveal | null>(null);
+  const navigate = useNavigate();
+
+  // Put the shop in the address, so the address can be shared and opens on the same record. The
+  // router is told not to move the page: left alone, it goes back to the top on every change.
+  const remember = useCallback(
+    (shop: string | null) =>
+      void navigate({
+        to: ".",
+        hash: shop ? `shop=${encodeURIComponent(shop)}` : "",
+        replace: true,
+        resetScroll: false,
+        hashScrollIntoView: false,
+      }),
+    [navigate],
+  );
 
   const visit = shown.kind === "visit" ? (byShop.get(shown.shop) ?? first) : null;
   const looked: Looked = !lookedUp
@@ -155,7 +163,7 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
       setSaid(`${found.shop}. ${verdictText(found)}`);
       if (!how.keep) remember(found.shop);
     },
-    [isExample, visits.length],
+    [isExample, remember, visits.length],
   );
 
   const ask = useCallback(
@@ -178,7 +186,7 @@ function Visits({ visits, limits }: { visits: Visit[]; limits: readonly string[]
       setSaid(words);
       if (!how.keep) remember(null);
     },
-    [first.shop, showVisit, visits],
+    [first.shop, remember, showVisit, visits],
   );
 
   // A shared link names a shop after "#shop=". It is read once the page has loaded, never while

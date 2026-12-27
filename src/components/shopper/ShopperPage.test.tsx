@@ -19,6 +19,7 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   useHydrated: () => true,
+  useNavigate: () => () => Promise.resolve(),
 }));
 
 // Every shop here is made up. No real shop's name or result belongs in this repository.

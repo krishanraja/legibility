@@ -16,6 +16,8 @@ const SWITCHES = {
   deals: "LEGIBILITY_DEALS",
   /** The free answer on where our own AI shopper stopped at a shop, over REST and MCP, with no key. */
   visits: "LEGIBILITY_VISITS",
+  /** The made-up shops where an AI agent practises. It also needs LEGIBILITY_PRACTICE_KEY. */
+  practice: "LEGIBILITY_PRACTICE",
 } as const;
 
 /** Read when asked, never at start-up: the setting can change without a new build. */

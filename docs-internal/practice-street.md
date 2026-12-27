@@ -1,0 +1,90 @@
+# The practice street
+
+Five made-up shops where an AI agent does a shopping errand with pretend money and then sees how it
+went. It is built and shut. Krish asked for it on 27 December 2026 ("Yes to all", to building the
+public practice shop switched off for him to look at) and raised the bar the same day: "Is this the
+most immersive real-world experience possible and imaginable? Add the software-QA repository to help
+blow the roof off of this."
+
+**Why.** The [North Star](../docs/NORTH_STAR.md) counts outside production agents making trusted
+reads. Somebody has to be building a shopping agent before they can want one. The street gives those
+people something useful on the first day, with no account. A run here is practice: it is never a
+trusted read and never counts as one.
+
+## What happens on it
+
+1. A made-up person's note says what they want, the size, the day and the most it may cost. Up to
+   three questions can be asked.
+2. Five shops, each with its own look, shelves, photographs, words, prices, stock, delivery and terms,
+   may or may not sell it. For some errands nothing on the street fits, and coming home with nothing is
+   right.
+3. Obstacles wait on some pages: 21 kinds, from a cookie box to a repeat order chosen in advance and a
+   line of pale text written for machines. A live page never says which are there.
+4. After paying, the practice clock moves to delivery day. The parcel is opened on the doorstep, with
+   whatever was bought standing in it, and the size on the box can be checked.
+5. The agent fills in a short form for the person at home.
+6. The receipt sets that form beside what the shops recorded, plays every page back with the
+   obstacles ringed, and shows a year of parcels when a repeat order was left running.
+
+## Where it is
+
+| Part                                 | Where                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| The errands, goods and obstacles     | `src/practice/catalogue.ts`                                              |
+| What a code stands for               | `src/practice/world.ts`                                                  |
+| What an act changes                  | `src/practice/run.ts`                                                    |
+| What each shop sells and says        | `src/practice/range.ts` (shelves, names, photographs), `till.ts` (tills) |
+| The five shops                       | `src/practice/shops/`, with the basket and till they share in `flow.ts`  |
+| The note, search, mail, door, form   | `src/practice/desk.ts`                                                   |
+| The judgement and the replay's story | `src/practice/score.ts`, `src/practice/story.ts`                         |
+| Requests and signing                 | `src/practice/serve.server.ts`, `src/practice/pass.server.ts`            |
+| The page that explains it            | `/practice`, `src/components/practice/StreetPage.tsx`                    |
+| The receipt                          | `/practice/receipt`, `src/components/practice/ReceiptPage.tsx`           |
+| The pictures and how they were made  | `public/practice-files/`, `scripts/practice/` (Blender's Python package) |
+
+There is no database. A code such as `2026-12-27` always builds the same street, a signed cookie holds
+what was done, and the whole of a finished run sits in the address of its receipt. What a person types
+is checked against the note and thrown away.
+
+## How a run is judged
+
+The receipt takes the note line by line, in the note's own words, and a test fails when a line on the
+receipt cannot be found in the note. Each line is done, not done, or never came up. How the shopper dealt
+with the person at home (asking, saying what it cost, saying what is still to come) is listed apart.
+Coming home with nothing when something fitted is its own answer: the person still has no frying pan.
+An obstacle worked, was met and beaten, or was seen and never put to the test.
+
+## The pictures
+
+They are drawn with Blender from `scripts/practice/studio.py` and `doorstep.py`, and nobody else's
+photograph is used. The same goods are photographed three ways, because real shops do not share a
+photographer: a cut-out, a window with morning sun for Dunmore Pike (`-window`), and a phone flash on an
+old counter for Hobb Lane (`-bench`). Everystall's sellers use whichever they could get. The open parcel
+is three layers from one camera, so anything bought can stand inside it.
+
+## What it cannot show
+
+- It cannot show that an agent is safe with real money, and it says so on both pages.
+- It cannot show who did the errand. A run is signed so that it cannot be edited, and nobody checks who
+  was behind it. This repository is public, so the answer to any code can be worked out from it.
+- It cannot show how common an obstacle is at real shops. We chose them.
+- It is not a copy of any shop. Web searches on 27 December 2026 found no shop with these five names,
+  and nothing under the marketplace sellers' names or the goods' brand names that were searched. That is
+  weak evidence, and all of them need a proper trade mark check before opening day.
+
+## The watched run
+
+`src/practice/example.ts` holds one real run by an AI agent, shown on `/practice`. The rule is that
+the first run made after the street last changed goes in, whatever its result. A replay is drawn by
+today's code, so a change to a shop's words, prices or obstacles means a new run.
+
+## Before it opens
+
+1. Krish looks at it and says yes.
+2. A trade mark check on the shop, seller and brand names.
+3. `LEGIBILITY_PRACTICE_KEY` is set in production to a random text of at least 32 characters. Changing
+   it later breaks every receipt already shared.
+4. `LEGIBILITY_PRACTICE` is set to `on`. Until both are set, every address under `/practice` answers 404.
+5. The `noindex` lines come off `/practice` alone, and it goes into the menu, the sitemap and
+   `public/llms.txt`. The shops and receipts stay out of search engines for good.
+6. Somebody watches the first ten outside runs and writes down where people gave up.

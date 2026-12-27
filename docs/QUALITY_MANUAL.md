@@ -160,6 +160,17 @@
 - **Raise it.** Show it cold to two people who match the judge, and write what each said it meant here.
 - **Stop when.** Krish drops the idea, or both people repeat what happened without help.
 
+### The practice street
+
+- **Bar.** Somebody building a shopping agent sends it on a made-up errand and learns, from one page, what it did, what the shops recorded and what it told the person at home. The street feels like five different companies, no live page marks an obstacle, every page says it is made up, and no run is counted as a trusted read or shown as a certificate. It stays shut until Krish opens it ([the plan](../docs-internal/practice-street.md)).
+- **Good.** No run by an agent since the street was rebuilt on 27 December 2026.
+- **Bad.** 27 December 2026, found by the first two agents sent and by software-qa before anybody else saw it: an order for collection arrived at the front door, the cheapest price left out a £2.50 fee, the search said nothing matched a mug that all five shops sold, and somebody who chose their own obstacles got no address to give their agent. A reviewer who had not built it then found that opening the parcel changed nothing on the page, that coming home empty-handed earned the same verdict as buying the right thing, and that all five shops sold the same goods from the same photographs.
+- **Check.** Blocks the merge: `npx vitest run src/practice src/components/practice`. A careful shopper with no browser does 240 errands and keeps every promise, a careless one is caught by every obstacle that can fool a shopper, every line on the receipt has to be found in the note's own words, and typed text, signatures and replays are tested. Seven faults planted on 27 December were each caught, one of them only after a test was added for it. None yet: a check of the shops in a real browser on every change. It was done by hand on 27 December 2026.
+- **Judge.** Somebody who builds shopping agents and has never seen it, given the address and no explanation, who then says what they would fix in their agent.
+- **Last result.** 27 December 2026: built and shut. Its tests pass. It has not been judged since the rebuild.
+- **Raise it.** Watch five outside agent builders send their own agent, and write down where each one stopped and whether they came back.
+- **Stop when.** Krish drops the idea, or five outside agent builders have each found a fault in their own agent here.
+
 ### Daily readings and alarms
 
 - **Bar.** Twice a day the reader publishes exact counts to [NOW.md](../NOW.md), or changes nothing and fails. An unavailable count is never shown as zero ([guide](../docs-internal/legibility-operations.md)).

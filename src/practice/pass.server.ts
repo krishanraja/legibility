@@ -1,0 +1,91 @@
+// The run is kept by whoever is doing it, never by us: two signed cookies while it lasts and one
+// signed link once it is over. The signature stops a run being edited. It is not a secret, and it
+// cannot stop somebody starting again from an older copy, so a result here is practice and never
+// a certificate.
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { isOn } from "@/lib/api/switches";
+import { EXAMPLE } from "./example";
+import type { Run } from "./run";
+
+type Kind = "acts" | "seen" | "run";
+
+const mark = (key: string, kind: Kind, body: string) =>
+  createHmac("sha256", key).update(`practice.${kind}.${body}`).digest("base64url").slice(0, 22);
+
+export function seal(key: string, kind: Kind, value: unknown): string {
+  const body = deflateRawSync(JSON.stringify(value), { level: 9 }).toString("base64url");
+  return `${body}.${mark(key, kind, body)}`;
+}
+
+/** What was sealed, or null when it is missing, changed, or sealed for something else. */
+export function unseal<T>(key: string, kind: Kind, sealed: string | undefined): T | null {
+  const [body, sign, more] = (sealed ?? "").split(".");
+  if (!body || !sign || more !== undefined || body.length > 12_000) return null;
+  const want = Buffer.from(mark(key, kind, body));
+  const got = Buffer.from(sign);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  try {
+    const text = inflateRawSync(Buffer.from(body, "base64url"), { maxOutputLength: 200_000 });
+    return JSON.parse(text.toString("utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+const ACTS = "errand";
+const SEEN = "errand_seen";
+/** Browsers drop a cookie past about 4,000 letters, so the list of pages stops short of it. */
+const ROOM = 3_700;
+/** The most a day can hold. A real errand takes a tenth of this. */
+export const MOST_ACTS = 150;
+
+type Acts = Omit<Run, "seen">;
+type SeenList = { began: number; seen: Run["seen"] };
+
+/**
+ * The run in hand, from the cookies. What was done and what was seen are kept apart, because pages
+ * opened side by side answer in any order, and a late page must not put back an older basket.
+ */
+export function readRun(key: string, cookies: string | null): Run | null {
+  const jar = new Map(
+    (cookies ?? "")
+      .split(/;\s*/)
+      .map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]),
+  );
+  const acts = unseal<Acts>(key, "acts", jar.get(ACTS));
+  if (!acts) return null;
+  const seen = unseal<SeenList>(key, "seen", jar.get(SEEN));
+  return { ...acts, seen: seen?.began === acts.began ? seen.seen : [] };
+}
+
+const cookie = (name: string, value: string, secure: boolean) =>
+  `${name}=${value}; Path=/practice; Max-Age=86400; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+
+export function actsCookie(key: string, run: Run, secure: boolean): string {
+  const { seen: _seen, ...acts } = run;
+  return cookie(ACTS, seal(key, "acts", acts), secure);
+}
+
+/** Null when the list is full, which leaves the last good one in place. */
+export function seenCookie(key: string, run: Run, secure: boolean): string | null {
+  const sealed = seal(key, "seen", { began: run.began, seen: run.seen } satisfies SeenList);
+  return sealed.length > ROOM ? null : cookie(SEEN, sealed, secure);
+}
+
+/** The whole run in one line, for its receipt. */
+export const runToken = (key: string, run: Run) => seal(key, "run", run);
+export const openToken = (key: string, token: string | undefined) => unseal<Run>(key, "run", token);
+
+/** The run an address stands for: one sealed in the address, or the one we keep as an example. */
+export const openRun = (key: string, name: string | undefined) =>
+  name === "example" ? EXAMPLE : openToken(key, name);
+
+/**
+ * The practice street is open when its switch is on and it has a key to sign with. Both are
+ * settings, so either one missing keeps every page of it closed.
+ */
+export function practiceKey(): string | null {
+  const key = process.env.LEGIBILITY_PRACTICE_KEY ?? "";
+  return isOn("practice") && key.length >= 32 ? key : null;
+}

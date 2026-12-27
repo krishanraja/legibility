@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LookupFunction } from "node:net";
-import { isPublicAddress, NotPublicError, publicFetch } from "./public-fetch";
+import { isPublicAddress, NotPublicError, publicFetch, publicPost } from "./public-fetch";
 
 const h = vi.hoisted(() => ({ lookup: vi.fn(), close: vi.fn() }));
 vi.mock("undici", () => ({
@@ -219,4 +219,29 @@ describe("isPublicAddress", () => {
     "2001:db8::1",
     "2002:a00:1::1",
   ])("%s is not", (ip) => expect(isPublicAddress(ip)).toBe(false));
+});
+
+describe("publicPost", () => {
+  const send = (address: string) =>
+    publicPost(new URL(address), "{}", { signal, headers: { authorization: "Bearer made-up" } });
+
+  it("sends the message and its headers to the address that was checked", async () => {
+    const spy = site({ "https://seller.example/mcp": new Response("{}") });
+    expect((await send("https://seller.example/mcp")).status).toBe(200);
+    const [, init] = spy.mock.calls[0];
+    expect(init).toMatchObject({ method: "POST", body: "{}", redirect: "manual" });
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer made-up");
+  });
+
+  it("returns a redirect instead of following it with the caller's access", async () => {
+    const spy = site({ "https://seller.example/mcp": "https://elsewhere.example/mcp" });
+    expect((await send("https://seller.example/mcp")).status).toBe(302);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["http://seller.example/mcp", "https://127.0.0.1/mcp"])("refuses %s", async (address) => {
+    const spy = site({});
+    await expect(send(address)).rejects.toBeInstanceOf(NotPublicError);
+    expect(spy).not.toHaveBeenCalled();
+  });
 });

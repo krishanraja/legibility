@@ -83,14 +83,16 @@ type ReadOptions = { headers?: HeadersInit; signal: AbortSignal; proxy?: string 
 
 // Use the validated answers on the socket. A second, independent lookup
 // would allow the destination to change while we check its robots policy.
-async function fetchPinned(url: URL, found: LookupAddress[], init: ReadOptions) {
+async function fetchPinned(url: URL, found: LookupAddress[], init: ReadOptions, body?: string) {
   const headers = new Headers();
   const requested = new Headers(init.headers);
-  for (const name of ["user-agent", "accept"]) {
+  // A page read never carries access. Only a message sent on a caller's behalf does.
+  for (const name of body === undefined ? ["user-agent", "accept"] : requested.keys()) {
     const value = requested.get(name);
     if (value) headers.set(name, value);
   }
   const options = {
+    ...(body === undefined ? {} : { method: "POST", body }),
     headers,
     signal: init.signal,
     redirect: "manual" as const,
@@ -124,6 +126,19 @@ async function fetchPinned(url: URL, found: LookupAddress[], init: ReadOptions) 
     // Graceful close waits for the current body to finish or be cancelled.
     void dispatcher.close();
   }
+}
+
+/**
+ * Send a message to another company's public agent. Only over https, because it carries the
+ * caller's access. A redirect is returned and never followed: it would hand that to another host.
+ */
+export async function publicPost(
+  url: URL,
+  body: string,
+  init: Omit<ReadOptions, "proxy">,
+): Promise<Response> {
+  if (url.protocol !== "https:") throw new NotPublicError("Use an https address.");
+  return fetchPinned(url, await publicAddresses(url, init.signal), init, body);
 }
 
 /** Fetch a public page, checking every redirect before it is followed. */

@@ -2,7 +2,7 @@
 title: "How do I connect an AI agent to a remote MCP server over HTTP?"
 description: "Connect to Legibility over HTTP, list the tools for free and check a barcode. The examples include the version header, API key and common errors."
 published: "2026-10-21"
-updated: "2026-12-22"
+updated: "2026-12-26"
 tags: [MCP, agents, JSON-RPC, discovery]
 related:
   [
@@ -11,20 +11,35 @@ related:
   ]
 ---
 
-Send JSON-RPC 2.0 messages to `https://legibility.io/api/mcp` over HTTP POST. Call `initialize` to agree on the protocol, then send `notifications/initialized`. Use `tools/list` to get the tool schemas and `tools/call` to run one. Discovery is free. A product lookup needs an API key or an accepted testnet payment.
+Send JSON-RPC 2.0 messages to `https://legibility.io/api/mcp` over HTTP POST. The current protocol has no opening handshake: each request names its version. Call `tools/list` for the tool schemas, then `tools/call` to run one. Older clients can still open with `initialize`. Listing is free. A product lookup needs an API key or an accepted testnet payment.
 
-## Connect and agree on a version
+## Send your first request
 
-Give each request a new string or safe integer `id`. The server uses that value to match your request to its response. Do not put personal details in an ID.
+This lists the tools in the version of 28 July 2026. The version goes in the header and in `params._meta`, and the two must match. `Mcp-Method` repeats the method.
 
 ```bash
 curl -X POST https://legibility.io/api/mcp \
   -H "content-type: application/json" \
   -H "accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"catalogue-check","version":"1.0"}}}'
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":"list-1","method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"catalogue-check","version":"1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
 
-Read `result.protocolVersion` before you continue. Legibility accepts `2025-06-18` and the previous `2025-03-26` version. If you propose an unsupported version, the server offers `2025-06-18`. Stop if your client cannot use the version returned.
+For `tools/call`, also send the tool name in an `Mcp-Name` header. `server/discover` returns every version the server accepts.
+
+## Connect with an older client
+
+Clients built before July 2026 open with a handshake. The rest of this page uses that form, and both forms reach the same tools at the same address. Give each request a new string or safe integer `id`. The server uses that value to match your request to its response. Do not put personal details in an ID.
+
+```bash
+curl -X POST https://legibility.io/api/mcp \
+  -H "content-type: application/json" \
+  -H "accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"catalogue-check","version":"1.0"}}}'
+```
+
+Read `result.protocolVersion` before you continue. After a handshake, Legibility speaks `2025-11-25`, `2025-06-18` or `2025-03-26`. If you propose any other version, the server offers `2025-11-25`. Stop if your client cannot use the version returned.
 
 ## Send the notification and list the tools
 
@@ -34,7 +49,7 @@ Use the agreed `MCP-Protocol-Version` header for subsequent messages. Notificati
 curl -X POST https://legibility.io/api/mcp \
   -H "content-type: application/json" \
   -H "accept: application/json, text/event-stream" \
-  -H "MCP-Protocol-Version: 2025-06-18" \
+  -H "MCP-Protocol-Version: 2025-11-25" \
   -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
 ```
 
@@ -44,7 +59,7 @@ List the tools and their input schemas.
 curl -X POST https://legibility.io/api/mcp \
   -H "content-type: application/json" \
   -H "accept: application/json, text/event-stream" \
-  -H "MCP-Protocol-Version: 2025-06-18" \
+  -H "MCP-Protocol-Version: 2025-11-25" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 ```
 
@@ -57,7 +72,7 @@ curl -X POST https://legibility.io/api/mcp \
   -H "authorization: Bearer ${LEGIBILITY_API_KEY:?Set LEGIBILITY_API_KEY first}" \
   -H "content-type: application/json" \
   -H "accept: application/json, text/event-stream" \
-  -H "MCP-Protocol-Version: 2025-06-18" \
+  -H "MCP-Protocol-Version: 2025-11-25" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_product","arguments":{"gtin":"8076800195057"}}}'
 ```
 
@@ -68,8 +83,9 @@ Check the HTTP status, the JSON-RPC `error` and `result.isError` first. On succe
 - `initialize` returns `capabilities: { tools: {} }` and `serverInfo` naming the server.
 - `notifications/initialized` is accepted with HTTP 202 and no body.
 - `ping` returns an empty result, and `tools/list` returns the tools with their JSON Schemas.
-- An invalid request ID or unsupported version header returns HTTP 400 with `-32600` before any lookup or charge. Fix the message before retrying.
-- An unknown method returns `-32601`. An unknown tool name or malformed version parameter returns `-32602`. Invalid JSON returns `-32700`.
+- An invalid request ID returns HTTP 400 with `-32600`. An unsupported version returns HTTP 400 with `-32022` and the list of versions the server accepts. A header that disagrees with the body returns HTTP 400 with `-32020`. None of these is looked up or charged.
+- `server/discover` returns the accepted versions, the server's name and short guidance.
+- An unknown method returns `-32601`, with HTTP 404 in the current version. An unknown tool name or malformed version parameter returns `-32602`. Invalid JSON returns `-32700`.
 - Bad tool arguments come back as a normal result with `isError: true`, so the agent sees why without the call failing at the transport level.
 - Each request gets one JSON response. A notification has no response body. A GET to the endpoint returns HTTP 405 with `allow: POST`.
 
@@ -79,7 +95,7 @@ Use `read_product` with exactly one of `url` or `gtin`. Use `resolve_product` wi
 
 ## Authentication and limits
 
-A `tools/call` needs an API key sent as `Authorization: Bearer lgk_...`. Without one it returns HTTP 401 and says where to create a free key. When payments are switched on, an x402 payment in USDC sent as an `X-PAYMENT` header works in place of a key, which is explained in [how an agent pays per call](/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc). Keyed calls are rate limited per plan: over the limit returns HTTP 429 with `retry-after` and JSON-RPC error `-32099`. A free account past its monthly quota receives HTTP 402 with error `-32098` before any work is done.
+A `tools/call` needs an API key sent as `Authorization: Bearer lgk_...`. Without one it returns HTTP 401 and says where to create a free key. When payments are switched on, an x402 payment in USDC sent as an `X-PAYMENT` header works in place of a key, which is explained in [how an agent pays per call](/answers/how-can-an-ai-agent-pay-per-api-call-in-usdc). Keyed calls are rate limited per plan: over the limit returns HTTP 429 with `retry-after`. A free account past its monthly quota receives HTTP 402 before any work is done. The JSON-RPC codes for these are `-32099` and `-32098` after a handshake, and `-32019` and `-32018` in the current version, which keeps the older numbers for itself.
 
 ## Finding the server in the first place
 

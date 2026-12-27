@@ -1,7 +1,7 @@
 import { MCP_EXAMPLE } from "@/content/product-example";
 import { Command } from "./Command";
 import { APP_ORIGIN, MCP_URL } from "@/config/product";
-import { TOOLS, PROTOCOL_VERSION } from "@/lib/api/mcp-tools";
+import { HANDSHAKE_VERSION, PROTOCOL_VERSION, TOOLS } from "@/lib/api/mcp-tools";
 
 /**
  * The /docs/mcp page body. The manifest at /.well-known/mcp.json gives this page to directory
@@ -31,16 +31,15 @@ Content-Type: application/json
 Accept: application/json, text/event-stream`}
       </pre>
       <p className="text-muted-foreground">
-        JSON-RPC 2.0 over HTTP POST. <span className="font-mono">initialize</span>,{" "}
-        <span className="font-mono">tools/list</span> and <span className="font-mono">ping</span>{" "}
-        need no key and cost nothing.
+        JSON-RPC 2.0 over HTTP POST. <span className="font-mono">server/discover</span> and{" "}
+        <span className="font-mono">tools/list</span> need no key and cost nothing.
       </p>
       <p>
-        Use a new string or safe integer <code>id</code> for each request. After{" "}
-        <code>initialize</code>, send <code>notifications/initialized</code> without an ID. Include
-        the negotiated header on subsequent messages, for example{" "}
-        <code>MCP-Protocol-Version: {PROTOCOL_VERSION}</code>. An invalid ID or unsupported version
-        header returns HTTP 400 before any charge.{" "}
+        Use a new string or safe integer <code>id</code> for each request. Send{" "}
+        <code>MCP-Protocol-Version: {PROTOCOL_VERSION}</code> with every request, and the same
+        version in <code>params._meta</code>. A client that opens with <code>initialize</code> is
+        served in version {HANDSHAKE_VERSION} or earlier. An invalid ID, an unsupported version or a
+        header that disagrees with the body returns HTTP 400 before any charge.{" "}
         <a
           className="underline"
           href="/answers/how-do-i-connect-an-ai-agent-to-a-remote-mcp-server"
@@ -122,7 +121,8 @@ Accept: application/json, text/event-stream`}
       <p className="text-muted-foreground">
         Keep the <code>X-PAYMENT-RESPONSE</code> receipt. If the reply is missing, check your
         payment history before another request. For <code>409</code> with code <code>-32090</code>{" "}
-        or <code>503</code> with code <code>-32091</code>, do not pay again. See the{" "}
+        or <code>503</code> with code <code>-32091</code>, do not pay again. In version{" "}
+        {PROTOCOL_VERSION} these are <code>-32010</code> and <code>-32011</code>. See the{" "}
         <a className="underline" href="/docs/errors">
           payment error codes
         </a>

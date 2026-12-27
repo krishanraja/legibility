@@ -15,7 +15,8 @@ REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_produ
 follow-up when an agent needs them). `report_outcome` is REST-only and never billed.
 
 Built and switched off: `seal_page`, `check_sale` and a sealed `receipt` on every read
-([shop-record.md](./shop-record.md)).
+([shop-record.md](./shop-record.md)), and `can_buy`, the free answer on where our own AI shopper
+stopped at a shop ([ai-shopper.md](./ai-shopper.md)).
 
 Live host today is `https://legibility.io`, set as `APP_ORIGIN` in `src/config/product.ts`,
 which is the one place it is defined. Do not reference `onplinth.io`,
@@ -189,7 +190,9 @@ REST requires an API key. MCP also supports a separate, optional testnet path.
 
 ### x402 (agent micropayment)
 
-- MCP `initialize`, `tools/list`, `ping` are free. While `X402_RECIPIENT` is unset or zero,
+- MCP serves the 2026-07-28 revision and the older handshake at one address (`src/lib/api/mcp-modern.ts`).
+  In 2026-07-28 our own error codes move up by 80, because that revision reserves -32020 to -32099.
+- MCP `server/discover`, `initialize`, `tools/list`, `ping` are free. While `X402_RECIPIENT` is unset or zero,
   `tools/call` with no key returns **HTTP 401** (`-32096`) and says where to get a free key; no
   payment quote is sent. Once it is set, the answer is **HTTP 402** with a body: `{ x402Version: 1, error, accepts: [PaymentRequirements] }`.
 - `PaymentRequirements`: `scheme: "exact"`, `network: "base-sepolia"`, `maxAmountRequired` (atomic

@@ -138,6 +138,28 @@
 - **Raise it.** Hand check ten pages on the day they are read. Nine must match before any part opens.
 - **Stop when.** Nine of ten match, and a stranger proves one date without asking a question.
 
+### The AI shopper's answer
+
+- **Bar.** An agent that asks about a shop is told where our own shopper stopped there, with the reason, and never more than one visit can support. A shop we have not visited gets no praise and no blame. It stays shut until Krish opens it ([the plan](../docs-internal/ai-shopper.md)).
+- **Good.** A visit that got through every step it tried, with two steps not tried, answers `not_known`, names the steps it did not try, and does not say yes (`src/lib/api/shop-visit.test.ts`).
+- **Bad.** 26 December: in a test with four AI models, a record that said "not enough evidence either way" was read as praise in 60 of 64 choices. The answer for a shop never visited now says in words that it means nothing about the shop. The same day an independent review found that a visit dated far in the future would have stayed a shop's answer for good, that a corrected verdict could not replace a wrong one, and that a shop that asked to be left out was told "not visited". All three are fixed and tested.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/shop-visit.test.ts src/lib/api/shop-visit.server.test.ts src/lib/api/mcp-tools.test.ts src/routes/api/mcp.test.ts src/test/db/shop-visits.test.ts`. They use made-up shops, and the last one runs the table and its two functions in a real database inside the test. None yet: a test against the live project, because the database change is not applied there.
+- **Judge.** A person who opens every page a run called shut or unclear and looks for the price and the buy button, then an agent builder who reads ten answers cold and says what each one told them to do.
+- **Last result.** 26 December: the shopper ran twice by hand, the second time pressing buttons, and every visit of both runs fits this answer. From the second run of 30 shops, 20 answer `no`: 19 because the shop's own rules for robots keep machines out of the basket, and 1 because pressing the buy button needed an address those rules forbid. 10 answer `not_known`. None answers `yes`, because no visit reached the checkout. No person has checked a run, and no answer has reached an agent.
+- **Raise it.** Have a person check every shut and unclear step of one run and write the count here. Then put ten real answers in front of an agent builder.
+- **Stop when.** Krish drops the idea, or a person disagrees with more than 1 in 20 shut steps after three rounds of fixes.
+
+### The front page that shows where the shopper stopped
+
+- **Bar.** A person who runs a shop's online sales knows within twenty seconds what happened, to whom and on what day, and finds their own shop's record beside the box they typed in. Every figure is counted from the visits held, the limits are on the first screen, and no shop is called bad. It shows only while `LEGIBILITY_VISITS` is on. Krish approved the drawn page on 26 December 2026 ([the plan](../docs-internal/ai-shopper.md)).
+- **Good.** Typing a shop that is not held answers "There is no record for this shop here", which is true whether the shop was never visited or asked to be left out.
+- **Bad.** 26 December: the first drawings opened on a shop "stopped at the price". An independent review of the shopper then showed that verdict was not certain, and the page now opens on the commonest certain outcome, picked by rule.
+- **Check.** Blocks the merge: `npx vitest run src/lib/shopper-view.test.ts src/components/shopper/ShopperPage.test.tsx`. They use made-up shops. None yet: a check of the page in a real browser at phone and desktop widths on every change. It was looked at by hand on 26 December.
+- **Judge.** Two people who have never seen it, one who runs online sales and one who builds agents, each given twenty seconds and then asked what it said.
+- **Last result.** 26 December: three drawings were judged blind by two separate judges, who chose the same one. Built into the site, it was rendered at 1280 and 390 pixels wide with the real trial through a stand-in database, with scripts on and off, and with the switch off, where the older front page still shows. No person outside has seen it.
+- **Raise it.** Show it cold to two people who match the judge, and write what each said it meant here.
+- **Stop when.** Krish drops the idea, or both people repeat what happened without help.
+
 ### Daily readings and alarms
 
 - **Bar.** Twice a day the reader publishes exact counts to [NOW.md](../NOW.md), or changes nothing and fails. An unavailable count is never shown as zero ([guide](../docs-internal/legibility-operations.md)).

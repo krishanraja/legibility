@@ -2,7 +2,7 @@
 title: "How can an AI agent pay per API call in USDC?"
 description: "The x402 flow an agent uses to pay per call in USDC with no account: the 402 quote, the signed authorization, the X-PAYMENT header and settlement."
 published: "2026-10-21"
-updated: "2026-12-22"
+updated: "2026-12-26"
 tags: [x402, payments, USDC, MCP]
 related:
   [
@@ -17,7 +17,7 @@ x402 puts payment inside HTTP itself. There is no signup, no API key and no invo
 
 ## How the flow works, step by step
 
-1. **Discover for free.** On Legibility's MCP server, `initialize`, `tools/list` and `ping` cost nothing, so an agent can read the tools and their input schemas before deciding to pay.
+1. **Discover for free.** On Legibility's MCP server, `server/discover`, `initialize` and `tools/list` cost nothing, so an agent can read the tools and their input schemas before deciding to pay.
 2. **Call without a key.** When payments are switched on, a `tools/call` with no `Authorization` header and no `X-PAYMENT` header returns HTTP 402 with a JSON body: `x402Version`, an `error` string, and an `accepts` array of payment requirements.
 3. **Read the requirements.** Each entry names the `scheme` (`exact`), the `network` (`base-sepolia`), `maxAmountRequired` in atomic USDC units (USDC has 6 decimals), the `asset` contract, the `payTo` address and `maxTimeoutSeconds`.
 4. **Sign and resend.** The agent signs an ERC-3009 `TransferWithAuthorization` for that amount, which is gasless for the buyer, base64-encodes the payment payload and resends the same request with it in the `X-PAYMENT` header.
@@ -67,7 +67,7 @@ Treat the quote you receive as authoritative rather than a number from documenta
 - **MCP only.** x402 is accepted on the MCP endpoint at `https://legibility.io/api/mcp`. The REST endpoints under `/api/v1` take an API key.
 - **No account metering.** Paid calls bypass the account quota. Each server instance limits an IP address to 60 payment attempts a minute.
 - **Keep the receipt.** An invalid payment or a confirmed refusal returns HTTP 402 with `settle_error`. Verification and accounting outages can return HTTP 503 before settlement starts. Read the JSON-RPC code.
-- **Check before retrying.** For HTTP 409 with code `-32090` or HTTP 503 with code `-32091`, do not pay again. The payment may already have settled. Check your payment history. If the reply is missing, contact support without sharing the signed payment header.
+- **Check before retrying.** For HTTP 409 with code `-32090` or HTTP 503 with code `-32091`, do not pay again. In protocol version `2026-07-28` these codes are `-32010` and `-32011`. The payment may already have settled. Check your payment history. If the reply is missing, contact support without sharing the signed payment header.
 
 ## The API key alternative
 

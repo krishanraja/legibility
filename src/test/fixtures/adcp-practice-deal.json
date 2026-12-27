@@ -1,0 +1,137 @@
+{
+  "source": "One practice deal with AdCP's public test seller (test-agent.adcontextprotocol.org/sales/mcp, sandbox account, the documentation's example company), 26 December 2026. No real money, campaign or advertiser. The buyer's count was sent by us; everything under order and delivery, and the seller's answer, is as the test seller returned it, with unused order fields left out.",
+  "order": {
+    "media_buy_id": "mb_7776d1d3",
+    "status": "pending_creatives",
+    "confirmed_at": "2026-12-26T17:15:41.252Z",
+    "currency": "USD",
+    "total_budget": 60000,
+    "start_time": "2026-12-26T17:15:41.252Z",
+    "end_time": "2027-01-25T17:15:40.179Z",
+    "packages": [
+      {
+        "package_id": "pkg-1",
+        "product_id": "outdoor_ctv_q2",
+        "budget": 60000,
+        "pricing_option_id": "cpm_standard",
+        "start_time": "2026-12-26T17:15:41.253Z",
+        "end_time": "2027-01-25T17:15:40.179Z",
+        "measurement_terms": {
+          "makegood_policy": {
+            "available_remedies": ["additional_delivery", "credit", "invoice_adjustment"]
+          },
+          "billing_measurement": {
+            "vendor": {
+              "domain": "campaignmanager.google.com"
+            },
+            "max_variance_percent": 10,
+            "finalization_deadline_hours": 240
+          }
+        },
+        "performance_standards": [
+          {
+            "metric": "viewability",
+            "vendor": {
+              "domain": "doubleverify.com"
+            },
+            "standard": "mrc",
+            "threshold": 0.7
+          }
+        ]
+      }
+    ]
+  },
+  "delivery": {
+    "reporting_period": {
+      "start": "2026-11-01T00:00:00.000Z",
+      "end": "2026-12-01T00:00:00.000Z",
+      "timezone": "UTC"
+    },
+    "currency": "USD",
+    "media_buy_deliveries": [
+      {
+        "media_buy_id": "mb_7776d1d3",
+        "status": "pending_creatives",
+        "totals": {
+          "impressions": 4000000,
+          "spend": 60000,
+          "clicks": 0,
+          "views": 3600000,
+          "completed_views": 3280000,
+          "completion_rate": 0.82,
+          "reach": 2880000,
+          "reach_unit": "devices",
+          "frequency": 1.4
+        },
+        "by_package": [
+          {
+            "package_id": "pkg-1",
+            "spend": 60000,
+            "impressions": 4000000,
+            "clicks": 0,
+            "views": 3600000,
+            "completed_views": 3280000,
+            "completion_rate": 0.82,
+            "reach": 2880000,
+            "reach_unit": "devices",
+            "frequency": 1.4,
+            "pricing_model": "cpm",
+            "model": "cpm",
+            "rate": 15,
+            "currency": "USD",
+            "paused": false,
+            "delivery_status": "delivering",
+            "missing_metrics": [
+              {
+                "scope": "standard",
+                "metric_id": "viewability"
+              },
+              {
+                "scope": "vendor",
+                "vendor": {
+                  "domain": "attentionvendor.example"
+                },
+                "metric_id": "attention_units"
+              },
+              {
+                "scope": "vendor",
+                "vendor": {
+                  "domain": "attentionvendor.example"
+                },
+                "metric_id": "attention_score"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "usage": {
+    "reporting_period": {
+      "start": "2026-11-01T00:00:00Z",
+      "end": "2026-12-01T00:00:00Z"
+    },
+    "usage": [
+      {
+        "account": {
+          "brand": {
+            "domain": "acmeoutdoor.example"
+          },
+          "operator": "acmeoutdoor.example",
+          "sandbox": true
+        },
+        "media_buy_id": "mb_7776d1d3",
+        "currency": "USD",
+        "impressions": 3400000,
+        "vendor_cost": 51000,
+        "final": true,
+        "finalized_at": "2026-12-26T17:15:42.798Z"
+      }
+    ]
+  },
+  "answer_to_usage": {
+    "status": "completed",
+    "accepted": 1,
+    "adcp_version": "3.3"
+  }
+}

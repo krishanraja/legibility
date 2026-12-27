@@ -1,4 +1,4 @@
-// The parts built for the shop record, each with its own switch. Off unless the setting says "on".
+// The parts not open to everybody yet, each with its own switch. Off unless the setting says "on".
 //
 // Krish says yes to each one before it is turned on (docs-internal/shop-record.md). Sealing with
 // the browser button works for Legibility's own accounts while its switch is off, so it can be
@@ -12,6 +12,10 @@ const SWITCHES = {
   readReceipts: "LEGIBILITY_READ_RECEIPTS",
   /** The public page where anybody looks up a past day, and the sealed pages sold there. */
   lookup: "LEGIBILITY_LOOKUP",
+  /** Checking a deal between two companies' agents. It also needs LEGIBILITY_SIGNING_KEY. */
+  deals: "LEGIBILITY_DEALS",
+  /** The free answer on where our own AI shopper stopped at a shop, over REST and MCP, with no key. */
+  visits: "LEGIBILITY_VISITS",
 } as const;
 
 /** Read when asked, never at start-up: the setting can change without a new build. */

@@ -23,14 +23,15 @@ Each visit keeps the shop software the page runs on as `facts.platform`, and the
 
 ## What is built
 
-| Part                                                   | Where                                                                                  | State                                                                          |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| The shopper                                            | `legibility-worker`, `src/shopper/`                                                    | Run by hand on 26 December 2026. No timer                                      |
-| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                                            | Built                                                                          |
-| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                                     | Open. Shut by setting `LEGIBILITY_VISITS` to `off`                             |
-| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                                            | Answers only the worker's own job                                              |
-| The front page Krish approved on 26 December 2026      | `src/components/shopper/`, `src/lib/shopper-view.ts`, loaded by `src/routes/index.tsx` | Open. While `LEGIBILITY_VISITS` is `off` the homepage check shows in its place |
-| The table and its three functions                      | `supabase/migrations/20261226190000_shop_visits.sql`                                   | Applied on 27 December 2026 with Krish's yes                                   |
+| Part                                                   | Where                                                                                                                                                             | State                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| The shopper                                            | `legibility-worker`, `src/shopper/`                                                                                                                               | Run by hand on 26 December 2026. No timer                                      |
+| The answer for one shop                                | `src/lib/api/shop-visit.ts`                                                                                                                                       | Built                                                                          |
+| `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                                                                                                                | Open. Shut by setting `LEGIBILITY_VISITS` to `off`                             |
+| The door the shopper hands its visits in at            | `POST /api/internal/visits`                                                                                                                                       | Answers only the worker's own job                                              |
+| The front page Krish approved on 26 December 2026      | `src/components/shopper/`, `src/lib/shopper-view.ts`, loaded by `src/routes/index.tsx`                                                                            | Open. While `LEGIBILITY_VISITS` is `off` the homepage check shows in its place |
+| The instant basket check                               | `src/lib/api/basket-setting.ts`, `src/lib/api/basket-setting.server.ts`, `src/lib/setting-view.ts`, `src/components/shopper/SettingSheet.tsx`, `POST /api/basket` | Open. Shut by setting `LEGIBILITY_BASKET_CHECK` to `off`                       |
+| The table and its three functions                      | `supabase/migrations/20261226190000_shop_visits.sql`                                                                                                              | Applied on 27 December 2026 with Krish's yes                                   |
 
 The answer is listed by `tools/list` and `/.well-known/mcp.json`, and described in `public/llms.txt` and at `/docs/mcp`.
 
@@ -54,6 +55,53 @@ unclear or not tried, with the reason in plain words.
 - A shop on the `hidden_shops` list is told "We do not give answers about this shop."
 - `shut` is kept for what is certain: the shop's own rules, a refusal, or two separate readers finding
   nothing. One reader failing to find a price is `unclear`. The rule is in the worker's `docs/SHOPPER.md`.
+
+## The instant basket check
+
+On 28 December 2026 Krish typed: "yes, build the instant basket check". The front page could only
+answer for the shops we had tested, so almost every owner who typed their address got nothing. With
+this check open, the same box reads one setting of any shop, on the spot and free.
+
+**What it does.** Our server asks the shop for one file, `/robots.txt`, under our real name, and says
+whether that file asks ChatGPT, Claude or Perplexity to stay out of the basket or the checkout. It opens
+no other page: when a shop sends us on to anything but another `robots.txt`, it stops. It keeps nothing
+about the check. A shop on the `hidden_shops` list gets no result, and neither does a part of it, such as
+`uk.shop.example`, or an address that leads to it. A shop we have tested still shows its full test.
+
+**When somebody types one page.** If the file asks an assistant to stay out of that page, the answer is
+about that page, and it says what else each assistant is asked on the way to an order. If the page is
+open, the check still looks for a closed basket or checkout by name, and says both. An open basket with a
+closed checkout is not good news, so it is not told as good news. When `/cart` is open and `/cart/` is
+closed, or the other way round, the answer is that it depends on the slash, and the owner is told how to
+see which one their shop uses. What comes after a question mark can decide the answer, so we keep the
+plain names in it. We keep a value only where it says which page or which part of the shop this is, such
+as `route=checkout/cart`, `cl=basket` or `lang=fr`, and we cut a path short at a long code, because the code
+may belong to one customer. When a line of the file is about something we left out, the check says nothing
+about the page that was typed.
+
+**When it cannot tell.** Some files close the whole shop and then let visitors into a part, such as
+`/en/`, that may hold the basket. The check then says that it cannot tell and asks for the address of the
+basket. When only one assistant is asked in this way, the check says which one it could not tell about.
+No answer from `www.` is not the same as no file, so that is told as no answer.
+
+**When a shop turns us away.** On 28 December 2026 the check was tried on 40 well-known retailers. It
+gave a result for 22. Fourteen refused our program and four did not answer in time. A refusal is the
+result, so we do not try again under another name. The page shows the owner how to open the file in
+their own browser and paste it in, and reads it there without sending it to us.
+
+**How sure it is.** Set beside the full tests of 26 December, the check agreed at all 26 shops where the
+basket's address was known, once it was given that address. Given only the shop's address it goes by the
+names of the pages, and it found a request at 2 of the 5 shops the full test had passed: the file still
+named an old basket or the checkout. That is why the headline says "its basket or checkout", and why the
+page offers to check the exact address. A name can also be missed, so "you do not need to change this
+setting" is said only when an exact page was checked or the shop has no file. At those same 2 shops the basket is open and a page named checkout
+is closed, which the full test did not look at.
+
+**What it will not read.** A file over 500,000 characters or 5,000 lines, a file in another form, and a
+file whose rules have run together on one line. It then says that it could not read the settings.
+
+**It is open** with Krish's yes of 28 December 2026, after he saw pictures of it. **To shut it,** set
+`LEGIBILITY_BASKET_CHECK` to `off` in production and deploy.
 
 ## What the shopper will not do
 

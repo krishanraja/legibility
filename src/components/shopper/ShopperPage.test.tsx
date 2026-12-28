@@ -53,9 +53,9 @@ function answer(shop: string, letters: string, more: Partial<VisitRow> = {}): Bu
   return buyAnswer(shop, row, Date.parse("2026-12-27T00:00:00.000Z"));
 }
 
-function page(answers: BuyAnswer[]) {
+function page(answers: BuyAnswer[], check?: boolean) {
   const html = renderToStaticMarkup(
-    <ShopperPage answers={answers} limits={recordLimits(answers)} />,
+    <ShopperPage answers={answers} limits={recordLimits(answers)} check={check} />,
   );
   const text = html
     .replace(/<datalist[\s\S]*?<\/datalist>/g, "")
@@ -142,7 +142,29 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
       "shut:No",
     ]);
     expect(html).toMatch(/<ol class="steps">/);
-    expect(html).toMatch(/<label for="shop-input">Is your shop one of the 5\?<\/label>/);
+    expect(html).toMatch(
+      /<label for="shop-input">Is your shop one of the 5 we have tested\?<\/label>/,
+    );
+  });
+
+  it("offers to check any shop only once that check is open", () => {
+    const open = page(FIVE, true);
+    expect(open.html).toMatch(/<label for="shop-input">Check your shop’s basket<\/label>/);
+    expect(open.html).toContain('aria-describedby="check-help lookup-hint"');
+    expect(open.text).toContain("It is free, it takes a few seconds");
+    expect(open.text).toContain("type your shop’s address");
+    expect(open.text).toContain("Check it");
+    const shut = page(FIVE);
+    expect(shut.text).not.toMatch(/Check it\b|you do not need to log in|type your shop’s address/);
+    expect(shut.html).toContain('aria-describedby="lookup-hint"');
+    expect(shut.text).toContain("Look it up");
+  });
+
+  it("puts the box ahead of the results, so a phone shows it first", () => {
+    const { text } = page(FIVE, true);
+    expect(text.indexOf("Check your shop’s basket")).toBeLessThan(
+      text.indexOf("We sent our own test shopper"),
+    );
   });
 
   it("asks about the basket and the checkout once a visit has tried them", () => {

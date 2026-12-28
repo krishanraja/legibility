@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, isAllowedByRobots, normaliseDomainInput } from "./readability";
+import { classify, isAllowedByRobots, normaliseDomainInput, robotsLines } from "./readability";
 
 /**
  * These two functions decide what the index says in public about a named company, so they
@@ -28,6 +28,16 @@ Allow: /
 
   it("allows a path no rule matches", () => {
     expect(isAllowedByRobots(ROBOTS, "/public", "SomeOtherBot/1.0")).toBe(true);
+  });
+});
+
+describe("isAllowedByRobots: who a group is for", () => {
+  it("goes by the name and ignores a version or a star after it", () => {
+    for (const name of ["ExampleBot/1.0", "examplebot*", "ExampleBot (test)"]) {
+      const r = `User-agent: *\nDisallow: /\n\nUser-agent: ${name}\nAllow: /`;
+      expect(isAllowedByRobots(r, "/a", "ExampleBot/2.0")).toBe(true);
+      expect(isAllowedByRobots(r, "/a", "OtherBot/1.0")).toBe(false);
+    }
   });
 });
 
@@ -493,6 +503,22 @@ describe("classify: require usable initial markup", () => {
 });
 
 describe("robots path and group fidelity", () => {
+  it("leaves out the whole of a comment, whatever is in it", () => {
+    for (const comment of ["# one", "#", "## two # three", "# four\u2028five"])
+      expect(robotsLines(`${comment}\nDisallow: /a ${comment}\r\nAllow: /b`)).toEqual([
+        "",
+        "Disallow: /a",
+        "Allow: /b",
+      ]);
+  });
+
+  it("needs every part of a rule with stars, in order", () => {
+    const r = "User-agent: *\nDisallow: /a*b*c";
+    expect(isAllowedByRobots(r, "/a/b/c", "AnyBot")).toBe(false);
+    expect(isAllowedByRobots(r, "/a/x/c", "AnyBot")).toBe(true);
+    expect(isAllowedByRobots(r, "/a/c/b", "AnyBot")).toBe(true);
+  });
+
   it.each(["\n", "\r\n", "\r"])("honours disallow with %j record separators", (end) => {
     for (const agent of ["*", "LegibilityBot"]) {
       const policy = ["User-agent: " + agent, "Disallow: /private", ""].join(end);

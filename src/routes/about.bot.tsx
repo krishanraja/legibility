@@ -39,7 +39,7 @@ const BEHAVIOUR: [string, string][] = [
   ],
   [
     "It opens very few pages",
-    "The homepage check and our weekly results open one page, your homepage. The shop test opens one product page and checks whether an AI assistant could find the price, the buy button and the basket. When a developer’s software asks us about a product, it opens the pages about that product and no others.",
+    "The basket check opens only your robots.txt file. The homepage check and our weekly results open one page, your homepage. The shop test opens one product page and checks whether an AI assistant could find the price, the buy button and the basket. When a developer’s software asks us about a product, it opens the pages about that product and no others.",
   ],
   [
     "It says who it is",
@@ -48,7 +48,7 @@ const BEHAVIOUR: [string, string][] = [
   ["It never signs in or buys", "It does not sign in, fill in your forms, place an order or pay."],
   [
     "What we keep",
-    "For our weekly results, our shop tests and product lookups, we keep the web address of the page, the time and what we found. We do not save a free homepage check unless the person who ran it asks us to. Then we keep that result and their email address.",
+    "For our weekly results, our shop tests and product lookups, we keep the web address of the page, the time and what we found. We do not save a free homepage check unless the person who ran it asks us to. Then we keep that result and their email address. We do not save a basket check.",
   ],
 ];
 
@@ -66,8 +66,8 @@ function AboutBot() {
               LegibilityBot is our computer program. It visits a site when somebody uses the{" "}
               <a href="/#check" className="font-semibold underline">
                 free homepage check
-              </a>
-              , when we make our{" "}
+              </a>{" "}
+              or our free basket check, when we make our{" "}
               <Link to="/readability" className="font-semibold underline">
                 weekly results
               </Link>

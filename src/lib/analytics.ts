@@ -9,6 +9,7 @@ import { growthEventParams, type GrowthEvent } from "@/lib/api/attribution";
  * nobody notices is missing half the data.
  */
 export type ProductEvent =
+  | "basket_checked"
   | "check_submitted"
   | "check_returned"
   | "check_failed"

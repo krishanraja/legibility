@@ -565,4 +565,4 @@ export function figuresSentence(visits: readonly Visit[]): string {
 
 /** The words over the records the page opens with. */
 export const picksCaption = (examples: number) =>
-  examples > 1 ? `Or see one of these ${numberWord(examples)} results.` : "Or see this result.";
+  examples > 1 ? `Here are ${numberWord(examples)} of the results.` : "Here is the result.";

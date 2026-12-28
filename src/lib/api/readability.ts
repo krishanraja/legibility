@@ -82,6 +82,32 @@ export const REASON_FIX: Record<FailureReason, string> = {
   error: "Try the check again before you change anything on your site.",
 };
 
+/** The lines of a robots.txt file without their comments. */
+export const robotsLines = (body: string) =>
+  body.split(/\r\n?|\n/).map((raw) => {
+    const comment = raw.indexOf("#");
+    return (comment === -1 ? raw : raw.slice(0, comment)).trim();
+  });
+
+// A policy with a broken agent record or with rules before any group
+// cannot establish permission. In particular, never let whitespace matching
+// consume the next line's directive as the value of an empty record.
+export function usableRobots(body: string): boolean {
+  if (body.includes("\0")) return false;
+  let agent = false;
+  let sitemap = false;
+  let content = false;
+  for (const line of robotsLines(body)) {
+    if (!line) continue;
+    if (line.startsWith("<") || /^user-agent[ \t]*:[ \t]*$/i.test(line)) return false;
+    content = true;
+    if (/^user-agent[ \t]*:[ \t]*\S/i.test(line)) agent = true;
+    if (/^sitemap[ \t]*:[ \t]*\S/i.test(line)) sitemap = true;
+    if (!agent && /^(?:disallow|allow)[ \t]*:/i.test(line)) return false;
+  }
+  return !content || agent || sitemap;
+}
+
 /**
  * Minimal robots.txt evaluation for a given user agent.
  *
@@ -97,12 +123,33 @@ export const REASON_FIX: Record<FailureReason, string> = {
  * Callers must handle transport failures before parsing a policy. An empty file has no restrictions.
  */
 export function isAllowedByRobots(robotsTxt: string, path: string, ua: string): boolean {
-  const groups: { agents: string[]; rules: [string, string][] }[] = [];
-  let current: { agents: string[]; rules: [string, string][] } | null = null;
+  return settles(rulesFor(robotsTxt, ua), path)?.allow ?? true;
+}
+
+export interface RobotsRule {
+  allow: boolean;
+  /** The path as the site wrote it, which may hold "*" and end in "$". */
+  pattern: string;
+  /** The same path, escaped the one way every path is compared in. */
+  compared: string;
+  /** How much of a path it names. The longest rule that matches wins. */
+  specificity: number;
+}
+
+/**
+ * A "User-agent" line may carry a version, such as "ExampleBot/1.0". Only the name counts, as
+ * RFC 9309 has it. A name followed by "*" is read as the name alone.
+ */
+const agentIn = (value: string) =>
+  value.startsWith("*") ? "*" : value.split(/[/*\s]/)[0]!.toLowerCase();
+
+/** The rules that apply to this visitor, read once however many paths are then asked about. */
+export function rulesFor(robotsTxt: string, ua: string): RobotsRule[] {
+  const groups: { agents: string[]; rules: [boolean, string][] }[] = [];
+  let current: { agents: string[]; rules: [boolean, string][] } | null = null;
   let lastWasAgent = false;
 
-  for (const raw of robotsTxt.split(/\r\n?|\n/)) {
-    const line = raw.replace(/#.*$/, "").trim();
+  for (const line of robotsLines(robotsTxt)) {
     if (!line) continue;
     const i = line.indexOf(":");
     if (i === -1) continue;
@@ -114,10 +161,10 @@ export function isAllowedByRobots(robotsTxt: string, path: string, ua: string): 
         current = { agents: [], rules: [] };
         groups.push(current);
       }
-      current.agents.push(value.toLowerCase());
+      current.agents.push(agentIn(value));
       lastWasAgent = true;
     } else if (field === "allow" || field === "disallow") {
-      if (current) current.rules.push([field, value]);
+      if (current && value) current.rules.push([field === "allow", value]);
       lastWasAgent = false;
     }
   }
@@ -125,20 +172,25 @@ export function isAllowedByRobots(robotsTxt: string, path: string, ua: string): 
   const token = ua.split("/")[0].toLowerCase();
   const named = groups.filter((g) => g.agents.includes(token));
   const applicable = named.length ? named : groups.filter((g) => g.agents.includes("*"));
+  return applicable.flatMap((group) =>
+    group.rules.map(([allow, pattern]) => {
+      const compared = robotsPath(pattern);
+      return { allow, pattern, compared, specificity: compared.replace(/[*$]/g, "").length };
+    }),
+  );
+}
+
+/** The rule that settles whether a path may be opened, or null when none covers it. */
+export function settles(rules: readonly RobotsRule[], path: string): RobotsRule | null {
   const candidate = robotsPath(path);
-  let best: { allow: boolean; len: number } | null = null;
-  for (const group of applicable) {
-    for (const [field, raw] of group.rules) {
-      if (!raw) continue;
-      const pattern = robotsPath(raw);
-      if (!matchesPath(candidate, pattern)) continue;
-      const specificity = pattern.replace(/[*$]/g, "").length;
-      if (!best || specificity > best.len || (specificity === best.len && field === "allow")) {
-        best = { allow: field === "allow", len: specificity };
-      }
-    }
+  let best: RobotsRule | null = null;
+  for (const rule of rules) {
+    // Only a longer rule, or one as long that lets the visitor in, can change the answer.
+    const longer = best ? rule.specificity - best.specificity : 1;
+    if (longer < 0 || (longer === 0 && !rule.allow)) continue;
+    if (matchesPath(candidate, rule.compared)) best = rule;
   }
-  return best ? best.allow : true;
+  return best;
 }
 
 // RFC 9309: compare escaped non-ASCII bytes and decode only unreserved

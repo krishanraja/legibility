@@ -68,18 +68,20 @@
 .shopper-page .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "intro" "control" "panel";
   gap: 1.5rem;
   margin-top: 1rem;
 }
-.shopper-page .intro {
-  grid-area: intro;
-}
 .shopper-page .control {
-  grid-area: control;
+  margin-top: 1.25rem;
+}
+.shopper-page .results {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.shopper-page .picks-cap {
+  margin-top: 1.25rem;
 }
 .shopper-page .panel {
-  grid-area: panel;
   container: panel / inline-size;
 }
 .shopper-page .hero .lede {
@@ -99,11 +101,20 @@
 @media (min-width: 64rem) {
   .shopper-page .hero-grid {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-areas: "intro panel" "control panel";
+    grid-template-areas: "ask panel" "results panel";
     grid-template-rows: auto 1fr;
     gap: 1.75rem 3.5rem;
     align-items: start;
     margin-top: 1.5rem;
+  }
+  .shopper-page .ask {
+    grid-area: ask;
+  }
+  .shopper-page .results {
+    grid-area: results;
+  }
+  .shopper-page .panel {
+    grid-area: panel;
   }
 }
 @media (max-width: 355px) {
@@ -324,6 +335,53 @@
 }
 .shopper-page .untried {
   padding: 0.875rem var(--pad);
+}
+/* The check of one setting, for a shop we have not tested. */
+.shopper-page .check-help {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+.shopper-page .setting-part {
+  padding: 0.875rem var(--pad) 1rem;
+}
+.shopper-page .paste-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.75rem;
+  padding-inline-start: 1.25rem;
+  list-style: decimal;
+}
+.shopper-page .setting-part form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.shopper-page .setting-part .hint {
+  margin-bottom: 0;
+}
+.shopper-page .setting-part ul {
+  margin-block: 0.5rem 0.75rem;
+  border-inline-start: 3px solid var(--ink);
+  padding-inline-start: 0.875rem;
+}
+.shopper-page .setting-part li,
+.shopper-page .setting-part a {
+  overflow-wrap: anywhere;
+}
+/* A message for a person, so it is set as words and not as code. */
+.shopper-page .web-team .command {
+  border: 3px solid var(--ink);
+  background: var(--surface);
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shopper-page .setting-part > p + p,
+.shopper-page .web-team {
+  margin-top: 0.75rem;
 }
 .shopper-page .about.disclosure {
   padding-inline: var(--pad);

@@ -54,5 +54,5 @@ function FrontPage() {
   useEffect(() => {
     if (elsewhere) void navigate({ to: "/check", hash, replace: true });
   }, [elsewhere, hash, navigate]);
-  return data ? <ShopperPage answers={data.answers} limits={data.limits} /> : <HomePage />;
+  return data ? <ShopperPage {...data} /> : <HomePage />;
 }

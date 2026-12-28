@@ -42,8 +42,8 @@ function Privacy() {
               company.
             </li>
             <li>
-              We use IP addresses to limit requests. A homepage check sends a request to the site
-              you enter.
+              We use IP addresses to limit requests. A homepage check or a basket check sends a
+              request to the site you enter. We do not save a basket check.
             </li>
             <li>
               If you save a homepage check, we keep your email, the domain, the result and the time.
@@ -102,9 +102,9 @@ function Privacy() {
           <p>
             We use Google Analytics and PostHog to measure site use. Our sign-up events can include
             the invitation and channel. Our homepage check events describe the finding and whether
-            you saved it. These events omit the domain you entered and your email. As with other web
-            services, your browser can send technical information, such as your IP address, when it
-            contacts an analytics provider.
+            you saved it. Our basket check event describes the finding. These events omit the domain
+            you entered and your email. As with other web services, your browser can send technical
+            information, such as your IP address, when it contacts an analytics provider.
           </p>
         </Section>
 

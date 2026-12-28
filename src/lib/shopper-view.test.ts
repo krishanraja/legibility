@@ -687,7 +687,7 @@ describe("the words that carry the date and the counts", () => {
   });
 
   it("captions the results the page opens with", () => {
-    expect(picksCaption(3)).toBe("Or see one of these three results.");
-    expect(picksCaption(1)).toBe("Or see this result.");
+    expect(picksCaption(3)).toBe("Here are three of the results.");
+    expect(picksCaption(1)).toBe("Here is the result.");
   });
 });

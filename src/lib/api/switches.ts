@@ -17,12 +17,17 @@ const SWITCHES = {
   deals: "LEGIBILITY_DEALS",
   /** The front page of shop tests, and the free answer about one shop over REST and MCP, with no key. */
   visits: "LEGIBILITY_VISITS",
+  /** The front page reads the basket setting of any shop whose address is typed there. */
+  basketCheck: "LEGIBILITY_BASKET_CHECK",
   /** The made-up shops where an AI agent practises. It also needs a key (src/practice/pass.server.ts). */
   practice: "LEGIBILITY_PRACTICE",
 } as const;
 
-/** Opened to everybody, each with Krish's yes on the day: practice and visits on 27 December 2026. */
-const OPENED: ReadonlySet<string> = new Set(["practice", "visits"]);
+/**
+ * Opened to everybody, each with Krish's yes on the day: practice and visits on 27 December 2026,
+ * and basketCheck on 28 December 2026.
+ */
+const OPENED: ReadonlySet<string> = new Set(["practice", "visits", "basketCheck"]);
 
 /** Read when asked, never at start-up: the setting can change without a new build. */
 export const isOn = (name: keyof typeof SWITCHES) => {

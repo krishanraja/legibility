@@ -36,13 +36,18 @@ const whoIsAsked = (s: BasketSetting) =>
 
 /** What else the settings ask, and of whom, beside an answer about one page. */
 const alsoWords = (s: BasketSetting, whose: "its" | "our") =>
-  (["both", "basket", "checkout"] as const).flatMap((place) => {
+  (["both", "basket", "checkout", "shop"] as const).flatMap((place) => {
     const who = names(s, (a) => a.also === place);
     if (!who.length) return [];
+    const where = place === "shop" ? "the whole shop" : `${whose} ${PLACES[place]}`;
     return who.length === s.assistants.length
-      ? `There is a similar request about ${whose} ${PLACES[place]}.`
-      : `The settings also ask ${listWords(who)} to stay out of ${whose} ${PLACES[place]}.`;
+      ? `There is a similar request about ${where}.`
+      : `The settings also ask ${listWords(who)} to stay out of ${where}.`;
   });
+
+/** Who is asked to stay out of the page typed when its address ends the other way. */
+const twinAsked = (s: BasketSetting, twin: NonNullable<BasketSetting["twin"]>) =>
+  twin.assistants.length === s.assistants.length ? "AI assistants" : listWords(twin.assistants);
 
 /** The page the reader typed, as the result has it. */
 const typedPage = (s: BasketSetting) => (s.page ?? s.open_page)!;
@@ -85,7 +90,7 @@ export function settingWords(s: BasketSetting): SettingWords {
         `The settings do not ask AI assistants to stay out of ${pageWords(s, s.open_page)}, the page you typed.`,
         ...(s.twin
           ? [
-              `There is a request to stay out of ${pageWords(s, s.twin)}, the same address ${s.twin.endsWith("/") ? "with" : "without"} a slash at the end.`,
+              `They do ask ${twinAsked(s, s.twin)} to stay out of ${pageWords(s, s.twin.page)}, the same address ${s.twin.page.endsWith("/") ? "with" : "without"} a slash at the end.`,
             ]
           : []),
       ]
@@ -94,7 +99,7 @@ export function settingWords(s: BasketSetting): SettingWords {
     return {
       headline: "The answer depends on whether the page\u2019s address ends with a slash (/).",
       sub: [
-        `This shop\u2019s website settings have a request to stay out of ${pageWords(s, s.twin)}. They have none for ${pageWords(s, typedPage(s))}, the page you typed.`,
+        `This shop\u2019s website settings ask ${twinAsked(s, s.twin)} to stay out of ${pageWords(s, s.twin.page)}. They do not ask this for ${pageWords(s, typedPage(s))}, the page you typed.`,
       ],
     };
   if (s.answer === "does_not_ask")
@@ -129,7 +134,7 @@ export function settingWords(s: BasketSetting): SettingWords {
 export function nextWords(s: BasketSetting): string | null {
   if (s.answer === "not_known" || s.answer === "left_out") return null;
   if (!s.covers && s.twin)
-    return `Open this page in your browser and look at the address at the top of the screen. If it is ${pageWords(s, s.twin)}, an assistant that follows the settings will not open it, so ask your web team to change this setting. If it is ${pageWords(s, typedPage(s))}, you do not need to change this setting for this page.`;
+    return `Open this page in your browser and look at the address at the top of the screen. If it is ${pageWords(s, s.twin.page)}, an assistant that follows the settings will not open it, so ask your web team to change this setting. If it is ${pageWords(s, typedPage(s))}, you do not need to change this setting for this page.`;
   if (!s.covers) {
     const change = s.page
       ? "You do not need to change this setting for this page."
@@ -171,10 +176,13 @@ export const doneWords = (s: BasketSetting, pasted: boolean) => {
 export function messageFor(s: BasketSetting): string | null {
   if (!s.covers || !s.read_at) return null;
   const visitors = ASSISTANTS.filter((a) =>
-    s.assistants.some((one) => one.name === a.name && (one.asked || one.also)),
+    s.assistants.some(
+      (one) =>
+        one.name === a.name && (one.asked || one.also || s.twin?.assistants.includes(one.name)),
+    ),
   ).map((a) => a.visitor);
   return [
-    `Hello. Our website settings ask ${s.answer === "asks_some" ? whoIsAsked(s) : "AI assistants such as ChatGPT"} to stay out of ${placeWords(s, "our")}. ${[...alsoWords(s, "our"), ...(s.twin ? [`There is also a request about ${pageWords(s, s.twin)}.`] : [])].map((one) => `${one} `).join("")}I checked on ${dayWords(s.checked_at.slice(0, 10))}.`,
+    `Hello. Our website settings ask ${s.answer === "asks_some" ? whoIsAsked(s) : "AI assistants such as ChatGPT"} to stay out of ${placeWords(s, "our")}. ${[...alsoWords(s, "our"), ...(s.twin ? [`They ask ${twinAsked(s, s.twin)} to stay out of ${pageWords(s, s.twin.page)} too.`] : [])].map((one) => `${one} `).join("")}I checked on ${dayWords(s.checked_at.slice(0, 10))}.`,
     `The settings are at ${s.read_at} and ${s.more_lines ? "these are some of the lines" : s.lines.length === 1 ? "this is the line" : "these are the lines"}:\n${s.lines.join("\n")}`,
     "Did we choose this for AI assistants? Or is it there for an older reason, such as keeping these pages out of Google\u2019s search results?",
     `If we decide to let assistants in, ${visitors.length === 1 ? "the name to allow is" : "the names to allow are"} ${listWords(visitors)}. If you write a new section for ${visitors.length === 1 ? "it" : "them"}, please copy our other rules into it, because a visitor with a section of its own ignores the general one.`,

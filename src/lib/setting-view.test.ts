@@ -93,6 +93,13 @@ describe("the result in words", () => {
       "to stay out of the whole shop. The settings also ask ChatGPT and Claude to stay out of our checkout. I checked",
     );
     expect(messageFor(one)).toContain("ChatGPT-User, Claude-User and Perplexity-User");
+    const more = of(
+      "User-agent: Perplexity-User\nDisallow: /\n\nUser-agent: *\nDisallow: /checkout/",
+    );
+    expect(settingWords(more).headline).toContain("ask AI assistants to stay out of its checkout.");
+    expect(settingWords(more).sub[0]).toBe(
+      "The settings also ask Perplexity to stay out of the whole shop.",
+    );
     const unsure = of(
       "User-agent: ChatGPT-User\nDisallow: /\nAllow: /en/\n\nUser-agent: *\nDisallow: /cart",
     );
@@ -105,14 +112,23 @@ describe("the result in words", () => {
       "The answer depends on whether the page\u2019s address ends with a slash (/).",
     );
     expect(sub).toEqual([
-      "This shop\u2019s website settings have a request to stay out of shop.example/cart/. They have none for shop.example/cart, the page you typed.",
+      "This shop\u2019s website settings ask AI assistants to stay out of shop.example/cart/. They do not ask this for shop.example/cart, the page you typed.",
     ]);
     const both = of(everyone("Disallow: /cart/", "Disallow: /checkout"), "/cart");
     expect(settingWords(both).sub.at(-1)).toBe(
-      "There is a request to stay out of shop.example/cart/, the same address with a slash at the end.",
+      "They do ask AI assistants to stay out of shop.example/cart/, the same address with a slash at the end.",
     );
     expect(messageFor(both)).toContain(
-      "to stay out of our checkout. There is also a request about shop.example/cart/. I checked",
+      "to stay out of our checkout. They ask AI assistants to stay out of shop.example/cart/ too. I checked",
+    );
+    const claude = "User-agent: Claude-User\nDisallow: /cart/\n\nUser-agent: *\nDisallow: /account";
+    expect(settingWords(of(claude, "/cart")).sub[0]).toContain("ask Claude to stay out of");
+    const mixed = "User-agent: Claude-User\nDisallow: /cart/\n\nUser-agent: *\nDisallow: /checkout";
+    expect(messageFor(of(mixed, "/cart"))).toContain(
+      "ask ChatGPT and Perplexity to stay out of our checkout. They ask Claude to stay out of shop.example/cart/ too.",
+    );
+    expect(messageFor(of(mixed, "/cart"))).toContain(
+      "the names to allow are ChatGPT-User, Claude-User and Perplexity-User.",
     );
     const without = of(everyone("Disallow: /cart$", "Disallow: /checkout"), "/cart/");
     expect(settingWords(without).sub.at(-1)).toContain("the same address without a slash");

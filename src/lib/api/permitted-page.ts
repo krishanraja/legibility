@@ -76,14 +76,13 @@ export async function readSettings(
 
 const policy = async (origin: string, init: Options) => (await readSettings(origin, init)).rules;
 
-/** How far we compare a page with a site's rules. Real sites need a small part of this. */
-const MOST_COMPARED = 20_000_000;
+/** The longest rules times the longest address we compare. Real sites need a small part of this. */
+const MOST_COMPARED = 500_000_000;
 
 /** Stop unless the site's rules let us open this page. */
 function permit(rules: string, { pathname, search }: URL) {
   const page = pathname + search;
-  if ((rules.split("*").length - 1) * page.length > MOST_COMPARED)
-    throw new RobotsUnavailableError(200);
+  if (rules.length * page.length > MOST_COMPARED) throw new RobotsUnavailableError(200);
   if (!isAllowedByRobots(rules, page, BOT_UA)) throw new RobotsDisallowedError();
 }
 

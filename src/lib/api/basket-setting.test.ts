@@ -18,6 +18,8 @@ const read = (rules: string, page: string | null = null) =>
     { ...about, page },
     { rules, file: true, read_at: "https://shop.example/robots.txt" },
   );
+const everybody = ["ChatGPT", "Claude", "Perplexity"];
+const twin = (page: string, assistants = everybody) => ({ page, assistants });
 const also = (setting: ReturnType<typeof read>) => setting.assistants.map((one) => one.also);
 const all = (...lines: string[]) => read(["User-agent: *", ...lines].join("\n"));
 
@@ -128,7 +130,7 @@ describe("what the settings ask", () => {
   });
 
   it("does not guess when the basket may be in a part that is let in", () => {
-    for (const part of ["/en/", "/fr-fr/", "/shop", "/webshop/", "/online/", "/*/"])
+    for (const part of ["/en/", "/fr-fr/", "/shop", "/webshop/", "/onlineshop/", "/online/", "/*/"])
       expect(all("Disallow: /", `Allow: ${part}`)).toMatchObject({
         answer: "not_known",
         why: "some_parts",
@@ -216,23 +218,25 @@ describe("the exact page", () => {
     expect(of("/cart", "Disallow: /cart/", "Allow: /cart$")).toMatchObject({
       answer: "does_not_ask",
       page: "/cart",
-      twin: "/cart/",
+      twin: twin("/cart/"),
       lines: ["Disallow: /cart/"],
     });
-    expect(of("/cart/", "Disallow: /cart$")).toMatchObject({ covers: null, twin: "/cart" });
-    expect(of("/cart?step=2", "Disallow: /cart/").twin).toBe("/cart/");
+    expect(of("/cart/", "Disallow: /cart$")).toMatchObject({ covers: null, twin: twin("/cart") });
+    expect(of("/cart?step=2", "Disallow: /cart/").twin).toEqual(twin("/cart/"));
     expect(of("/cart", "Disallow: /cart/", "Disallow: /checkout/")).toMatchObject({
       covers: "checkout",
       page: null,
       open_page: "/cart",
-      twin: "/cart/",
+      twin: twin("/cart/"),
       lines: ["Disallow: /checkout/", "Disallow: /cart/"],
     });
     expect(of("/panier", "Disallow: /panier/")).toMatchObject({
       page: null,
       open_page: "/panier",
-      twin: "/panier/",
+      twin: twin("/panier/"),
     });
+    const claude = "User-agent: Claude-User\nDisallow: /cart/\n\nUser-agent: *\nDisallow: /account";
+    expect(read(claude, "/cart").twin).toEqual(twin("/cart/", ["Claude"]));
     expect(of("/cart", "Disallow: /cart").twin).toBeNull();
     expect(of("/cart.php", "Disallow: /cart.php/").twin).toBeNull();
     expect(of("/?route=checkout/cart", "Disallow: /cart").twin).toBeNull();
@@ -263,6 +267,108 @@ describe("the exact page", () => {
     expect(also(result)).toEqual(["checkout", "checkout", null]);
     expect(result.lines).toEqual(["Disallow: /", "Disallow: /checkout/"]);
     expect(also(read("User-agent: *\nDisallow: /", "/cart"))).toEqual([null, null, null]);
+  });
+
+  it("tells of an assistant that is asked for more than the others", () => {
+    const rules = "User-agent: Perplexity-User\nDisallow: /\n\nUser-agent: *\nDisallow: /checkout/";
+    expect(read(rules)).toMatchObject({ answer: "asks_all", covers: "checkout" });
+    expect(also(read(rules))).toEqual([null, null, "shop"]);
+  });
+
+  it("finds a basket under a less usual name in the query", () => {
+    for (const [line, page] of [
+      ["/index.php?cl=basket", "/index.php?cl=basket"],
+      ["/*?target=cart", "/?target=cart"],
+      ["/*?pg=checkout", "/shop.php?pg=checkout"],
+    ] as const) {
+      expect(read(`User-agent: *\nDisallow: ${line}`, page)).toMatchObject({
+        answer: "asks_all",
+        page,
+      });
+      expect(all(`Disallow: ${line}`).answer).toBe("asks_all");
+    }
+    // A name we do not know still counts for the page that was typed.
+    expect(all("Disallow: /*?zone=basket").answer).toBe("does_not_ask");
+    expect(read("User-agent: *\nDisallow: /*?zone=basket", "/x.php?zone=basket").page).toBe(
+      "/x.php?zone=basket",
+    );
+  });
+
+  it("claims nothing about a page when a line is about a part we left out of its address", () => {
+    const left = settingAsked("shop.example/cart?who=smith")!.page;
+    const of = (line: string) => read(`User-agent: *\nDisallow: ${line}`, left);
+    expect(of("/*?who=smith")).toMatchObject({ covers: null, page: null, open_page: null });
+    expect(of("/*?who=")).toMatchObject({ covers: "basket", page: "/cart?who=" });
+    expect(of("/*?other=smith")).toMatchObject({ covers: null, page: "/cart" });
+  });
+
+  it("agrees with a second reading of many made-up files", () => {
+    // Separate on purpose: it turns each line into a regular expression and shares no code.
+    type Group = { who: string; rules: [boolean, string][] };
+    const mayOpen = (groups: Group[], who: string, page: string) => {
+      const own = groups.filter((group) => group.who === who);
+      let longest = -1;
+      let may = true;
+      for (const { rules } of own.length ? own : groups.filter((group) => group.who === "*"))
+        for (const [allow, line] of rules) {
+          const pattern = line.replace(/[.?+]/g, "\\$&").replace(/\*/g, ".*");
+          const { length } = line.replace(/[*$]/g, "");
+          if (!new RegExp(`^${pattern}`).test(page)) continue;
+          if (length > longest || (length === longest && allow)) [longest, may] = [length, allow];
+        }
+      return may;
+    };
+    const lines =
+      "/ /cart /cart/ /cart$ /basket /checkout /checkout/ /en/ /en/cart /*? /*?sid= /*?cl=basket /*route=checkout/cart /*/cart /panier /*?lang=fr /*sid=12 /index.php".split(
+        " ",
+      );
+    const pages =
+      "/cart /cart/ /checkout /en/cart /panier /panier/ /index.php?cl=basket /index.php?route=checkout/cart&sid=1234 /cart?sid=1234 /cart?lang=fr".split(
+        " ",
+      );
+    const names = ["ChatGPT-User", "Claude-User", "Perplexity-User"];
+    let seed = 1;
+    const pick = <T>(from: readonly T[]) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return from[Math.floor((seed / 2_147_483_647) * from.length)]!;
+    };
+    const closed = { page: 0, open_page: 0, twin: 0 };
+    for (let i = 0; i < 4_000; i++) {
+      const groups = Array.from({ length: pick([1, 2, 3]) }, () => ({
+        who: pick(["*", ...names]),
+        rules: Array.from({ length: pick([1, 2, 3, 4]) }, (): [boolean, string] => [
+          pick([true, false, false, false]),
+          pick(lines),
+        ]),
+      }));
+      const text = groups
+        .map(({ who, rules }) =>
+          [
+            `User-agent: ${who}`,
+            ...rules.map(([ok, l]) => `${ok ? "Allow" : "Disallow"}: ${l}`),
+          ].join("\n"),
+        )
+        .join("\n\n");
+      const typed = pick(pages);
+      const s = read(text, settingAsked(`shop.example${typed}`)!.page);
+      const asked = names.map((who) => !mayOpen(groups, who, typed));
+      const told = `${typed} in ${text}`;
+      if (s.page && ++closed.page)
+        expect(
+          s.assistants.map((a) => a.asked),
+          told,
+        ).toEqual(asked);
+      if (s.open_page && ++closed.open_page) expect(asked, told).not.toContain(true);
+      if (s.twin && ++closed.twin) {
+        const { page, assistants } = s.twin;
+        expect(asked, told).not.toContain(true);
+        expect(
+          everybody.filter((_, n) => !mayOpen(groups, names[n]!, page)),
+          told,
+        ).toEqual(assistants);
+      }
+    }
+    for (const seen of Object.values(closed)) expect(seen).toBeGreaterThan(50);
   });
 
   it("tells which assistant it could not tell about", () => {
@@ -343,6 +449,12 @@ describe("what was typed", () => {
       expect(settingAsked(`shop.example${typed}`)?.page).toBe("/cart?");
     expect(settingAsked("shop.example/cart?utm_source=mail&gclid=1")?.page).toBe("/cart");
     expect(settingAsked("shop.example/?utm_source=mail&id=1")?.page).toBeNull();
+    expect(settingAsked("shop.example/?lang=fr")?.page).toBeNull();
+    const order = "550e8400-e29b-41d4-a716-446655440000";
+    for (const code of [order, "Z2NwLWV1cm9wZS13ZXN0", `${order}/pay`])
+      expect(settingAsked(`shop.example/checkouts/cn/${code}`)?.page).toBe("/checkouts/cn/");
+    const kettle = "/kettles/blue-kettle-1-7-litre-stainless-steel";
+    expect(settingAsked(`shop.example${kettle}`)?.page).toBe(kettle);
     expect(settingAsked("shop.example/?route=checkout/cart")?.page).toBe("/?route=checkout/cart");
     expect(settingAsked("shop.example/")?.page).toBeNull();
     expect(settingAsked(`shop.example/${"a/".repeat(300)}cart`)?.page).toBeNull();

@@ -38,7 +38,7 @@ const CHECKOUT = partOf("checkouts?");
 const ALSO_SOLD = /^(?:basket|bag|trolley)$/;
 /** What may stand in front of those: a country or language, or how the shop's software files its pages. */
 const IN_FRONT =
-  /^(?:[a-z]{2}(?:-[a-z]{2})?|(?:e-?|web-?)?(?:shop|stores?)|shopping|online|int|web|webapp|public|session|secure|customer|account|checkout|orders?)$/;
+  /^(?:[a-z]{2}(?:-[a-z]{2})?|(?:e-?|web-?|online-?)?(?:shop|stores?)|shopping|online|int|web|webapp|public|session|secure|customer|account|checkout|orders?)$/;
 /** What may follow the name of the page and still be the same page, or a later step of a checkout. */
 const MORE_OF_IT = new RegExp(`^${AFTER}$`);
 const STEP = /^(?:one-?page|one-?step|guest|customer|shipping|delivery|payment|billing|address)$/;
@@ -50,7 +50,9 @@ const ELSEWHERE =
 const NOT_A_PAGE = /\.(?:js|css|json|xml|txt|png|jpe?g|gif|svg|webp|ico|woff2?)$/i;
 /** Older shop software names the page after a question mark: "/index.php?route=checkout/cart". */
 const PAGE_KEY = "(?:route|controller|main_page|page|ns|view|option|dispatch|fuseaction|action)";
-const PAGE_IN_QUERY = new RegExp(`(?:^|[?&/*])(${PAGE_KEY}=([\\w./-]{1,60}))`, "gi");
+/** Less usual names for it. They mean a page only when a basket or a checkout follows. */
+const ODD_KEY = "(?:cl|mod|module|pg|target|_a|do|act|section|screen)";
+const PAGE_IN_QUERY = new RegExp(`(?:^|[?&/*])((?:${PAGE_KEY}|${ODD_KEY})=([\\w./-]{1,60}))`, "gi");
 
 /** One part of an address as plain lower-case words: "shopping_basket.php" and "Cart-Show" alike. */
 const plainPart = (part: string) =>
@@ -217,16 +219,21 @@ export const settingShape = z.strictObject({
   page: pageShape,
   /** A page the reader typed that nobody is asked to stay out of, beside an answer that goes by names. */
   open_page: pageShape,
-  /** The page typed with or without its last "/", when that is closed and the page typed is open. */
-  twin: pageShape,
+  /** The page typed with or without its last "/", when only that is closed, and who is asked. */
+  twin: z.nullable(
+    z.strictObject({
+      page: z.string().check(z.maxLength(LONGEST_PAGE + 1)),
+      assistants: z.array(z.string()),
+    }),
+  ),
   covers: z.nullable(z.enum(["basket", "checkout", "both", "shop", "page"])),
   assistants: z.array(
     z.strictObject({
       name: z.string(),
       /** Null when we could not tell. */
       asked: z.nullable(z.boolean()),
-      /** What else it is asked to stay out of, beside an answer about one page. */
-      also: z.nullable(z.enum(["basket", "checkout", "both"])),
+      /** What else it is asked to stay out of, beside what the answer says of them all. */
+      also: z.nullable(z.enum(["basket", "checkout", "both", "shop"])),
     }),
   ),
   /** The lines that ask, as the shop wrote them. */
@@ -257,6 +264,8 @@ const NAMES_PAGE = new RegExp(`^${PAGE_KEY}=[a-z][a-z_./-]{0,40}$`, "i");
 const SHOP_PART =
   /^(?:app|lang(?:uage)?|locale|country|currency|region|store|shop|site|step|mode|do|cmd|op)$/i;
 const SHORT_CODE = /^[\w.-]{1,12}$/;
+/** A part of a path that may belong to one visitor, such as the code of their order. */
+const ONE_VISITORS = /^(?=\D*\d)(?:\w{16,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 /** Added to an address by an advert or a newsletter. The shop's own page is the same without it. */
 const TRACKING = /^(?:utm_[a-z_]+|gclid|gbraid|wbraid|fbclid|msclkid|srsltid|ref)$/i;
 
@@ -267,19 +276,25 @@ export function settingAsked(typed: unknown): AskedAbout | null {
   const text = (typed as string).trim();
   const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
   // What comes after a question mark can be private, and settings can be about it. So we keep plain
-  // names, and a value only where it says which page or which part of the shop this is.
+  // names, and a value only where it says which page or which part of the shop this is. A path is kept
+  // up to the first part that may belong to one visitor.
   const added = [...url.searchParams].filter(([name]) => !TRACKING.test(name));
+  let names = false;
   const kept = added
     .filter(([name]) => PLAIN_NAME.test(name))
     .slice(0, 10)
     .map(([name, value]) => {
-      const part = SHOP_PART.test(name) && SHORT_CODE.test(value);
-      const plain = part || NAMES_PAGE.test(`${name}=${value}`);
-      return `${name}=${plain ? value : ""}`;
+      const page = NAMES_PAGE.test(`${name}=${value}`) || wordKind(plainPart(value)) !== null;
+      names ||= page;
+      return `${name}=${page || (SHOP_PART.test(name) && SHORT_CODE.test(value)) ? value : ""}`;
     });
   const mark = added.length || url.href.split("#")[0]!.endsWith("?") ? "?" : "";
-  const page = url.pathname + mark + kept.join("&");
-  const front = url.pathname === "/" && !pageInQuery(page);
+  const parts = url.pathname.split("/");
+  const code = parts.findIndex((part) => ONE_VISITORS.test(part));
+  const path = code === -1 ? url.pathname : `${parts.slice(0, code).join("/")}/`;
+  const page = path + mark + kept.join("&");
+  // "/?target=cart" is a page of its own, and "/?lang=fr" is the front page.
+  const front = path === "/" && !names;
   return { shop, host: url.hostname, page: front || page.length > LONGEST_PAGE ? null : page };
 }
 
@@ -298,16 +313,31 @@ function plainest(visitors: Visitors, page: string): string {
  * Many shops send "/cart" on to "/cart/" or the other way round, and a line can be about one of the
  * two. When the page typed is open and the other is closed, this is the other, with its lines.
  */
-function twinOf(visitors: Visitors, page: string): { twin: string; lines: string[] } | null {
+function twinOf(
+  visitors: Visitors,
+  page: string,
+): { twin: string; lines: (string | null)[] } | null {
   const path = page.split("?")[0]!;
   // "/cart.php" is a file, so it has no such twin.
   if (/\.\w+\/?$/.test(path) || pageInQuery(page)) return null;
   const twin = path.endsWith("/") ? path.slice(0, -1) : `${path}/`;
-  const lines = barred(visitors, twin).filter((line) => line !== null);
-  return lines.length && barred(visitors, page).every((line) => line === null)
-    ? { twin, lines }
-    : null;
+  const lines = barred(visitors, twin);
+  return lines.some(Boolean) && !barred(visitors, page).some(Boolean) ? { twin, lines } : null;
 }
+
+/**
+ * Whether a line of the settings is about something we left out of the address that was typed, so that
+ * nobody can tell from the rest of it what they ask.
+ */
+const leftOutMatters = (visitors: Visitors, page: string) =>
+  [...page.matchAll(/[?&]([\w-]+=)(?=&|$)/g)].some(([, name]) =>
+    visitors.some(({ rules }) =>
+      rules.some(({ pattern }) => {
+        const at = pattern.indexOf(name!);
+        return at !== -1 && /^[^*$&]/.test(pattern.slice(at + name!.length));
+      }),
+    ),
+  );
 
 /** Whether a text can be judged at all: not too long, in the usual form, and one rule to a line. */
 export function readable(text: string): boolean {
@@ -350,8 +380,9 @@ export function settingFrom(
     name,
     rules: rulesFor(read.rules, visitor),
   }));
-  const known = about.page ? pageKind(about.page) : null;
-  const page = about.page ? plainest(visitors, about.page) : null;
+  const typed = about.page && !leftOutMatters(visitors, about.page) ? about.page : null;
+  const known = typed ? pageKind(typed) : null;
+  const page = typed ? plainest(visitors, typed) : null;
   const twin = page ? twinOf(visitors, page) : null;
   // Most shops have one set of rules for everybody, so each set is worked out once.
   const worked = new Map<string, Asked>();
@@ -391,19 +422,27 @@ export function settingFrom(
   const lines = inTurn([
     ...asked.flatMap((one) => one.lines),
     ...beside.flatMap((one) => (one?.covers ? one.lines : [])),
-    twin?.lines ?? [],
+    (twin?.lines ?? []).filter((line) => line !== null),
   ]);
+  const covers = kinds.size < 2 ? (asked[0]?.covers ?? null) : narrowest(kinds);
   return {
     ...result,
     open_page: exact || shut ? null : page,
-    twin: twin?.twin ?? null,
+    twin: twin && {
+      page: twin.twin,
+      assistants: each.flatMap(({ name }, i) => (twin.lines[i] ? [name] : [])),
+    },
     answer:
       asked.length === each.length ? "asks_all" : asked.length > 0 ? "asks_some" : "does_not_ask",
-    covers: kinds.size < 2 ? (asked[0]?.covers ?? null) : narrowest(kinds),
+    covers,
     assistants: each.map(({ name, byName, ofPage }, i) => ({
       name,
       asked: (exact ? ofPage! : byName).covers !== null || (!exact && byName.unsure ? null : false),
-      also: (beside[i]?.covers ?? null) as Kind | "both" | null,
+      also: exact
+        ? ((beside[i]?.covers ?? null) as Kind | "both" | null)
+        : byName.covers === "shop" && covers !== "shop"
+          ? "shop"
+          : null,
     })),
     lines: lines
       .slice(0, MOST_LINES)

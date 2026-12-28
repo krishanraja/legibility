@@ -75,7 +75,9 @@ closed checkout is not good news, so it is not told as good news. When `/cart` i
 closed, or the other way round, the answer is that it depends on the slash, and the owner is told how to
 see which one their shop uses. What comes after a question mark can decide the answer, so we keep the
 plain names in it. We keep a value only where it says which page or which part of the shop this is, such
-as `route=checkout/cart` or `lang=fr`.
+as `route=checkout/cart`, `cl=basket` or `lang=fr`, and we cut a path short at a long code, because the code
+may belong to one customer. When a line of the file is about something we left out, the check says nothing
+about the page that was typed.
 
 **When it cannot tell.** Some files close the whole shop and then let visitors into a part, such as
 `/en/`, that may hold the basket. The check then says that it cannot tell and asks for the address of the

@@ -47,7 +47,7 @@ it("gives no answer when a site has far more rules and address than any real one
   const page = `https://shop.example/${"a".repeat(9_000)}`;
   const get = vi
     .fn()
-    .mockResolvedValueOnce(new Response(`User-agent: *\n${"Allow: /*b\n".repeat(3_000)}`))
+    .mockResolvedValueOnce(new Response(`User-agent: *\n${"Allow: /*b\n".repeat(6_000)}`))
     .mockResolvedValueOnce(Response.redirect(page));
   vi.stubGlobal("fetch", get);
   await expect(read()).rejects.toBeInstanceOf(RobotsUnavailableError);

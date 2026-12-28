@@ -23,8 +23,11 @@ const SWITCHES = {
   practice: "LEGIBILITY_PRACTICE",
 } as const;
 
-/** Opened to everybody, each with Krish's yes on the day: practice and visits on 27 December 2026. */
-const OPENED: ReadonlySet<string> = new Set(["practice", "visits"]);
+/**
+ * Opened to everybody, each with Krish's yes on the day: practice and visits on 27 December 2026,
+ * and basketCheck on 28 December 2026.
+ */
+const OPENED: ReadonlySet<string> = new Set(["practice", "visits", "basketCheck"]);
 
 /** Read when asked, never at start-up: the setting can change without a new build. */
 export const isOn = (name: keyof typeof SWITCHES) => {

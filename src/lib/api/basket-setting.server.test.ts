@@ -25,7 +25,7 @@ const site = (files: Record<string, () => Response | Promise<Response>>) =>
   fetcher.mockImplementation((url: URL) => files[url.hostname]!());
 
 beforeEach(() => {
-  vi.stubEnv("LEGIBILITY_BASKET_CHECK", "on");
+  vi.stubEnv("LEGIBILITY_BASKET_CHECK", undefined);
   h.rpc.mockReset().mockResolvedValue({ status: 200, data: [], error: null });
   h.lookup.mockReset().mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
   vi.stubGlobal("fetch", fetcher.mockReset());
@@ -36,8 +36,8 @@ afterEach(() => {
 });
 
 describe("POST /api/basket", () => {
-  it("is shut until its switch is on, and is what the route runs", async () => {
-    vi.stubEnv("LEGIBILITY_BASKET_CHECK", "");
+  it("is shut when its switch is off, and is what the route runs", async () => {
+    vi.stubEnv("LEGIBILITY_BASKET_CHECK", "off");
     const handlers = Route.options.server!.handlers as unknown as {
       POST: (a: { request: Request }) => Promise<Response>;
     };

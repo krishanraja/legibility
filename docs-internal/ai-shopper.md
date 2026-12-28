@@ -30,7 +30,7 @@ Each visit keeps the shop software the page runs on as `facts.platform`, and the
 | `GET /api/v1/can_buy?shop=` and the `can_buy` MCP tool | `src/lib/api/shop-visit.server.ts`                                                                                                                                | Open. Shut by setting `LEGIBILITY_VISITS` to `off`                             |
 | The door the shopper hands its visits in at            | `POST /api/internal/visits`                                                                                                                                       | Answers only the worker's own job                                              |
 | The front page Krish approved on 26 December 2026      | `src/components/shopper/`, `src/lib/shopper-view.ts`, loaded by `src/routes/index.tsx`                                                                            | Open. While `LEGIBILITY_VISITS` is `off` the homepage check shows in its place |
-| The instant basket check                               | `src/lib/api/basket-setting.ts`, `src/lib/api/basket-setting.server.ts`, `src/lib/setting-view.ts`, `src/components/shopper/SettingSheet.tsx`, `POST /api/basket` | Built and shut. Opened by `LEGIBILITY_BASKET_CHECK`                            |
+| The instant basket check                               | `src/lib/api/basket-setting.ts`, `src/lib/api/basket-setting.server.ts`, `src/lib/setting-view.ts`, `src/components/shopper/SettingSheet.tsx`, `POST /api/basket` | Open. Shut by setting `LEGIBILITY_BASKET_CHECK` to `off`                       |
 | The table and its three functions                      | `supabase/migrations/20261226190000_shop_visits.sql`                                                                                                              | Applied on 27 December 2026 with Krish's yes                                   |
 
 The answer is listed by `tools/list` and `/.well-known/mcp.json`, and described in `public/llms.txt` and at `/docs/mcp`.
@@ -100,8 +100,8 @@ is closed, which the full test did not look at.
 **What it will not read.** A file over 500,000 characters or 5,000 lines, a file in another form, and a
 file whose rules have run together on one line. It then says that it could not read the settings.
 
-**To open it,** add `basketCheck` to `OPENED` in `src/lib/api/switches.ts`, which needs Krish's yes.
-**To shut it again,** set `LEGIBILITY_BASKET_CHECK` to `off` in production and deploy.
+**It is open** with Krish's yes of 28 December 2026, after he saw pictures of it. **To shut it,** set
+`LEGIBILITY_BASKET_CHECK` to `off` in production and deploy.
 
 ## What the shopper will not do
 

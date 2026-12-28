@@ -73,6 +73,12 @@ describe("consistent negative evidence in a new check, owner history and staff q
       "The site leads to an address that is not on the public internet, so we did not read it.",
     ],
     ["error", undefined, "We could not read a complete page within the check limits."],
+    [
+      "error",
+      undefined,
+      "We could not read a complete page: the site answered 202, which is not a finished page.",
+    ],
+    ["error", 402, "HTTP 402: payment required. We did not pay."],
   ] as const)("keeps %s with %s and %s", (reason, status, detail) =>
     consistent(reason, status, detail, true),
   );
@@ -115,7 +121,7 @@ describe("consistent negative evidence in a new check, owner history and staff q
   ] as const)("rejects %s with %s and %s", (reason, status, detail) =>
     consistent(reason, status, detail, false),
   );
-  it.each([200, 201, 204, 206, 301, 302, 304, 308, 401, 403, 404, 429, 500, 503])(
+  it.each([200, 201, 204, 206, 301, 302, 304, 308, 401, 402, 403, 404, 429, 500, 503])(
     "preserves an actual single-fetch verdict at HTTP %d",
     (status) => {
       const result = classify(status, "<main>one</main>", false);

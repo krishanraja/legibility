@@ -500,7 +500,8 @@ Last reviewed: 2026-10-27.
 ## Cohort sweep incident
 
 The Legibility operator owns the Monday 06:00 UTC GitHub Actions run in
-`.github/workflows/sweep.yml`. Check its outcome and the newest `sweep_runs` row.
+`.github/workflows/sweep.yml`. On Thursday at 06:00 UTC the same workflow sweeps again only if
+Monday's reading is missing or failed. Check its outcome and the newest `sweep_runs` row.
 A failed job can occur before a run row exists. Treat a missing run, a run still running
 after 20 minutes, a capped run or a latest complete run older than eight days as degraded.
 Eight days allows one day beyond the weekly cadence. This is an operational threshold.

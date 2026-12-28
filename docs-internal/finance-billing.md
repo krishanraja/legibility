@@ -190,8 +190,9 @@ all attempts, including unbilled work. Keep provisional overages separate.
 Confirm the provider invoice, infrastructure costs and actual included
 volume before reporting gross margin. A usage record alone cannot establish it.
 
-The November 2026 operating note estimated $0.003 for a successful optional
-unblocker fetch. At the advertised additional-read rates this would leave 40%
+The optional unblocker fetch was removed from the worker on 26 December 2026, so this
+cost no longer arises. The November 2026 operating note estimated $0.003 for a successful
+one. At the advertised additional-read rates this would leave 40%
 on Growth and 70% on Starter before any other cost. This example assumes one
 paid additional read, one such fetch and no retries. Recheck configuration,
 permissions, supplier rates and actual availability. Do not infer current

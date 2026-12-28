@@ -45,6 +45,7 @@ export type ReadResult = {
         | "source_restricted"
         | "source_unconfirmed"
         | "offer_unverified"
+        | "search_unavailable"
         | "invalid_request"
         | "upstream_unavailable"
         | "invalid_worker_result";
@@ -73,7 +74,7 @@ function citeCache(snapshot: WorkerEnvelope, destination?: string): WorkerEnvelo
 // worker bodies, credentials, redirects or diagnostics through a public API.
 export async function readProduct(config: WorkerConfig, input: Selector): Promise<ReadResult> {
   function withheld(
-    error: "source_restricted" | "source_unconfirmed" | "offer_unverified",
+    error: "source_restricted" | "source_unconfirmed" | "offer_unverified" | "search_unavailable",
     stamp: EnvelopeStamp,
   ): ReadResult {
     return {
@@ -93,6 +94,7 @@ export async function readProduct(config: WorkerConfig, input: Selector): Promis
   }
   let status = 502;
   let text = "";
+  let search: string | null = null;
   try {
     const res = await fetch(config.url, {
       method: "POST",
@@ -102,6 +104,7 @@ export async function readProduct(config: WorkerConfig, input: Selector): Promis
       signal: AbortSignal.timeout(input.name ? 30000 : 25000),
     });
     status = res.status;
+    search = res.headers.get("x-legibility-search");
     if (
       status === 200 &&
       res.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/json"
@@ -114,6 +117,13 @@ export async function readProduct(config: WorkerConfig, input: Selector): Promis
     status = 502;
   }
   const { result, stamp } = assessResponse(text, input, status);
+  // The worker sends the same empty answer for "no such product" and "the search did not answer",
+  // and says which in a header. Without the header, an empty answer is read as a miss, as before.
+  if (result.ok && input.name && !result.envelope.product && search) {
+    // Only a value of the shape the worker uses reaches the log. The caller is not told which.
+    console.error("[product] search failed", /^[a-z0-9_]{1,24}$/.test(search) ? search : "other");
+    return withheld("search_unavailable", stamp);
+  }
   if (result.ok) {
     const grant = await checkSource(input, result.envelope, "read", preflight.source);
     if (!grant.ok) return withheld(grant.error, stamp);
@@ -143,6 +153,12 @@ export function readError(reason: NonNullable<ReadResult["error"]>, searched = f
       error: reason,
       message:
         "We could not verify this name match. Try read_product with the exact product URL or barcode. No trusted read was counted.",
+    };
+  if (reason === "search_unavailable")
+    return {
+      error: reason,
+      message:
+        "The name search did not answer, so we do not know whether this product exists. Try read_product with the exact product URL or barcode. No trusted read was counted.",
     };
   if (reason === "source_restricted")
     return {

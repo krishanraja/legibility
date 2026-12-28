@@ -23,6 +23,10 @@ on:
     # Mondays, 06:00 UTC. One scheduled sweep per week for the fixed cohort.
     # Ten past six is already taken by the plinth-ops-daily cron in the database.
     - cron: "0 6 * * 1"
+    # Thursdays, 06:00 UTC, only to make up for a Monday that is missing or failed. The published
+    # method is one reading a week. A second one would replace a good Monday reading, and if it
+    # failed it would take the public index down, so a good Monday ends this run without a visit.
+    - cron: "0 6 * * 4"
   workflow_dispatch:
 
 permissions:
@@ -70,9 +74,20 @@ jobs:
           }
           JS
 
+      # Only on the Thursday schedule. Monday's run and a run started by hand always sweep. If this
+      # step cannot read the database it fails, and the steps after it do not run.
+      - name: On Thursday, check whether Monday's reading is there
+        id: midweek
+        if: github.event.schedule == '0 6 * * 4'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bun --no-env-file scripts/production-readers.mjs --midweek
+
       # Without the database this records nothing and exits non-zero, which is the right
       # failure: a sweep that ran and could not store what it found has not done its job.
       - name: Sweep the cohort and record it
+        if: steps.midweek.outputs.sweep != 'false'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

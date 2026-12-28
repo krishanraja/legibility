@@ -43,7 +43,8 @@ barcode or redirect, independently verify the worker's permission at each hop.
 
 Earlier operator notes reported an ordinary browser user agent on some worker
 requests, optional external rendering and search services, and an optional Bright
-Data Web Unlocker configuration observed on 15 November 2026. The worker is a
+Data Web Unlocker configuration observed on 15 November 2026. The worker's code
+dropped the browser user agent and the unlocker on 26 December 2026. The worker is a
 separate deployment. Current provider settings, permitted use, coverage, credits,
 costs and processing locations remain unverified. Treat blocked and challenge
 pages as unsupported for commitments. Keep any disputed source out of a launch

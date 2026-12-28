@@ -163,8 +163,10 @@ needs Krish:
 
 - [x] **Repoint to `legibility.io`**: done, `APP_ORIGIN` is `https://legibility.io` (see above).
 - [ ] **Enable metered overage** once the Stripe live canary passes.
-- [x] **Turn on the Bright Data fallback path**: configured in the worker's production environment
-      (read 2026-11-15).
+- [x] **Remove the Bright Data fallback path.** Done on 26 December 2026 in `legibility-worker`: a
+      shop that turns the reader away has given its answer, and the read comes back empty. The two
+      settings `BRIGHTDATA_API_TOKEN` and `BRIGHTDATA_ZONE` are no longer read and can be deleted
+      from the worker's Vercel project.
 - [ ] **Update the Vercel env** if any further key rotations happen (paste the new key).
 
 ## Agent-doable follow-ups (not yet built)
@@ -172,9 +174,10 @@ needs Krish:
 - [ ] **Publish the next answer.** The hub's newest post is 2026-10-21, and the weekly job fails until
       a new one ships (`docs/ANSWER-HUB.md`; the first candidate in `docs/answers-backlog.md` is
       `what-is-a-trusted-read-and-when-is-an-api-call-billed`).
-- [ ] **Prove or withdraw the hard-retailer fallback.** Read one Apple, one Nike and one Lego product
-      through the API, record confidence, method and cost, then make `public/llms.txt`, the site
-      and the internal docs say the same thing. Public copy still says the unblocker is switched off.
+- [ ] **Say what we can read at the hard retailers.** The paid fallback for shops that turn us away
+      was withdrawn on 26 December 2026. Read one Apple, one Nike and one Lego product through the
+      API, record confidence, method and cost, then make `public/llms.txt`, the site and the
+      internal docs say the same thing.
 
 - [ ] **Onboarding "Run it now" inline first call** (the magic-moment UX on the dashboard). The
       quickstart page has linked sign-in, key creation and a guarded first read since 2026-12-20;
@@ -190,8 +193,8 @@ needs Krish:
   title clustering, OpenGraph prior), and isotonic calibration (`worker/src/calibrate.ts` +
   `calibration.json`). Confidence is now a calibrated probability. On a held-out golden split:
   precision at the gate 1.0 (Wilson lower bound 0.832), adversarial rejection 1.0, GTIN recall 1.0,
-  zero crashes. `extractProduct` never throws (null envelope on hard domains); the fetch uses a
-  browser User-Agent; Shopify currency resolves via `/meta.json` so bands form.
+  zero crashes. `extractProduct` never throws (null envelope on hard domains); the fetch used a
+  browser User-Agent until 26 December 2026 and now gives the reader's real name; Shopify currency resolves via `/meta.json` so bands form.
 - **Billing on the trusted-read unit.** `usage_events.billable` = product returned AND
   `confidence >= 0.7`; nulls and below-gate reads cost nothing and do not consume quota. Free =
   1,000 trusted reads / mo, hard stop, no card. Starter $29 / 5,000, Growth $199 / 50,000. Monthly

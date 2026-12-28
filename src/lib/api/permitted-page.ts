@@ -12,6 +12,7 @@ export class RobotsUnavailableError extends Error {
     super(undefined, { cause });
   }
 }
+/** The site answered, and not with a whole page. The message says which, in words that can be shown. */
 export class IncompletePageError extends Error {}
 
 type Options = Omit<RequestInit, "redirect"> & { signal: AbortSignal };
@@ -30,7 +31,7 @@ async function readBody(res: Response, fatal = false): Promise<string> {
     total += value.length;
     if (total > MAX_BYTES) {
       await reader.cancel();
-      throw new IncompletePageError();
+      throw new IncompletePageError("it was too long");
     }
     chunks.push(value);
   }
@@ -114,15 +115,20 @@ export async function readPermittedPage(start: string, init: Options) {
     permit(rules, next);
   });
   const contentType = response.headers.get("content-type");
-  if (
-    response.status < 400 &&
-    (response.status !== 200 ||
-      (contentType && !/^(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/i.test(contentType)))
-  ) {
+  // Robot checks are also sent with 202, so only 200 is ever read as a page.
+  const why =
+    response.status >= 400
+      ? null
+      : response.status !== 200
+        ? `the site answered ${response.status}, which is not a finished page`
+        : contentType && !/^(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/i.test(contentType)
+          ? "the answer was not a web page"
+          : null;
+  if (why) {
     await response.body?.cancel();
-    throw new IncompletePageError();
+    throw new IncompletePageError(why);
   }
   const body = await readBody(response);
-  if (response.status === 200 && !body.trim()) throw new IncompletePageError();
+  if (response.status === 200 && !body.trim()) throw new IncompletePageError("it was empty");
   return { url, address, status: response.status, body };
 }

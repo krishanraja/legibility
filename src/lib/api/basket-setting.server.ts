@@ -57,17 +57,20 @@ async function read(host: string): Promise<Read> {
     if ((cause as { code?: string } | undefined)?.code === "ENOTFOUND" && !steps)
       return { why: "no_site" };
     if (status === 200 || cause instanceof OtherPageError) return { why: "not_settings" };
-    return { why: status === 401 || status === 403 || status === 429 ? "refused" : "no_answer" };
+    // 402 asks for payment first. We never pay, so that is a refusal too.
+    return { why: [401, 402, 403, 429].includes(status ?? 0) ? "refused" : "no_answer" };
   }
 }
 
 /**
  * The settings of the shop at this address. Many shops answer only with "www." in front, and some
  * keep the file only there, so that address is tried too when the one typed gave us no settings.
+ * A shop that turned us away has given its answer, so it is not asked again at the other address.
  */
 async function readShop(host: string): Promise<Read> {
   const first = await read(host);
   if (("file" in first && first.file) || host.startsWith("www.")) return first;
+  if ("why" in first && first.why === "refused") return first;
   const second = await read(`www.${host}`);
   if (!("why" in second)) return second;
   // No answer from "www." leaves it open whether the settings are there, so a shop that has no file

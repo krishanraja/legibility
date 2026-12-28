@@ -45,7 +45,7 @@ export async function installSweepSources(
       const unread = fixture === "policy-quarter" ? 5 : fixture === "policy-over-quarter" ? 6 : 0;
       if (refused.size < unread) {
         refused.add(u.origin);
-        return new Response("", { status: 403 });
+        return new Response("", { status: refused.size === 1 ? 402 : 403 });
       }
       checked.add(u.origin);
       if (fixture === "robots" || (u.host === "shop.example" && fixture === "redirect-outage"))
@@ -73,6 +73,14 @@ export async function installSweepSources(
     }
     if (fixture?.startsWith("refusal") && u.href === first)
       return new Response("", { status: 403 });
+    const wall = { "payment-wall": 402, "robot-check": 202, busy: 429 }[fixture ?? ""];
+    if (wall && u.href === first)
+      return new Response(
+        '<script type="application/ld+json">{"@type":"Organization","name":"Fixture"}</script>',
+        { status: wall, headers: { "content-type": "text/html", "retry-after": "60" } },
+      );
+    if (fixture === "empty-page" && u.href === first)
+      return new Response("", { headers: { "content-type": "text/html" } });
     if (fixture === "mixed-markup" && u.href === first)
       return new Response(
         '<script type="application/ld+json">{"@type":"Organization"}</script>' +

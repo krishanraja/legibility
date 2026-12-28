@@ -248,6 +248,15 @@ export function classify(status: number, html: string, refusalConfirmed = true):
     }
     return { readable: false, reason: "blocked", method: "none", detail: `HTTP ${status}` };
   }
+  // A site that asks for money before it answers. We never pay to read a page.
+  if (status === 402) {
+    return {
+      readable: false,
+      reason: "error",
+      method: "none",
+      detail: "HTTP 402: payment required. We did not pay.",
+    };
+  }
   if (status !== 200) {
     return { readable: false, reason: "error", method: "none", detail: `HTTP ${status}` };
   }

@@ -108,8 +108,7 @@ A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). In that repo,
   fails closed without the token) and `GET /health`.
 - **`extract.ts`** deterministic extractors: JSON-LD (schema.org Product across arrays / `@graph`),
   OpenGraph, and Shopify (`/products/{handle}.json` for fields plus `/meta.json` for currency so a
-  real price band forms). Fetch uses a standard **browser User-Agent** (a self-identified bot UA was
-  served block pages and scored real products at 0) and NEVER throws: a network error, timeout, or
+  real price band forms). Fetch gives the reader's real name, **LegibilityBot**, and NEVER throws: a network error, timeout, or
   block returns a sentinel (status 0, empty HTML) so the orchestrator degrades to a clean null
   envelope. A final URL on a different host is flagged `redirected` (soft-redirect trap).
 - **`offer.ts`** refuses an offer with unsafe terms before it becomes a price. See
@@ -118,11 +117,10 @@ A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). In that repo,
 - **`render.ts`** headless-render fallback (Browserless), used only when a page exposes no strong
   structured data to a plain fetch (JS-injected JSON-LD). It NEVER force-renders high-anti-bot
   domains (Amazon, Walmart, Target, Best Buy, eBay): structured-data-only there.
-- **`unblock.ts`** Bright Data Web Unlocker fallback for bot-hostile retailers that block the
-  datacenter IP. Fallback-only (escalates once, only when the plain fetch looks blocked and no strong
-  structured source was found), pay-per-success, cost stamped. Inert unless `BRIGHTDATA_API_TOKEN`
-  and `BRIGHTDATA_ZONE` are set; both are set in the worker's production environment (names read
-  2026-11-15).
+- **No way round a refusal.** The Bright Data Web Unlocker fallback (`unblock.ts`) was removed on
+  26 December 2026. Ruling (Krish, 2026-12-26): the reader gives its real name, and a shop that turns
+  it away has given its answer. Such a page is an empty read. The worker no longer reads
+  `BRIGHTDATA_API_TOKEN` or `BRIGHTDATA_ZONE`, so both can be deleted from its settings.
 - **`isproduct.ts`** the content-validity stage: "is this ONE specific, purchasable product?"
   Deterministic-first (hard non-products such as 404 / homepage / listing / off-host redirect
   collapse to ~0; title + price + id scores ~0.98), with a Haiku 4.5 verifier (`ANTHROPIC_API_KEY`;
@@ -138,8 +136,8 @@ A separate deploy (`krishanraja/legibility-worker`, Vercel, Node). In that repo,
   variant or price can fall outside the evaluation. With no fitted curve the worker can
   return the raw score. Check `calibration_version` on each response and usage row.
 - **`resolve.ts`** fuzzy-name resolution: Exa neural search to candidate URLs, then extract the best,
-  letting the content-validity stage make the final call per candidate. Returns nothing when Exa is
-  out of credits.
+  letting the content-validity stage make the final call per candidate. When the search does not
+  answer it returns nothing and says why in the header `x-legibility-search`.
 
 The [archived test](./api.md#coverage) records 19 accepted matches among 51 products
 and 12 negative controls. Its precision of 1.0 (Wilson lower bound 0.832) rests on
@@ -164,8 +162,7 @@ those 19 accepted examples. The restored database row does not verify a current 
 - Supabase URL + publishable key (`VITE_*`) for the client; service role for server-only admin.
 
 Worker env (names as the worker repository defines them): the shared worker token, `EXA_API_KEY` (resolve), `BROWSERLESS_API_KEY` (render),
-`ANTHROPIC_API_KEY`, `LEGIBILITY_LLM_VERIFY` and `LEGIBILITY_VERIFY_MODEL` (content-validity verifier), `BRIGHTDATA_API_TOKEN` +
-`BRIGHTDATA_ZONE` (Web Unlocker), Supabase service role. `process.env.*` is server-only:
+`ANTHROPIC_API_KEY`, `LEGIBILITY_LLM_VERIFY` and `LEGIBILITY_VERIFY_MODEL` (content-validity verifier), Supabase service role. `process.env.*` is server-only:
 read it inside the handler, never at shared-module scope.
 
 ## Local dev and deploy

@@ -177,7 +177,7 @@ export const TOOLS = [
   {
     name: "resolve_product",
     title: "Resolve a product name",
-    description: `Search by product name and return one candidate. Check the matched page before relying on it. ${SCOPE} ${HONEST_NULL} Search unavailability can also look like a miss. ${PAYMENT}`,
+    description: `Search by product name and return one candidate. Check the matched page before relying on it. ${SCOPE} ${HONEST_NULL} A search that reports a failure returns the error search_unavailable, not a miss. ${PAYMENT}`,
     inputSchema: {
       type: "object",
       properties: {

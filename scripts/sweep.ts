@@ -13,7 +13,7 @@
  *
  * What this measures, precisely, because the published number has to say how it was made:
  * we request the site's own homepage with an identifying user agent and classify
- * the initial HTML. This sweep never runs scripts or uses the worker's unblocker.
+ * the initial HTML. This sweep never runs scripts, pays or goes round a refusal.
  *
  * Usage:
  *   bun scripts/sweep.ts --json            classify and print, write nothing
@@ -29,6 +29,7 @@ import cohortData from "../src/data/cohorts.json";
 // copies would drift, and the first public disagreement would end the index's credibility.
 import { classify, type HomepageReason } from "../src/lib/api/readability";
 import {
+  IncompletePageError,
   readPermittedPage,
   RobotsDisallowedError,
   RobotsUnavailableError,
@@ -245,7 +246,12 @@ async function observe(cohort: string, site: { domain: string; target: string })
         envelope_hash: createHash("sha256")
           .update(`robots_unverified:${site.target}`)
           .digest("hex"),
-        detail: "Could not verify robots.txt, so the page was not requested.",
+        // Named so that a refusal, a request for payment and an outage can be told apart later.
+        // It is left out of the hash: a new status on the same unread rules is not a new result.
+        detail:
+          "Could not verify robots.txt" +
+          (e.status ? ` (HTTP ${e.status}${e.status === 402 ? ", payment required" : ""})` : "") +
+          ", so the page was not requested.",
       } satisfies Observation;
     if (e instanceof RobotsDisallowedError) {
       return {
@@ -282,7 +288,11 @@ async function observe(cohort: string, site: { domain: string; target: string })
       envelope_hash: createHash("sha256")
         .update(`${timedOut ? "timeout" : "error"}:${site.target}`)
         .digest("hex"),
-      detail: timedOut ? "The request timed out." : "Could not verify the complete page.",
+      detail: timedOut
+        ? "The request timed out."
+        : e instanceof IncompletePageError
+          ? `Could not verify the complete page: ${e.message}.`
+          : "Could not verify the complete page.",
     } satisfies Observation;
   }
 }

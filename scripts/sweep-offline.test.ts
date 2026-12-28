@@ -105,12 +105,19 @@ test("a site whose rules cannot be read is inconclusive, never requested, and do
     });
     const unverified = rows.filter((r: { failure_reason: string }) => r.failure_reason === "error");
     expect(unverified).toHaveLength(unread);
+    // The first of the five asks for payment. It is named, and it is not paid.
+    const paid = unverified.filter((r: { detail: string }) =>
+      r.detail.includes("402, payment required"),
+    );
+    expect(paid).toHaveLength(unread === 5 ? 1 : 0);
     for (const row of unverified)
       expect(row).toMatchObject({
         readable: false,
         method: "none",
         http_status: null,
-        detail: "Could not verify robots.txt, so the page was not requested.",
+        detail: expect.stringMatching(
+          /^Could not verify robots\.txt \(HTTP (?:403|503|402, payment required)\), so the page was not requested\.$/,
+        ),
       });
     expect(rows).toHaveLength(count);
   }
@@ -251,6 +258,29 @@ test("only a direct, independently confirmed refusal can mark the source blocked
         target,
       ]);
     expect(f.read()).toBe(initial);
+  }
+}, 30000);
+
+test("a robot check, an empty page, a request for payment and a full site are named, never readable", async () => {
+  using f = fixture();
+  // Each of these answers carries markup that would pass if its status were not looked at.
+  for (const [scenario, http_status, detail] of [
+    ["robot-check", null, "the site answered 202, which is not a finished page"],
+    ["empty-page", null, "it was empty"],
+    ["payment-wall", 402, "HTTP 402: payment required. We did not pay."],
+    ["busy", 429, "HTTP 429"],
+  ] as const) {
+    const { code, body } = await f.run(scenario, "--json");
+    expect(code).toBe(0);
+    const [seen, next] = JSON.parse(body).observations;
+    expect(seen).toMatchObject({
+      readable: false,
+      method: "none",
+      failure_reason: "error",
+      http_status,
+    });
+    expect(seen.detail).toContain(detail);
+    expect(next.readable).toBe(true);
   }
 }, 30000);
 

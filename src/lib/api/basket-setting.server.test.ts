@@ -99,6 +99,18 @@ describe("POST /api/basket", () => {
     expect((await result("shop.example")).why).toBe("refused");
   });
 
+  it("does not ask again at www. once the shop has turned us away", async () => {
+    for (const status of [401, 402, 403, 429]) {
+      fetcher.mockClear();
+      site({
+        "shop.example": () => new Response(null, { status }),
+        "www.shop.example": () => new Response(RULES),
+      });
+      expect(await result("shop.example")).toMatchObject({ answer: "not_known", why: "refused" });
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("does not say that a shop is not there when it sends us to an address that is not", async () => {
     site({ "www.shop.example": () => Response.redirect("https://gone.example/robots.txt") });
     h.lookup.mockImplementation(async (host: string) => {
@@ -123,6 +135,8 @@ describe("POST /api/basket", () => {
     [() => new Response(null, { status: 403 }), "refused"],
     [() => new Response(null, { status: 401 }), "refused"],
     [() => new Response(null, { status: 429 }), "refused"],
+    [() => new Response(null, { status: 402 }), "refused"],
+    [() => new Response(null, { status: 202 }), "no_answer"],
     [() => new Response(null, { status: 503 }), "no_answer"],
     [() => new Response("<!doctype html><title>Shop</title>"), "not_settings"],
     [() => new Response("User-agent: * Disallow: /cart"), "not_settings"],

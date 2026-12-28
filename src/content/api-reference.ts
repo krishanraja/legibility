@@ -118,6 +118,11 @@ export const REST_ERRORS: ErrorRow[] = [
   },
   {
     status: 502,
+    error: "search_unavailable",
+    when: "The name search did not answer, so this does not mean that the product was not found. Use read_product with the exact URL or barcode. No trusted read was counted.",
+  },
+  {
+    status: 502,
     error: "source_unconfirmed",
     when: "Source access or the stored result could not be confirmed. No trusted read was counted.",
   },

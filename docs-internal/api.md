@@ -67,8 +67,10 @@ registry entry, so a directory reviewer sees the same words everywhere.
 `resolve_product` is **synchronous**. It takes `{ name }`, runs neural retrieval (Exa) then
 extraction of the top candidates within the request budget, and returns the resolved product in the
 same response. There is no async job id, no `res_...` handle, and no `GET /v1/resolutions/{id}`
-endpoint: that async design was considered and never built. (Name-resolve depends on Exa credits;
-when Exa is out of credits the call returns a null envelope, not an error.)
+endpoint: that async design was considered and never built. (Name-resolve depends on Exa credits.
+When the search does not answer, the worker still sends an empty envelope, with the reason in the
+header `x-legibility-search`. The app turns that into a 502 `search_unavailable` and counts no
+trusted read. A worker that sends no header is read as before: an empty envelope is a miss.)
 
 A name match has a separate identity check. A high extraction score alone cannot establish
 which item was requested. The application looks for all significant terms in the reported

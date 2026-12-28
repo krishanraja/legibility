@@ -17,6 +17,7 @@ A stopped schedule cannot report its own absence.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Daily at 06:43 and 18:43    | [Production reader](../.github/workflows/production-readers.yml) refreshes two lines in [NOW.md](../NOW.md) and checks queues, daily totals, index, evaluation and plans. | Missing execution, any failed or unverified step, or a job exceeding seven minutes.                                                 |
 | Monday at 06:00             | [Cohort sweep](../.github/workflows/sweep.yml) tests offline, checks all [20 homepages](../src/data/cohorts.json) and verifies the stored result.                         | No completion by 06:20, a failed or capped run, or an active job exceeding 20 minutes. Check for a delayed runner before any retry. |
+| Thursday at 06:00           | The same workflow checks Monday's reading. If it is complete and matches the stored rows, the run ends without visiting a site. If it is missing or failed, it sweeps.    | A red run, or a sweep on a Thursday: Monday's reading was lost. A green run can mean skipped, so read its notice.                   |
 | Daily at 06:10              | `legibility-ops-daily` rolls up the previous day and checks the seven-day floor.                                                                                          | No successful cron result, missing `ops_daily` row, or an open alert. Check the database time zone.                                 |
 | Every 30 minutes by default | `legibility-cache-purge` removes expired ordinary rows and clears content from flagged ones.                                                                              | Job failure, overdue purge, retained flagged content or a missing takedown marker. Check the installed schedule.                    |
 
@@ -25,7 +26,7 @@ allowing until 06:20 before advancing the deadline. The first regular check is a
 Both daily checks now fall after the database report and the Monday deadline. Delays in
 Actions or a stopped workflow can prevent either check from reaching a person.
 A missed sweep can therefore trigger an alert while the previous reading still qualifies for
-publication. The watchdog checks the database. Verify the rendered page separately.
+publication. The Thursday run closes that alert when its reading is complete. The watchdog checks the database. Verify the rendered page separately.
 
 ## Triage the reader
 

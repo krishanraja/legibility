@@ -140,7 +140,7 @@ function failure(error: unknown): ["robots_disallowed" | "timeout" | "error", st
       "The site leads to an address that is not on the public internet, so we did not read it.",
     ];
   if (error instanceof IncompletePageError)
-    return ["error", "We could not read a complete page within the check limits."];
+    return ["error", `We could not read a complete page: ${error.message}.`];
   if (error instanceof Error && /abort|timeout/i.test(error.name))
     return ["timeout", "The site did not answer within 12 seconds."];
   return ["error", "We could not reach the site."];

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const day = 86_400_000;
@@ -375,6 +375,28 @@ export async function watchSweep(instant, query, sweepState) {
   return Date.parse(run.finished_at) < due ? "missed" : "current";
 }
 
+/**
+ * Whether the Thursday run should take a reading. The published method is one reading a week, taken
+ * on Monday, so Thursday only makes up for a Monday that is missing or failed. A database we cannot
+ * read throws: the job fails and says so, and nothing is swept on a guess.
+ */
+export async function midweekSweep(instant, query, sweepState) {
+  const state = await watchSweep(instant, query, sweepState);
+  return state === "current"
+    ? {
+        sweep: false,
+        message:
+          "Thursday sweep skipped: Monday's reading is complete and matches the stored results. No site was visited and nothing was written.",
+      }
+    : {
+        sweep: true,
+        message:
+          "Thursday sweep needed: Monday's reading is missing or failed (" +
+          state +
+          "). Taking this week's reading now.",
+      };
+}
+
 async function main() {
   if (process.argv.length === 3 && process.argv[2] === "--roster-digest") {
     if (process.stdin.isTTY)
@@ -411,6 +433,11 @@ async function main() {
       );
       process.exitCode = 1;
     }
+  } else if (process.argv.length === 3 && process.argv[2] === "--midweek") {
+    const { sweepState } = await import("../src/lib/api/index-freshness.ts");
+    const { sweep, message } = await midweekSweep(Date.now(), query, sweepState);
+    console.log("::notice title=Thursday sweep::" + message);
+    appendFileSync(process.env.GITHUB_OUTPUT, "sweep=" + sweep + "\n");
   } else if (process.argv.length === 2) {
     const document = read("NOW.md");
     const counted = await measure(

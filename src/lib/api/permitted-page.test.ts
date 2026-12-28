@@ -17,14 +17,22 @@ const read = () =>
 const html = { "content-type": "text/html; charset=utf-8" };
 
 it.each([
-  new Response(null, { status: 204 }),
-  new Response("partial", { status: 206 }),
-  new Response(null, { status: 304 }),
-  new Response(null),
-  new Response(""),
-  Response.json({ test: true }),
-  new Response(" ".repeat(2_000_001), { headers: html }),
-])("withholds incomplete or non-HTML content (%#)", async (page) => {
+  [new Response(null, { status: 204 }), "the site answered 204"],
+  // A robot check often arrives with 202 and a whole page of its own.
+  [
+    new Response('<script type="application/ld+json">{"@type":"Organization"}</script>', {
+      status: 202,
+      headers: html,
+    }),
+    "the site answered 202",
+  ],
+  [new Response("partial", { status: 206 }), "the site answered 206"],
+  [new Response(null, { status: 304 }), "the site answered 304"],
+  [new Response(null), "it was empty"],
+  [new Response(" \n", { headers: html }), "it was empty"],
+  [Response.json({ test: true }), "the answer was not a web page"],
+  [new Response(" ".repeat(2_000_001), { headers: html }), "it was too long"],
+] as const)("withholds incomplete or non-HTML content and says why (%#)", async (page, why) => {
   vi.stubGlobal(
     "fetch",
     vi
@@ -32,7 +40,9 @@ it.each([
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(page),
   );
-  await expect(read()).rejects.toBeInstanceOf(IncompletePageError);
+  const stopped = await read().catch((error: unknown) => error);
+  expect(stopped).toBeInstanceOf(IncompletePageError);
+  expect((stopped as Error).message).toContain(why);
 });
 it.each(["<html>login</html>", "gateway unavailable", "User-Agent: "])(
   "stops on an unusable robots response (%#)",
@@ -121,11 +131,12 @@ it.each([
 });
 
 it("transient server and permission failures cannot act as absent policies", async () => {
-  for (const status of [401, 403, 429, 503]) {
+  for (const status of [202, 401, 402, 403, 429, 503]) {
     const request = vi.fn(async () => new Response("Unavailable", { status }));
     vi.stubGlobal("fetch", request);
+    await expect(read()).rejects.toMatchObject({ status });
     await expect(read()).rejects.toBeInstanceOf(RobotsUnavailableError);
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(2);
   }
 });
 

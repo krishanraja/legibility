@@ -64,7 +64,8 @@ export const Route = createFileRoute("/docs/api/resolve-product")({
       </p>
       <p>
         With the default <code>min_confidence</code> of 0.7, a weaker match returns{" "}
-        <code>product: null</code>. Search unavailability can look the same as a miss. Try the
+        <code>product: null</code>. If the search itself reports a failure, you receive{" "}
+        <code>search_unavailable</code> instead, which says nothing about the product. Try the
         public product URL or barcode before concluding that no product exists.
       </p>
     </article>

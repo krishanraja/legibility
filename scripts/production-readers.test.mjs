@@ -358,6 +358,64 @@ test("the watchdog verifies a stable sweep and catches a missed Monday before it
   await assert.rejects(run(time, [ok, () => reply(rows, "0-0/2", 206), ok]));
 });
 
+test("Thursday sweeps only when Monday's reading is missing or failed", async () => {
+  const monday = {
+    id: "monday",
+    started_at: "2026-12-21T14:50:00Z",
+    finished_at: "2026-12-21T14:52:00Z",
+  };
+  const thursday = Date.parse("2026-12-24T06:05:00Z");
+  const decide = (run, state) =>
+    reader.midweekSweep(
+      thursday,
+      (table) => reply(table === "sweep_runs" ? [run] : [{ domain: "example.invalid" }]),
+      () => state,
+    );
+  const good = await decide(monday, "current");
+  assert.equal(good.sweep, false);
+  assert.match(good.message, /skipped.*Monday's reading is complete.*No site was visited/);
+  // Failed, contradictory or out of date.
+  for (const state of ["unavailable", "stale", "empty"]) {
+    const { sweep, message } = await decide(monday, state);
+    assert.equal(sweep, true);
+    assert.ok(message.includes("needed") && message.includes("(" + state + ")"));
+  }
+  // Missing: the newest complete run is last week's.
+  const lastWeek = {
+    ...monday,
+    started_at: "2026-12-14T14:50:00Z",
+    finished_at: "2026-12-14T14:52:00Z",
+  };
+  const missed = await decide(lastWeek, "current");
+  assert.equal(missed.sweep, true);
+  assert.match(missed.message, /\(missed\)/);
+  // A database that does not answer decides nothing.
+  await assert.rejects(
+    reader.midweekSweep(
+      thursday,
+      async () => new Response("", { status: 503 }),
+      () => "current",
+    ),
+  );
+});
+
+test("the sweep workflow asks that question on Thursday only, and only its no stops the sweep", () => {
+  const file = new URL("../.github/workflows/sweep.yml", import.meta.url);
+  const text = readFileSync(file, "utf8");
+  assert.deepEqual(text.match(/^    - cron: .*$/gm), [
+    '    - cron: "0 6 * * 1"',
+    '    - cron: "0 6 * * 4"',
+  ]);
+  const steps = text.split(/\n(?=      - )/);
+  const ask = steps.findIndex((s) => s.includes("--midweek"));
+  const sweep = steps.findIndex((s) => s.includes("run: bun run sweep"));
+  assert.ok(ask > 0 && ask < sweep);
+  assert.match(steps[ask], /^        id: midweek$/m);
+  assert.match(steps[ask], /^        if: github\.event\.schedule == '0 6 \* \* 4'$/m);
+  assert.match(steps[sweep], /^        if: steps\.midweek\.outputs\.sweep != 'false'$/m);
+  assert.ok(!text.includes("continue-on-error"));
+});
+
 test("show only dispatches awaiting confirmation for over two minutes", async () => {
   const counts = await reader.waiting(
     async (table, params) => {

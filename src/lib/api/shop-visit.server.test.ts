@@ -175,6 +175,12 @@ describe("the record the front page is drawn from", () => {
       ["shop.example", "not_known"],
     ]);
     expect(page!.limits).toHaveLength(6);
+    expect(page!.check).toBe(false);
+  });
+
+  it("offers the basket check once its switch is on", async () => {
+    vi.stubEnv("LEGIBILITY_BASKET_CHECK", "on");
+    expect((await frontPage())!.check).toBe(true);
   });
 
   it("waits when the database holds a visit it cannot trust", async () => {

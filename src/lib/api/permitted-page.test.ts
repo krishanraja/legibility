@@ -43,6 +43,16 @@ it.each(["<html>login</html>", "gateway unavailable", "User-Agent: "])(
     expect(fetcher).toHaveBeenCalledTimes(1);
   },
 );
+it("gives no answer when a site has far more rules and address than any real one", async () => {
+  const page = `https://shop.example/${"a".repeat(9_000)}`;
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(`User-agent: *\n${"Allow: /*b\n".repeat(3_000)}`))
+    .mockResolvedValueOnce(Response.redirect(page));
+  vi.stubGlobal("fetch", get);
+  await expect(read()).rejects.toBeInstanceOf(RobotsUnavailableError);
+  expect(get).toHaveBeenCalledTimes(2);
+});
 it("rechecks each path even when robots is cached on the same origin", async () => {
   const get = vi
     .fn()

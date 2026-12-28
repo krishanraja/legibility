@@ -44,7 +44,7 @@ const MAKERS = [
 ];
 
 /** What a shop can check for itself today, without us, and what the setting does and does not do. */
-export function OwnShop() {
+export function OwnShop({ check }: { check: boolean }) {
   return (
     <section className="own band band-gold" id="own-shop" aria-labelledby="h-own">
       <div className="wrap">
@@ -55,6 +55,13 @@ export function OwnShop() {
           <ol className="gets">
             <li>
               <h3>1. Look at your settings</h3>
+              {check && (
+                <p className="mb-3">
+                  The quickest way is to <a href="#shop-input">type your shop’s address</a> in the
+                  box at the top of this page. We will read the settings for you. Here is how to do
+                  it yourself.
+                </p>
+              )}
               <p>
                 Open your shop in a browser and add /robots.txt to the end of the address, for
                 example yourshop.co.uk/robots.txt. This page tells automated visitors, such as

@@ -29,6 +29,25 @@ const held = z
 const said = (body: unknown, status: number) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
+/** What we hold on a shop: its latest visit, that it asked to be left out, or nothing. */
+const heldOn = async (shop: string) =>
+  (
+    await confirmedLookup(
+      "shop visit",
+      () => supabaseAdmin.rpc("shop_visit", { _shop: shop }),
+      held,
+    )
+  )[0];
+
+/** Whether a shop asked us not to give results about it. "uk.shop.example" belongs to "shop.example". */
+export async function leftOut(shop: string): Promise<boolean> {
+  const parts = shop.split(".");
+  const names = parts.slice(0, -1).map((_, i) => parts.slice(i).join("."));
+  // The last few names are enough: the list holds shops, and a shop's name is short.
+  const asked = [...new Set([shop, ...names.slice(-4)])];
+  return (await Promise.all(asked.map(heldOn))).some((row) => row?.hidden);
+}
+
 /** The answer, or what to send instead. */
 export async function answerCanBuy(
   raw: unknown,
@@ -37,12 +56,7 @@ export async function answerCanBuy(
   const asked = z.strictObject({ shop: z.unknown() }).safeParse(raw);
   const shop = asked.success ? shopOf(asked.data.shop) : null;
   if (!shop) return { status: 422, body: { error: "invalid_request", message: CAN_BUY_HELP } };
-  const rows = await confirmedLookup(
-    "shop visit",
-    () => supabaseAdmin.rpc("shop_visit", { _shop: shop }),
-    held,
-  );
-  const row = rows[0];
+  const row = await heldOn(shop);
   if (row?.hidden) return { status: 200, body: hiddenAnswer(shop) };
   return { status: 200, body: buyAnswer(shop, row?.visit ?? null, now) };
 }
@@ -50,6 +64,8 @@ export async function answerCanBuy(
 export interface FrontPage {
   answers: BuyAnswer[];
   limits: string[];
+  /** Whether the look-up box reads the basket setting of a shop we have not tested. */
+  check: boolean;
 }
 /** The most shops the front page shows. The database function stops at the same number. */
 const MOST_SHOPS = 600;
@@ -69,7 +85,7 @@ export async function frontPage(now = Date.now()): Promise<FrontPage | null> {
   const answers = rows
     .map(({ visit }) => buyAnswer(visit.shop, visit, now))
     .sort((a, b) => a.shop.localeCompare(b.shop));
-  return { answers, limits: recordLimits(answers) };
+  return { answers, limits: recordLimits(answers), check: isOn("basketCheck") };
 }
 
 const perMinute = createLimiter(60, 60_000);

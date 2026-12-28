@@ -27,6 +27,7 @@ import { Route as AboutBotRouteImport } from './routes/about.bot'
 import { Route as AnswersIndexRouteImport } from './routes/answers.index'
 import { Route as AnswersSlugRouteImport } from './routes/answers.$slug'
 import { Route as AnswersFeedDotxmlRouteImport } from './routes/answers.feed[.]xml'
+import { Route as ApiBasketRouteImport } from './routes/api/basket'
 import { Route as ApiCaptureRouteImport } from './routes/api/capture'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -157,6 +158,11 @@ const AnswersSlugRoute = AnswersSlugRouteImport.update({
 const AnswersFeedDotxmlRoute = AnswersFeedDotxmlRouteImport.update({
   id: '/answers/feed.xml',
   path: '/answers/feed.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBasketRoute = ApiBasketRouteImport.update({
+  id: '/api/basket',
+  path: '/api/basket',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCaptureRoute = ApiCaptureRouteImport.update({
@@ -389,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/about/bot': typeof AboutBotRoute
   '/answers/$slug': typeof AnswersSlugRoute
   '/answers/feed.xml': typeof AnswersFeedDotxmlRoute
+  '/api/basket': typeof ApiBasketRoute
   '/api/capture': typeof ApiCaptureRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
@@ -447,6 +454,7 @@ export interface FileRoutesByTo {
   '/about/bot': typeof AboutBotRoute
   '/answers/$slug': typeof AnswersSlugRoute
   '/answers/feed.xml': typeof AnswersFeedDotxmlRoute
+  '/api/basket': typeof ApiBasketRoute
   '/api/capture': typeof ApiCaptureRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
@@ -509,6 +517,7 @@ export interface FileRoutesById {
   '/about/bot': typeof AboutBotRoute
   '/answers/$slug': typeof AnswersSlugRoute
   '/answers/feed.xml': typeof AnswersFeedDotxmlRoute
+  '/api/basket': typeof ApiBasketRoute
   '/api/capture': typeof ApiCaptureRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
@@ -571,6 +580,7 @@ export interface FileRouteTypes {
     | '/about/bot'
     | '/answers/$slug'
     | '/answers/feed.xml'
+    | '/api/basket'
     | '/api/capture'
     | '/api/check'
     | '/api/health'
@@ -629,6 +639,7 @@ export interface FileRouteTypes {
     | '/about/bot'
     | '/answers/$slug'
     | '/answers/feed.xml'
+    | '/api/basket'
     | '/api/capture'
     | '/api/check'
     | '/api/health'
@@ -690,6 +701,7 @@ export interface FileRouteTypes {
     | '/about/bot'
     | '/answers/$slug'
     | '/answers/feed.xml'
+    | '/api/basket'
     | '/api/capture'
     | '/api/check'
     | '/api/health'
@@ -751,6 +763,7 @@ export interface RootRouteChildren {
   AboutBotRoute: typeof AboutBotRoute
   AnswersSlugRoute: typeof AnswersSlugRoute
   AnswersFeedDotxmlRoute: typeof AnswersFeedDotxmlRoute
+  ApiBasketRoute: typeof ApiBasketRoute
   ApiCaptureRoute: typeof ApiCaptureRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -906,6 +919,13 @@ declare module '@tanstack/react-router' {
       path: '/answers/feed.xml'
       fullPath: '/answers/feed.xml'
       preLoaderRoute: typeof AnswersFeedDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/basket': {
+      id: '/api/basket'
+      path: '/api/basket'
+      fullPath: '/api/basket'
+      preLoaderRoute: typeof ApiBasketRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/capture': {
@@ -1276,6 +1296,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutBotRoute: AboutBotRoute,
   AnswersSlugRoute: AnswersSlugRoute,
   AnswersFeedDotxmlRoute: AnswersFeedDotxmlRoute,
+  ApiBasketRoute: ApiBasketRoute,
   ApiCaptureRoute: ApiCaptureRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiHealthRoute: ApiHealthRoute,

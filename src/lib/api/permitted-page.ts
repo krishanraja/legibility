@@ -1,9 +1,17 @@
 import { BOT_UA } from "@/config/product";
-import { isAllowedByRobots } from "./readability";
+import { isAllowedByRobots, usableRobots } from "./readability";
 import { NotPublicError, publicFetch } from "./public-fetch";
 
 export class RobotsDisallowedError extends Error {}
-export class RobotsUnavailableError extends Error {}
+export class RobotsUnavailableError extends Error {
+  /** The status the site answered with, left out when it gave no whole answer. */
+  constructor(
+    readonly status?: number,
+    cause?: unknown,
+  ) {
+    super(undefined, { cause });
+  }
+}
 export class IncompletePageError extends Error {}
 
 type Options = Omit<RequestInit, "redirect"> & { signal: AbortSignal };
@@ -28,42 +36,55 @@ async function readBody(res: Response, fatal = false): Promise<string> {
   }
 }
 
-// A policy with a broken agent record or with rules before any group
-// cannot establish permission. In particular, never let whitespace matching
-// consume the next line's directive as the value of an empty record.
-function usablePolicy(body: string) {
-  if (body.includes("\0")) return false;
-  let agent = false;
-  let sitemap = false;
-  let content = false;
-  for (const raw of body.split(/\r\n?|\n/)) {
-    const line = raw.replace(/#.*$/, "").trim();
-    if (!line) continue;
-    if (line.startsWith("<") || /^user-agent[ \t]*:[ \t]*$/i.test(line)) return false;
-    content = true;
-    if (/^user-agent[ \t]*:[ \t]*\S/i.test(line)) agent = true;
-    if (/^sitemap[ \t]*:[ \t]*\S/i.test(line)) sitemap = true;
-    if (!agent && /^(?:disallow|allow)[ \t]*:/i.test(line)) return false;
-  }
-  return !content || agent || sitemap;
-}
+/** The whole answer arrived, and it is not text we can read: too long, or not UTF-8. */
+const unreadable = (error: unknown) =>
+  error instanceof IncompletePageError ||
+  (error as { code?: string }).code === "ERR_ENCODING_INVALID_ENCODED_DATA";
 
-async function policy(origin: string, init: Options) {
+/**
+ * A site's robots.txt: its text, whether the site has one, and where it was read. `beforeRequest`
+ * is asked about every address before it is opened, and may throw to stop there.
+ */
+export async function readSettings(
+  origin: string,
+  init: Options,
+  beforeRequest?: (url: URL) => Promise<void>,
+) {
+  let url = `${origin}/robots.txt`;
+  const headers = new Headers(init.headers);
+  headers.set("accept", "text/plain,*/*;q=0.1");
+  let status: number;
   try {
-    const headers = new Headers(init.headers);
-    headers.set("accept", "text/plain,*/*;q=0.1");
-    const res = await publicFetch(origin + "/robots.txt", { ...init, headers });
-    if (res.status === 200) {
+    const res = await publicFetch(url, { ...init, headers }, async (next) => {
+      await beforeRequest?.(next);
+      url = next.origin + next.pathname;
+    });
+    status = res.status;
+    if (status === 200) {
       const body = await readBody(res, true);
-      if (usablePolicy(body)) return body;
+      if (usableRobots(body)) return { rules: body, file: true, url };
     } else {
       await res.body?.cancel();
-      if ([204, 404, 410].includes(res.status)) return "";
+      if ([204, 404, 410].includes(status)) return { rules: "", file: false, url };
     }
   } catch (error) {
     if (error instanceof NotPublicError) throw error;
+    throw new RobotsUnavailableError(unreadable(error) ? 200 : undefined, error);
   }
-  throw new RobotsUnavailableError();
+  throw new RobotsUnavailableError(status);
+}
+
+const policy = async (origin: string, init: Options) => (await readSettings(origin, init)).rules;
+
+/** How far we compare a page with a site's rules. Real sites need a small part of this. */
+const MOST_COMPARED = 20_000_000;
+
+/** Stop unless the site's rules let us open this page. */
+function permit(rules: string, { pathname, search }: URL) {
+  const page = pathname + search;
+  if ((rules.split("*").length - 1) * page.length > MOST_COMPARED)
+    throw new RobotsUnavailableError(200);
+  if (!isAllowedByRobots(rules, page, BOT_UA)) throw new RobotsDisallowedError();
 }
 
 /** Check a specific product path before handing it to the separate reader.
@@ -74,8 +95,7 @@ export async function assertPermitted(page: string) {
     signal: AbortSignal.timeout(4000),
     headers: { "user-agent": BOT_UA },
   });
-  if (!isAllowedByRobots(rules, url.pathname + url.search, BOT_UA))
-    throw new RobotsDisallowedError();
+  permit(rules, url);
 }
 
 /** Use one deadline and one policy per origin for this read only. Re-evaluate
@@ -92,8 +112,7 @@ export async function readPermittedPage(start: string, init: Options) {
     address = verified;
     const rules = policies.get(next.origin) ?? (await policy(next.origin, options));
     policies.set(next.origin, rules);
-    if (!isAllowedByRobots(rules, next.pathname + next.search, BOT_UA))
-      throw new RobotsDisallowedError();
+    permit(rules, next);
   });
   const contentType = response.headers.get("content-type");
   if (

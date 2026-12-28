@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- Krish typed "yes, build the instant basket check" on 28 December 2026. After seeing pictures of it he typed "Yes to all" to switching it on, opening the pull request and merging it once its checks pass. The box on the front page now tells the owner of any shop, on the spot and free, whether their website settings ask AI assistants to stay out of the basket or the checkout. It opens one file at the shop and saves nothing. Tried on 40 well-known retailers, it could answer for 22; the other 18 refused our program or did not answer, and their owners can paste the file in. Set beside the full tests of 26 December, it agreed at all 26 shops where the basket's address was known. The new front page with 31 tested shops has been live since 27 December 2026. The three things still missing on opening day are still missing: a person looking at the results by eye, a lawyer's read of publishing results about named shops, and a timer for the test shopper. (2026-12-28)
 - Krish typed "approve the database change and switch on the new front page" and then "Make everything easier to understand, not cryptic or smart arse in the slightest" on 27 December 2026. The database change is applied and the 31 results of 26 December are loaded; nobody can see them yet. Every page a shop owner sees is rewritten in plain words, and the switch is turned on in the code of this branch. The page opens when this branch is merged. Three things from our own list have not happened: a person looking at the results by eye, a lawyer's read of publishing results about named shops, and a timer for the test shopper. (2026-12-27)
 - The practice street, five made-up shops where an AI agent does a shopping errand with pretend money, opened at https://legibility.io/practice on 27 December 2026 with Krish's yes. It is in the menu, the footer, the sitemap and llms.txt. A reviewer who did not build it would judge an agent by its receipt, and four AI agents have done errands on it. Using it is practice and never counts as a trusted read. (2026-12-27)
 - Legibility has a proposed new business, and its first parts are in the main code, switched off, with Krish's yes of 27 December 2026 to merging them and putting them live. The proposal: Legibility sends its own AI shopper to online shops, records where it could and could not get on with buying, gives agents that record free, and charges a shop to see its own results beside its rivals'. Krish has not ruled on what counts as a success, the price or his goal. The shopper is in `legibility-worker` (pull request 30, merged 26 December 2026) and nothing runs it on a timer. It ran twice by hand that day: of 30 shops visited, 19 stopped it at the basket by their own rules for robots, the buy button was pressed at 5, and no checkout was reached. The free answer for agents, `can_buy`, and the drawn front page are built behind `LEGIBILITY_VISITS`, which is off; the deal checks are shut behind `LEGIBILITY_DEALS`. The shop record tables are applied and 26 December is stored ([the plan](../docs-internal/ai-shopper.md)). Open to everybody: the MCP server's 2026-07-28 revision, beside the older ones. (2026-12-26)
@@ -67,7 +68,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-27): Krish says whether this branch may be opened as a pull request and merged, which puts the new front page live.
+- Next (2026-12-28): watch five people who run a shop's online sales use the check on their own shop, and write down what each one did next.
 - **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
@@ -84,7 +85,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-27): holds.
+- North Star check (2026-12-28): holds.
 
 ## Read next
 

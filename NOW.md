@@ -36,9 +36,9 @@ Objection it answers: "AI product data is guesswork." Legibility returns `produc
 
 ## Where it is right now (as of 2026-12-28)
 
-<!-- north-star-state {"week_of":"2026-12-28","week_target":57,"current":0,"current_as_of":"2026-12-28","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, needs a new route.** Production agents making trusted reads this week: 0 against 57, 57 to go (external keys, measured 2026-12-28 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
+<!-- north-star-state {"week_of":"2026-12-28","week_target":57,"current":0,"current_as_of":"2026-12-29","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, needs a new route.** Production agents making trusted reads this week: 0 against 57, 57 to go (external keys, measured 2026-12-29 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
-<!-- production-counts {"as_of":"2026-12-28","week_of":"2026-12-28","weekly_builders":0,"trusted_reads_30d":0,"cached_under_0_0005_30d":0,"cached_share_pct":null} --> **Read for the sibling repositories (2026-12-28 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: unmeasured, because there were no trusted reads.
+<!-- production-counts {"as_of":"2026-12-29","week_of":"2026-12-28","weekly_builders":0,"trusted_reads_30d":0,"cached_under_0_0005_30d":0,"cached_share_pct":null} --> **Read for the sibling repositories (2026-12-29 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: unmeasured, because there were no trusted reads.
 
 Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app serves at legibility.io, but no card payment can complete and x402 is off.
 

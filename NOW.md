@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The README, API notes, llms.txt, docs pages, quality manual, internal readme, NOW and AGENTS guidance now describe the evidence record, the free tools, and the switches that stay off. (2026-12-29)
 - The front page, /check and a sample evidence pack now present Legibility as a dated record of what a shop page showed. Checkout stays closed. Named shops stay off the public pages. (2026-12-29)
 - Agents can call dispute_check and get_evidence over MCP, and the same work over REST at /api/v1/dispute_check and /api/v1/evidence. x402 stays parked. Product reads still need a key. (2026-12-29)
 - The product pivot is in this branch. The free dispute check, sealed captures, evidence packs, daily sealing behind a switch, named results behind a switch, and the 299 USD subscription behind configuration are built. The capture table is not applied in production. Daily sealing, named results and checkout stay off. (2026-12-29)

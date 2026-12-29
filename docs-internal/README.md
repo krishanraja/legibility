@@ -5,18 +5,16 @@ first, then jump to the role document that matches your task.
 
 ## What Legibility is
 
-Legibility has two entry points. A commercial owner can check whether a machine
-can read a homepage and save the finding. The public `/readability` index and
-`/why` pages put that finding in context. A homepage check does not establish
-coverage of a catalogue or inclusion in an assistant's recommendations.
+Legibility keeps a dated record of what a shop page showed. The free check at
+`/check` compares what a person could read with what an agent could take. A
+sample pack is at `/sample`. Named shop results stay off until a lawyer has
+read that plan.
 
-Developers and agents use a separate worker through REST or MCP to look up
-products. A URL, GTIN or fuzzy name can yield a typed product, field confidence
-and cost. A lookup can also return no product. Independent agent payment is
-a goal. The local x402 tests simulate test payments only.
+Developers and agents can also look up products through REST or MCP. A URL,
+GTIN or fuzzy name can yield a typed product, field confidence and cost. A
+lookup can also return no product. Pay-per-call over x402 is parked.
 
-**What every task here serves:** outside production agents making trusted
-reads every week. The target and deadline are in
+**What every task here serves:** paid evidence-record subscriptions. The target and deadline are in
 [../docs/NORTH_STAR.md](../docs/NORTH_STAR.md). The current reading and the next step are in [../NOW.md](../NOW.md).
 
 **Status (2026-12-21): live and in private beta** at https://legibility.io.

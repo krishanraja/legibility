@@ -4,7 +4,9 @@ Legibility keeps a dated record of what an online shop page showed. The free che
 
 ## The free dispute readiness check
 
-Enter a public product page or terms page at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page. It compares visible price, stock, shipping, returns and checkout words with the page's JSON-LD and product tags. One sealed snapshot is free. The pack shows the hash, the outside timestamp, and how to check both. It does not prove that a buyer agreed to the terms.
+Enter a public product page or terms page at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page. It compares visible price, stock, shipping, returns and checkout words with the page's JSON-LD and product tags. One sealed snapshot is free. The pack shows the hash, the outside timestamp, and how to check both. It does not prove that a buyer agreed to the terms. A made-up sample is at https://legibility.io/sample.
+
+An agent can run the same check with no key: POST https://legibility.io/api/v1/dispute_check with `{ "url": "https://shop.example/lamp" }`, or the dispute_check tool over MCP. Read a kept pack with GET https://legibility.io/api/v1/evidence/<id> or the get_evidence tool. Pay-per-call over x402 is parked.
 
 ## Can AI assistants buy from a shop?
 

@@ -34,7 +34,7 @@ const sections = [
       ["Errors", "/docs/errors"],
     ],
   ],
-  ["Agents", [["MCP + x402", "/docs/mcp"]]],
+  ["Agents", [["MCP", "/docs/mcp"]]],
 ] as const;
 
 function Contents() {

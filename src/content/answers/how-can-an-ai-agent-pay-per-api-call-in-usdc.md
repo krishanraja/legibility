@@ -71,7 +71,7 @@ Treat the quote you receive as authoritative rather than a number from documenta
 
 ## The API key alternative
 
-If a human sets the agent up, an API key may be simpler. Create an `lgk_` key in the dashboard and send it as `Authorization: Bearer lgk_...`. The free plan includes 1,000 trusted reads a month with a hard stop, and a call that returns nothing trusted is not billed. Plans are listed on the [home page](/#pricing), and the payment protocol is documented at [MCP and x402](/docs/mcp).
+If a human sets the agent up, an API key may be simpler. Create an `lgk_` key in the dashboard and send it as `Authorization: Bearer lgk_...`. The free plan includes 1,000 trusted reads a month with a hard stop, and a call that returns nothing trusted is not billed. Plans are listed on the [home page](/#pricing), and the MCP server is documented at [MCP](/docs/mcp). Pay-per-call is parked.
 
 ## FAQ
 

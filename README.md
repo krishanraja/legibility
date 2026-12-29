@@ -5,7 +5,9 @@ stock, shipping, return policy and checkout terms, both as a person could read t
 shopping agent could take them from the page's own data. At `/check` anybody can paste a product
 or terms page, see those two views side by side, and keep one free sealed snapshot. Each snapshot
 has a content hash and a DigiCert RFC 3161 timestamp. The evidence pack is for a dispute or an
-audit. It does not prove that a buyer agreed to the terms.
+audit. It does not prove that a buyer agreed to the terms. A sample pack is at `/sample`.
+Agents can run the same check with `dispute_check` and read a kept pack with `get_evidence`,
+over MCP or at `/api/v1/dispute_check` and `/api/v1/evidence/<id>`. Those two calls need no key.
 
 The older homepage readiness check, the shopper tests, and the product API remain. x402 pay-per-call
 is parked, not deleted. Named shop results stay off until a lawyer has read that plan.
@@ -14,11 +16,11 @@ is parked, not deleted. Named shop results stay off until a lawyer has read that
 in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's reading, the gap and the one next step
 are in [`NOW.md`](./NOW.md).
 
-**Status: live, private beta.** App at https://legibility.io. The free dispute check can run once
-the capture table is applied. Daily sealing, named shop results, and the 299 USD subscription stay
-behind switches. No card payment can complete until the Stripe account can charge. x402 reports
-`off` in `/api/health` and is parked. The former hosts `onplinth.io`, `plinth-tan.vercel.app` and
-`plinth.sh` are dead: use the URL above.
+**Status: in this repository, not all of it live yet.** App at https://legibility.io. The free
+dispute check can keep a seal only after the capture table is applied. Daily sealing, named shop
+results, and the 299 USD subscription stay behind switches. Checkout is hidden until card payments
+can complete. x402 reports `off` in `/api/health` and is parked. The former hosts `onplinth.io`,
+`plinth-tan.vercel.app` and `plinth.sh` are dead: use the URL above.
 
 ## Scope of the reader
 

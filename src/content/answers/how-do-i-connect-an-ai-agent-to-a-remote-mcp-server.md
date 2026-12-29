@@ -99,7 +99,7 @@ A `tools/call` needs an API key sent as `Authorization: Bearer lgk_...`. Without
 
 ## Finding the server in the first place
 
-An agent or a registry can read `https://legibility.io/.well-known/mcp.json`, which states the endpoint, the transport, that discovery is free, both auth methods, and the tool list. The same facts are in plain text at [llms.txt](/llms.txt), and the reference page is [MCP and x402](/docs/mcp).
+An agent or a registry can read `https://legibility.io/.well-known/mcp.json`, which states the endpoint, the transport, that discovery is free, both auth methods, and the tool list. The same facts are in plain text at [llms.txt](/llms.txt), and the reference page is [MCP](/docs/mcp).
 
 ## FAQ
 

@@ -23,7 +23,7 @@ Legibility is an independent, time-stamped witness of what an online shop page s
 
 ## Who it is for and why it matters for Mindmake
 
-Two buyers, per the repo. The front page is "written for a commercial buyer, not a developer": the commercial owner of a catalogue whose site AI assistants cannot read, so the assistant answers from a marketplace or a competitor and the brand never sees the visit (`docs/gtm/README.md`; `public/llms.txt`). The API is for developers building agents that need product facts they can gate on (`README.md`). The North Star is paid evidence-record subscriptions (`docs/NORTH_STAR.md`). Pay-per-call is parked.
+The buyer is a payments, fraud or operations lead at a mid-sized or large retailer that is not on Shopify, and the people who answer card disputes for them. The API is also for agents and dispute platforms that need a dated record. The North Star is paid evidence-record subscriptions (`docs/NORTH_STAR.md`). Pay-per-call is parked.
 
 What it proves for Mindmake: Krish sees a shift (assistants reading pages instead of people) and makes it measurable while it still counts, with every published figure carrying its method and its limits. Angles a writer can use:
 

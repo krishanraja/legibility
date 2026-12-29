@@ -10,9 +10,15 @@ cover the schedule, read evidence and rollback.
 - **MCP** for agents: `POST /api/mcp` (JSON-RPC 2.0). Discovery is free. Each trusted product call counts against the plan.
 
 REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_product`,
-`report_outcome` and `can_buy`. MCP exposes `read_product`, `resolve_product` and `can_buy`; `compare_products` and
-`brief_product` are REST-only for now (they compose `read_product`, so MCP parity is a thin
-follow-up when an agent needs them). `report_outcome` is REST-only and never billed.
+`report_outcome`, `can_buy`, `dispute_check` and `evidence`. MCP exposes `dispute_check`,
+`get_evidence`, `read_product`, `resolve_product` and `can_buy`. `compare_products` and
+`brief_product` are REST-only. `report_outcome` is REST-only and never billed.
+
+`dispute_check` and `get_evidence` are free and need no key. `dispute_check` takes one public
+shop page and returns what a person could read, what an agent could take, and the robots.txt
+result. When the outside clock answers, it also returns an evidence id. `get_evidence` returns
+that pack. Neither call says a buyer agreed to the terms. A seal can be kept only after the
+capture table is applied.
 
 Built and switched off: `seal_page`, `check_sale` and a sealed `receipt` on every read
 ([shop-record.md](./shop-record.md)).

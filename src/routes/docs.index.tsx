@@ -46,7 +46,11 @@ export const Route = createFileRoute("/docs/")({
             "/docs/api/resolve-product",
             "Find a candidate by name and check the match.",
           ],
-          ["MCP and x402", "/docs/mcp", "Connect an agent by key and explore testnet payments."],
+          [
+            "MCP",
+            "/docs/mcp",
+            "Connect an agent. Evidence tools are free. Product reads need a key.",
+          ],
           [
             "More REST calls",
             "/docs/api/read-product#additional-tools",

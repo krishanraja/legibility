@@ -6,9 +6,9 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/docs/mcp")({
   head: () => ({
     meta: pageMeta({
-      title: "MCP server and x402 · Legibility",
+      title: "MCP server · Legibility",
       description:
-        "Connect an agent to Legibility over MCP: the tool list the server serves, API key auth, x402 per-call payment on testnet and the discovery manifest. Discovery is free.",
+        "Connect an agent to Legibility over MCP: the free evidence tools, the product tools, API key auth, and the discovery manifest. Discovery is free. Pay-per-call is parked.",
       path: "/docs/mcp",
     }),
   }),

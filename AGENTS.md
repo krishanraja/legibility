@@ -16,8 +16,8 @@ This repository's North Star is [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md): an a
 **The outcome every session here serves:** paid evidence-record subscriptions. x402 pay-per-call is parked.
 The target and deadline are in [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md). This week's reading, the gap to this week's rung and the one next step are in
 [`NOW.md`](NOW.md); what is stuck, and whose move it is, is in
-[`docs/OUTSTANDING.md`](docs/OUTSTANDING.md). Take the step that puts an outside agent on the API before
-any other work.
+[`docs/OUTSTANDING.md`](docs/OUTSTANDING.md). Take the step that lets a shop or a dispute platform keep and check a sealed record before
+any other work. Do not turn on daily sealing, named shop results, or the 299 USD checkout without Krish.
 
 ## Cursor Cloud specific instructions
 

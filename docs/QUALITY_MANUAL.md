@@ -1,6 +1,6 @@
 # Quality manual
 
-**What this repository makes.** The site, dashboard, REST API and MCP server of [legibility.io](https://legibility.io). They tell a site owner whether a machine can read a homepage, and give a software agent the facts of one product. The engine that reads product pages is a separate repository, `legibility-worker`.
+**What this repository makes.** The site, dashboard, REST API and MCP server of [legibility.io](https://legibility.io). They keep a dated record of what a shop page showed, and they still give a software agent the facts of one product. The engine that reads product pages is a separate repository, `legibility-worker`.
 
 **What 11 out of 10 means.** One person writes down the title, brand, currency, price and stock of 200 live product pages from shops customers ask about. The same day the live API reads all 200. Every accepted answer is right, with a lower confidence bound of at least 95%, and the share refused is published beside it. A second reader agrees with the public index on all 20 sites. Any miss joins the evaluation set. This test is a proposal; Krish has not set it.
 

@@ -20,6 +20,8 @@ import {
   mcpManifest,
   overclaims,
   CAN_BUY,
+  DISPUTE_CHECK,
+  GET_EVIDENCE,
   listedTools,
   toolCallResult,
 } from "./mcp-tools";
@@ -126,8 +128,15 @@ describe("A7: the tools", () => {
 
   it("offers the shopper's answer only while its switch is on, and never beside the deal checks", () => {
     const names = (open: Parameters<typeof listedTools>[0]) => listedTools(open).map((t) => t.name);
-    expect(names({ saleAnswer: false, deals: false })).toEqual(["read_product", "resolve_product"]);
+    expect(names({ saleAnswer: false, deals: false })).toEqual([
+      "dispute_check",
+      "get_evidence",
+      "read_product",
+      "resolve_product",
+    ]);
     expect(names({ saleAnswer: true, deals: false, visits: true })).toEqual([
+      "dispute_check",
+      "get_evidence",
       "read_product",
       "resolve_product",
       "check_sale",
@@ -141,7 +150,7 @@ describe("A7: the tools", () => {
   });
 
   it("the overclaim lint passes on every description, and fails on each banned claim", () => {
-    for (const t of [...TOOLS, CAN_BUY])
+    for (const t of [...TOOLS, CAN_BUY, DISPUTE_CHECK, GET_EVIDENCE])
       expect(overclaims(`${t.title} ${t.description}`)).toEqual([]);
     expect(overclaims(mcpManifest(null).description)).toEqual([]);
     const serverJson = JSON.parse(readFileSync(resolve(ROOT, "server.json"), "utf8"));
@@ -220,11 +229,15 @@ describe("A6: the discovery document", () => {
     expect("contact" in mcpManifest(null)).toBe(false);
     const m = mcpManifest(null);
     expect(m.mcp.endpoint).toBe(MCP_URL);
-    expect(m.mcp.tools).toEqual(
-      TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description })),
-    );
+    expect(m.mcp.tools.map((t) => t.name)).toEqual([
+      "dispute_check",
+      "get_evidence",
+      ...TOOLS.map((t) => t.name),
+    ]);
     expect(JSON.stringify(m)).not.toContain("@");
     expect(mcpManifest(null, { visits: true }).mcp.tools.map((t) => t.name)).toEqual([
+      "dispute_check",
+      "get_evidence",
       ...TOOLS.map((t) => t.name),
       "can_buy",
     ]);

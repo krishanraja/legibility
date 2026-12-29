@@ -68,6 +68,7 @@ import { Route as ApiV1Check_dealRouteImport } from './routes/api/v1/check_deal'
 import { Route as ApiV1Check_saleRouteImport } from './routes/api/v1/check_sale'
 import { Route as ApiV1Check_termsRouteImport } from './routes/api/v1/check_terms'
 import { Route as ApiV1Compare_productsRouteImport } from './routes/api/v1/compare_products'
+import { Route as ApiV1Dispute_checkRouteImport } from './routes/api/v1/dispute_check'
 import { Route as ApiV1Read_productRouteImport } from './routes/api/v1/read_product'
 import { Route as ApiV1Report_outcomeRouteImport } from './routes/api/v1/report_outcome'
 import { Route as ApiV1Resolve_productRouteImport } from './routes/api/v1/resolve_product'
@@ -75,6 +76,7 @@ import { Route as ApiV1Seal_pageRouteImport } from './routes/api/v1/seal_page'
 import { Route as DocsApiReadProductRouteImport } from './routes/docs.api.read-product'
 import { Route as DocsApiResolveProductRouteImport } from './routes/docs.api.resolve-product'
 import { Route as ApiInternalGrowthExportRouteImport } from './routes/api/internal/growth/export'
+import { Route as ApiV1EvidenceIdRouteImport } from './routes/api/v1/evidence.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -378,6 +380,11 @@ const ApiV1Compare_productsRoute = ApiV1Compare_productsRouteImport.update({
   path: '/api/v1/compare_products',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1Dispute_checkRoute = ApiV1Dispute_checkRouteImport.update({
+  id: '/api/v1/dispute_check',
+  path: '/api/v1/dispute_check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1Read_productRoute = ApiV1Read_productRouteImport.update({
   id: '/api/v1/read_product',
   path: '/api/v1/read_product',
@@ -411,6 +418,11 @@ const DocsApiResolveProductRoute = DocsApiResolveProductRouteImport.update({
 const ApiInternalGrowthExportRoute = ApiInternalGrowthExportRouteImport.update({
   id: '/api/internal/growth/export',
   path: '/api/internal/growth/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1EvidenceIdRoute = ApiV1EvidenceIdRouteImport.update({
+  id: '/api/v1/evidence/$id',
+  path: '/api/v1/evidence/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -472,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/check_terms': typeof ApiV1Check_termsRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
+  '/api/v1/dispute_check': typeof ApiV1Dispute_checkRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
@@ -480,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/api/internal/growth/export': typeof ApiInternalGrowthExportRoute
+  '/api/v1/evidence/$id': typeof ApiV1EvidenceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -537,6 +551,7 @@ export interface FileRoutesByTo {
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/check_terms': typeof ApiV1Check_termsRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
+  '/api/v1/dispute_check': typeof ApiV1Dispute_checkRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
@@ -545,6 +560,7 @@ export interface FileRoutesByTo {
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/api/internal/growth/export': typeof ApiInternalGrowthExportRoute
+  '/api/v1/evidence/$id': typeof ApiV1EvidenceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -606,6 +622,7 @@ export interface FileRoutesById {
   '/api/v1/check_sale': typeof ApiV1Check_saleRoute
   '/api/v1/check_terms': typeof ApiV1Check_termsRoute
   '/api/v1/compare_products': typeof ApiV1Compare_productsRoute
+  '/api/v1/dispute_check': typeof ApiV1Dispute_checkRoute
   '/api/v1/read_product': typeof ApiV1Read_productRoute
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
@@ -614,6 +631,7 @@ export interface FileRoutesById {
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/api/internal/growth/export': typeof ApiInternalGrowthExportRoute
+  '/api/v1/evidence/$id': typeof ApiV1EvidenceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -675,6 +693,7 @@ export interface FileRouteTypes {
     | '/api/v1/check_sale'
     | '/api/v1/check_terms'
     | '/api/v1/compare_products'
+    | '/api/v1/dispute_check'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
@@ -683,6 +702,7 @@ export interface FileRouteTypes {
     | '/docs/api/resolve-product'
     | '/dashboard/'
     | '/api/internal/growth/export'
+    | '/api/v1/evidence/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -740,6 +760,7 @@ export interface FileRouteTypes {
     | '/api/v1/check_sale'
     | '/api/v1/check_terms'
     | '/api/v1/compare_products'
+    | '/api/v1/dispute_check'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
@@ -748,6 +769,7 @@ export interface FileRouteTypes {
     | '/docs/api/resolve-product'
     | '/dashboard'
     | '/api/internal/growth/export'
+    | '/api/v1/evidence/$id'
   id:
     | '__root__'
     | '/'
@@ -808,6 +830,7 @@ export interface FileRouteTypes {
     | '/api/v1/check_sale'
     | '/api/v1/check_terms'
     | '/api/v1/compare_products'
+    | '/api/v1/dispute_check'
     | '/api/v1/read_product'
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
@@ -816,6 +839,7 @@ export interface FileRouteTypes {
     | '/docs/api/resolve-product'
     | '/_authenticated/dashboard/'
     | '/api/internal/growth/export'
+    | '/api/v1/evidence/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -864,11 +888,13 @@ export interface RootRouteChildren {
   ApiV1Check_saleRoute: typeof ApiV1Check_saleRoute
   ApiV1Check_termsRoute: typeof ApiV1Check_termsRoute
   ApiV1Compare_productsRoute: typeof ApiV1Compare_productsRoute
+  ApiV1Dispute_checkRoute: typeof ApiV1Dispute_checkRoute
   ApiV1Read_productRoute: typeof ApiV1Read_productRoute
   ApiV1Report_outcomeRoute: typeof ApiV1Report_outcomeRoute
   ApiV1Resolve_productRoute: typeof ApiV1Resolve_productRoute
   ApiV1Seal_pageRoute: typeof ApiV1Seal_pageRoute
   ApiInternalGrowthExportRoute: typeof ApiInternalGrowthExportRoute
+  ApiV1EvidenceIdRoute: typeof ApiV1EvidenceIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1286,6 +1312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1Compare_productsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/dispute_check': {
+      id: '/api/v1/dispute_check'
+      path: '/api/v1/dispute_check'
+      fullPath: '/api/v1/dispute_check'
+      preLoaderRoute: typeof ApiV1Dispute_checkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/read_product': {
       id: '/api/v1/read_product'
       path: '/api/v1/read_product'
@@ -1333,6 +1366,13 @@ declare module '@tanstack/react-router' {
       path: '/api/internal/growth/export'
       fullPath: '/api/internal/growth/export'
       preLoaderRoute: typeof ApiInternalGrowthExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/evidence/$id': {
+      id: '/api/v1/evidence/$id'
+      path: '/api/v1/evidence/$id'
+      fullPath: '/api/v1/evidence/$id'
+      preLoaderRoute: typeof ApiV1EvidenceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1445,11 +1485,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1Check_saleRoute: ApiV1Check_saleRoute,
   ApiV1Check_termsRoute: ApiV1Check_termsRoute,
   ApiV1Compare_productsRoute: ApiV1Compare_productsRoute,
+  ApiV1Dispute_checkRoute: ApiV1Dispute_checkRoute,
   ApiV1Read_productRoute: ApiV1Read_productRoute,
   ApiV1Report_outcomeRoute: ApiV1Report_outcomeRoute,
   ApiV1Resolve_productRoute: ApiV1Resolve_productRoute,
   ApiV1Seal_pageRoute: ApiV1Seal_pageRoute,
   ApiInternalGrowthExportRoute: ApiInternalGrowthExportRoute,
+  ApiV1EvidenceIdRoute: ApiV1EvidenceIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

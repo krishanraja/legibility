@@ -29,7 +29,7 @@ export const SERVER_INFO = {
 
 /** Guidance a client may hand its model, from server/discover. */
 export const INSTRUCTIONS =
-  "Read one product from a public page address, a barcode or a name. Check the match, the source and the time of the reading. A null product means nothing was safe to return. Confirm price and stock with the seller before buying.";
+  "Check one public shop page: compare what a person could read with what an agent could take, and keep the evidence id if a seal comes back. Read a kept pack with get_evidence. A product read still needs a key. A null product means nothing was safe to return. Confirm price and stock with the seller before buying.";
 
 /** The same, once deals can be checked. */
 export const DEAL_INSTRUCTIONS =
@@ -134,7 +134,7 @@ const SCOPE =
 const HONEST_NULL =
   "At the default 0.7 trust gate, a miss returns product: null and uses no trusted read. Access and verification failures can return tool errors.";
 const PAYMENT =
-  "Send a Legibility API key or, when the server has payments switched on, pay per call in USDC over x402 on Base Sepolia (testnet).";
+  "Send a Legibility API key. Pay-per-call over x402 on Base Sepolia testnet is parked and is not a way to pay today.";
 
 export const TOOLS = [
   {
@@ -269,10 +269,67 @@ export const CAN_BUY = {
  * What tools/list answers. Once deals can be checked, that is what this server is for: the product
  * reads still answer an account that uses them, and are no longer offered to a new one.
  */
+/** Free evidence tools. They need no key. A seal is kept only when the outside clock answers. */
+export const DISPUTE_CHECK = {
+  name: "dispute_check",
+  title: "Check a shop page for a dispute",
+  description:
+    'Supply one public product page or terms page. Returns what a person could read, what an agent could take, whether those match for price, item and terms, and the robots.txt result. When the outside clock answers, the reply includes an evidence id. Free, with no key. Example: {"url":"https://shop.example/lamp"}. The record does not show that a buyer agreed to the terms.',
+  inputSchema: {
+    type: "object",
+    properties: {
+      url: {
+        type: "string",
+        maxLength: 4096,
+        description: "Public HTTP or HTTPS shop page. Omit private links and sign-in details.",
+      },
+    },
+    required: ["url"],
+    additionalProperties: false,
+  },
+  annotations: {
+    title: "Check a shop page for a dispute",
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: true,
+  },
+} as const;
+
+export const GET_EVIDENCE = {
+  name: "get_evidence",
+  title: "Read a kept evidence pack",
+  description:
+    'Supply the evidence id from a dispute check. Returns the sealed facts, the hash, the time, and the steps to check the pack without Legibility. Free, with no key. An unknown id returns not_found. Example: {"id":"abcdefghijklmnopqrstuv"}.',
+  inputSchema: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        maxLength: 64,
+        description: "The evidence id from a dispute check.",
+      },
+    },
+    required: ["id"],
+    additionalProperties: false,
+  },
+  annotations: {
+    title: "Read a kept evidence pack",
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
+} as const;
+
 export const listedTools = (open: { saleAnswer: boolean; deals: boolean; visits?: boolean }) =>
   open.deals
     ? [CHECK_TERMS, CHECK_DEAL]
-    : [...TOOLS, ...(open.saleAnswer ? [CHECK_SALE] : []), ...(open.visits ? [CAN_BUY] : [])];
+    : [
+        DISPUTE_CHECK,
+        GET_EVIDENCE,
+        ...TOOLS,
+        ...(open.saleAnswer ? [CHECK_SALE] : []),
+        ...(open.visits ? [CAN_BUY] : []),
+      ];
 
 function isNullableString(v: unknown) {
   return v === undefined || v === null || typeof v === "string";
@@ -369,7 +426,7 @@ export function mcpManifest(contact: string | null, open: { visits?: boolean } =
     name: "legibility",
     display_name: "Legibility",
     description:
-      "Product data for agents. Read a public URL or GTIN, or search by name. Check the match, source and observation time. Confirm offer terms with the seller. A miss returns a null product.",
+      "A dated record of what a shop page showed, plus product reads for agents. Check a page, then read the evidence pack. Confirm offer terms with the seller.",
     homepage: APP_ORIGIN,
     documentation: `${APP_ORIGIN}/docs/mcp`,
     mcp: {
@@ -391,11 +448,13 @@ export function mcpManifest(contact: string | null, open: { visits?: boolean } =
             "Optional testnet payments. Without a valid key, tools/call returns 401 when disabled or a 402 payment request when enabled.",
         },
       ],
-      tools: [...TOOLS, ...(open.visits ? [CAN_BUY] : [])].map((t) => ({
-        name: t.name,
-        title: t.title,
-        description: t.description,
-      })),
+      tools: [DISPUTE_CHECK, GET_EVIDENCE, ...TOOLS, ...(open.visits ? [CAN_BUY] : [])].map(
+        (t) => ({
+          name: t.name,
+          title: t.title,
+          description: t.description,
+        }),
+      ),
     },
     rest_api: {
       base_url: `${APP_ORIGIN}/api/v1`,
@@ -404,7 +463,8 @@ export function mcpManifest(contact: string | null, open: { visits?: boolean } =
     pricing: {
       free_tier: "1000 trusted reads per month, no card, hard stop",
       paid_tiers: `see ${APP_ORIGIN}/docs/quickstart and ${APP_ORIGIN}#pricing`,
-      per_call: "x402 on Base Sepolia (testnet)",
+      per_call: "x402 is parked. Product reads use an API key.",
+      evidence: "dispute_check and get_evidence are free and need no key.",
     },
     ...(contact ? { contact } : {}),
   };

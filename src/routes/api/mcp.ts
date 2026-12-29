@@ -275,6 +275,33 @@ async function answer(request: Request, message: Message): Promise<Response> {
           throw e;
         }
       }
+      if (name === "dispute_check") {
+        const { handleDisputeCheck } = await import("@/lib/api/dispute-check.server");
+        const url = args && typeof args === "object" && "url" in args ? args.url : undefined;
+        const response = await handleDisputeCheck(
+          new Request(request.url, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-forwarded-for": request.headers.get("x-forwarded-for") ?? "",
+            },
+            body: JSON.stringify({ url }),
+          }),
+        );
+        const said = await response.text();
+        return toolResult(id, said, response.status !== 200);
+      }
+      if (name === "get_evidence") {
+        const { readEvidencePack } = await import("@/lib/api/evidence-tools.server");
+        const evidenceId = args && typeof args === "object" && "id" in args ? args.id : undefined;
+        try {
+          const got = await readEvidencePack(evidenceId);
+          return toolResult(id, JSON.stringify(got.body), got.status !== 200);
+        } catch (e) {
+          if (e instanceof LookupUnavailable) return unavailable(id);
+          throw e;
+        }
+      }
       if (name !== "read_product" && name !== "resolve_product") {
         return rpcError(id, -32602, "Unknown tool. Use tools/list to see available tools.");
       }

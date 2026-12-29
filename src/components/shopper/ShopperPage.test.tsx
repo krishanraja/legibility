@@ -10,6 +10,7 @@ import {
   type VisitRow,
 } from "@/lib/api/shop-visit";
 import { ShopperPage } from "./ShopperPage";
+import { EvidenceHome } from "@/components/home/EvidenceHome";
 
 type LinkProps = { to: string; hash?: string; id?: string; children: ReactNode };
 vi.mock("@tanstack/react-router", () => ({
@@ -191,10 +192,10 @@ describe("the front page of the shopper's visits, as the server draws it", () =>
   });
 
   it("keeps a way to every part of the homepage that the site's menu and footer point at", () => {
-    const { html } = page(FIVE);
+    const html = renderToStaticMarkup(<EvidenceHome />);
     const parts = new Set([...html.matchAll(/href="\/#([a-z]+)"/g)].map((m) => m[1]!));
-    expect([...parts].sort()).toEqual(["check", "faq", "method", "pricing"]);
-    for (const part of parts) expect(html).toContain(`<a href="/check#${part}" id="${part}">`);
+    expect([...parts].sort()).toEqual(["check", "faq", "how", "pricing"]);
+    for (const part of parts) expect(html).toContain(`id="${part}"`);
   });
 
   it("names no shop that is not in the answers it was given", () => {

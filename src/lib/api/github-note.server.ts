@@ -6,6 +6,7 @@ import { APP_ORIGIN } from "@/config/product";
 
 const ISSUER = "https://token.actions.githubusercontent.com";
 const REPOSITORY = "krishanraja/legibility-worker";
+const APP_REPOSITORY = "krishanraja/legibility";
 
 const header = z.object({ alg: z.literal("RS256"), kid: z.string() });
 const claims = z.object({
@@ -17,6 +18,10 @@ const claims = z.object({
   event_name: z.enum(["schedule", "workflow_dispatch"]),
   nbf: z.number(),
   exp: z.number(),
+});
+const sealClaims = claims.extend({
+  repository: z.literal(APP_REPOSITORY),
+  job_workflow_ref: z.literal(`${APP_REPOSITORY}/.github/workflows/seal-daily.yml@refs/heads/main`),
 });
 const keySet = z.object({
   keys: z.array(z.looseObject({ kid: z.string(), kty: z.literal("RSA") })),
@@ -35,15 +40,18 @@ async function gitHubKeys(now: number): Promise<Keys> {
   return held.keys;
 }
 
-/** True only for a note GitHub signed for the record job on main, now. */
-export async function isRecordJob(authorization: string | null, now = Date.now()) {
+async function signedJob(
+  authorization: string | null,
+  now: number,
+  parse: (value: unknown) => { nbf: number; exp: number },
+) {
   const token = /^Bearer ([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(authorization ?? "");
   if (!token) return false;
   const [, head, body, signature] = token;
   try {
     const read = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString()) as unknown;
     const { kid } = header.parse(read(head));
-    const said = claims.parse(read(body));
+    const said = parse(read(body));
     const seconds = now / 1000;
     if (said.nbf > seconds + 60 || said.exp < seconds) return false;
     const jwk = (await gitHubKeys(now)).find((key) => key.kid === kid);
@@ -59,4 +67,14 @@ export async function isRecordJob(authorization: string | null, now = Date.now()
   } catch {
     return false;
   }
+}
+
+/** True only for a note GitHub signed for the record job on main, now. */
+export async function isRecordJob(authorization: string | null, now = Date.now()) {
+  return signedJob(authorization, now, (value) => claims.parse(value));
+}
+
+/** True only for a note GitHub signed for this app's daily seal job on main, now. */
+export async function isSealJob(authorization: string | null, now = Date.now()) {
+  return signedJob(authorization, now, (value) => sealClaims.parse(value));
 }

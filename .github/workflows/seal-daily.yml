@@ -1,0 +1,33 @@
+name: Daily shop seal
+
+# Seals the starter set of shop terms pages once a day. The app refuses the work unless
+# LEGIBILITY_DAILY_SEAL is on, and this workflow does nothing unless the repository variable
+# of the same name is on. Named results stay off every public page until a lawyer has read
+# the plan.
+
+on:
+  schedule:
+    - cron: "20 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: daily-shop-seal
+  cancel-in-progress: false
+
+jobs:
+  seal:
+    if: vars.LEGIBILITY_DAILY_SEAL == 'on'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the app to seal today's pages
+        run: |
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://legibility.io" | jq -r .value)
+          curl -sS -X POST "https://legibility.io/api/internal/seal-daily" \
+            -H "authorization: Bearer $token" \
+            -H "content-type: application/json" \
+            --fail-with-body

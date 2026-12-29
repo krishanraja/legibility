@@ -2,58 +2,41 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-10-18
+Last verified: 2026-12-29
 
-> By March 2027, more of Legibility's revenue comes from agents paying per call in USDC on mainnet than from human sign-ups, and a hundred production agents depend on it every week.
+> By March 2027, Legibility's main revenue is paid evidence-record subscriptions: shops and their advisers pay for an independent, time-stamped record of what a shop page showed an AI shopping agent.
 
-Set by Krish on 18 October 2026. It is not reached yet. It is what every session in this repository works toward.
+Set by Krish on 29 December 2026, replacing the 18 October 2026 aim of agents paying per call. Pay-per-call in USDC (x402) is parked, not deleted. The new aim is not reached yet. It is what every session in this repository works toward.
 
-Its weekly measure stays the trusted-reads North Star metric in [`docs/KILL-CRITERIA.md`](KILL-CRITERIA.md).
+Ruling (Krish, 2026-12-29): Legibility becomes an independent, time-stamped witness of what online shops showed AI shopping agents, sold as evidence for disputes and audits.
 
-Serves: the goal "He owns a group of companies built to last for generations", which is one of Krish's goals (they are kept in ai-harness `state/goals.yaml`). Legibility, a service that gives AI tools product facts they can trust, is one of Krish's four smaller products, which have to run by themselves. The goal comes from this line of his Ikigai, which is his written purpose, in his own words: "What the company is worth, sold or held."
+Serves: the goal "He owns a group of companies built to last for generations", which is one of Krish's goals (they are kept in ai-harness `state/goals.yaml`). Legibility, a service that keeps a dated record of what a shop page showed, is one of Krish's four smaller products, which have to run by themselves. The goal comes from this line of his Ikigai, which is his written purpose, in his own words: "What the company is worth, sold or held."
 
-Job: sell product facts to AI tools, with a small charge for each question asked, without asking Krish for anything.
+Job: sell sealed evidence of what a shop page showed, on a monthly subscription, without asking Krish for anything once payments can complete.
 
 ## The number
 
-**Production agents making trusted reads this week**: 1,000 by 29 March 2027, on a front-loaded weekly ladder. Checkpoints: 16 Nov 2026: 9; 14 Dec 2026: 32; 11 Jan 2027: 95; 8 Feb 2027: 242; 29 Mar 2027: 1,000.
+**Paid evidence-record subscriptions**: the count of accounts with an active evidence plan. The first reading cannot be taken until the subscription table is applied and a payment can complete. Until then the number is unmeasured, which is U4.
 
 ```yaml north-star-metric
-metric: "Production agents making trusted reads this week"
+metric: "Paid evidence-record subscriptions"
 unit: count
 direction: up
-target: 1000
+target: 30
 deadline: 2027-03-29
 ladder_shape: front-loaded
-source: "Supabase legibility: usage_events by API key, trusted reads only, excluding Krish's own keys"
+source: "Supabase legibility: evidence_plans with status active, excluding Krish's own accounts"
 status: active
 ladder:
-  - [2026-10-26, 1]
-  - [2026-11-02, 3]
-  - [2026-11-09, 6]
-  - [2026-11-16, 9]
-  - [2026-11-23, 12]
-  - [2026-11-30, 17]
-  - [2026-12-07, 24]
-  - [2026-12-14, 32]
-  - [2026-12-21, 43]
-  - [2026-12-28, 57]
-  - [2027-01-04, 74]
-  - [2027-01-11, 95]
-  - [2027-01-18, 122]
-  - [2027-01-25, 154]
-  - [2027-02-01, 194]
-  - [2027-02-08, 242]
-  - [2027-02-15, 301]
-  - [2027-02-22, 372]
-  - [2027-03-01, 457]
-  - [2027-03-08, 559]
-  - [2027-03-15, 681]
-  - [2027-03-22, 827]
-  - [2027-03-29, 1000]
+  - [2027-01-11, 1]
+  - [2027-02-08, 5]
+  - [2027-03-08, 15]
+  - [2027-03-29, 30]
 ```
 
-Urgency (U1 to U5) is worked out every week from where the number stands against that week's target, by [the harness contract](https://github.com/krishanraja/ai-harness/blob/main/contract/north-star-metric.md). Set by Krish on 23 October 2026.
+Urgency (U1 to U5) is worked out every week from where the number stands against that week's target, by [the harness contract](https://github.com/krishanraja/ai-harness/blob/main/contract/north-star-metric.md). A number nobody can measure is U4.
+
+The older trusted-reads count stays in [`docs/KILL-CRITERIA.md`](KILL-CRITERIA.md) as a parked measure of the API. It is no longer the North Star.
 
 ## How to use it
 

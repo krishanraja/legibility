@@ -42,8 +42,10 @@ function Privacy() {
               company.
             </li>
             <li>
-              We use IP addresses to limit requests. A homepage check or a basket check sends a
-              request to the site you enter. We do not save a basket check.
+              We use IP addresses to limit requests. A homepage check, a dispute check or a basket
+              check sends a request to the site you enter. We do not save a basket check. A free
+              sealed snapshot keeps the page address, the facts we read, the hash and the outside
+              timestamp.
             </li>
             <li>
               If you save a homepage check, we keep your email, the domain, the result and the time.

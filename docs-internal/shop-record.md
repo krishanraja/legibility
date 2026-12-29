@@ -4,15 +4,20 @@ What a page said, on which day, proved by a clock that is not ours. The daily re
 private `legibility-worker` repository. This app keeps each finished day, answers questions about
 it, and seals pages people send from their own browser.
 
-**Everything here is off** until Krish says yes to each part. Off means the route answers "not
-open", the page answers 404 and the agent tool is not listed.
+The free dispute check and one sealed snapshot are the front door after the 29 December 2026 pivot.
+Daily sealing, named shop results, lookup sales and the older switches below stay off until Krish
+says yes to each part. Off means the route answers "not open", the page answers 404 and the agent
+tool is not listed.
 
-| Setting (`on` turns it on) | What it opens                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `LEGIBILITY_SEALS`         | `POST /api/v1/seal_page` for any account. Internal accounts can use it before |
-| `LEGIBILITY_SALE_ANSWER`   | `GET /api/v1/check_sale` and the `check_sale` MCP tool. Free, no key          |
-| `LEGIBILITY_READ_RECEIPTS` | A `receipt` with every delivered product read                                 |
-| `LEGIBILITY_LOOKUP`        | `/lookup`, and the sealed pages sold there                                    |
+| Setting (`on` turns it on)    | What it opens                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `LEGIBILITY_SEALS`            | `POST /api/v1/seal_page` for any account. Internal accounts can use it before |
+| `LEGIBILITY_SALE_ANSWER`      | `GET /api/v1/check_sale` and the `check_sale` MCP tool. Free, no key          |
+| `LEGIBILITY_READ_RECEIPTS`    | A `receipt` with every delivered product read                                 |
+| `LEGIBILITY_LOOKUP`           | `/lookup`, and the sealed pages sold there                                    |
+| `LEGIBILITY_DAILY_SEAL`       | Daily sealing of the starter set of 50 shops                                  |
+| `LEGIBILITY_NAMED_RECORD`     | Public pages that name shops and show their sealed results                    |
+| `LEGIBILITY_EVIDENCE_BILLING` | The 299 USD evidence subscription, with `STRIPE_EVIDENCE_PRICE_ID`            |
 
 Two parts are open and have a switch that shuts them: the made-up practice shops
 ([practice-street.md](./practice-street.md)), and the front page of shop tests with its free answer

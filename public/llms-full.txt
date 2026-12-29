@@ -1,10 +1,14 @@
 # Legibility
 
-Legibility tests how well websites work with AI assistants. Its front page shows what happened when its own test shopper, a computer program, tried the first steps of buying from named online shops. A free check tells a site owner whether a homepage gives AI assistants and search engines the basic details they look for. Developers and agents can also look up individual products over REST and MCP. These parts answer different questions.
+Legibility keeps a dated record of what an online shop page showed. The free check at https://legibility.io/check compares what a person can read with what an AI shopping agent can take from the same page, and can keep one sealed snapshot. Developers and agents can also look up individual products over REST and MCP. Named shop results are not published.
+
+## The free dispute readiness check
+
+Enter a public product page or terms page at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page. It compares visible price, stock, shipping, returns and checkout words with the page's JSON-LD and product tags. One sealed snapshot is free. The pack shows the hash, the outside timestamp, and how to check both. It does not prove that a buyer agreed to the terms.
 
 ## Can AI assistants buy from a shop?
 
-https://legibility.io shows the latest test of each shop: whether the test shopper could open a product page, read the product's name and price and find the buy button, and whether the shop's robots.txt file asks automated visitors to stay out of the basket. Give the date and the limits below with any result.
+The older shop tests are not the front page. An agent can still ask about one shop when that answer is open: GET https://legibility.io/api/v1/can_buy?shop=shop.example, or the can_buy tool over MCP. Give the date and the limits below with any result.
 
 - Each result is one test of one product by one program, LegibilityBot. ChatGPT or another assistant may get a different result.
 - LegibilityBot follows robots.txt. OpenAI says its rules may not apply when a person has asked ChatGPT to open a page, and Perplexity says its assistant generally ignores them then. Say that a shop asks assistants to stay out. Do not say that it blocks them.
@@ -58,7 +62,7 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 
 ## Pages worth citing
 
-- The tests of online shops: https://legibility.io
+- The free dispute readiness check: https://legibility.io/check
 - The weekly homepage results, with every site's result: https://legibility.io/readability
 - What each result means: https://legibility.io/why
 - One page per reason: https://legibility.io/why/js_shell, /why/no_structured_data, /why/blocked, /why/low_confidence, /why/robots_disallowed, /why/not_a_product, /why/timeout, /why/error

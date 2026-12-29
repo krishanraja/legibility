@@ -26,6 +26,9 @@ describe("the switches", () => {
     vi.stubEnv("LEGIBILITY_LOOKUP", "on");
     expect(isOn("lookup")).toBe(true);
     expect(isOn("seals")).toBe(false);
+    expect(isOn("dailySeal")).toBe(false);
+    expect(isOn("namedRecord")).toBe(false);
+    expect(isOn("evidenceBilling")).toBe(false);
   });
 });
 

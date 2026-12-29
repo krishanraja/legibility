@@ -21,6 +21,12 @@ const SWITCHES = {
   basketCheck: "LEGIBILITY_BASKET_CHECK",
   /** The made-up shops where an AI agent practises. It also needs a key (src/practice/pass.server.ts). */
   practice: "LEGIBILITY_PRACTICE",
+  /** Daily sealing of the starter shop set. Off until Krish says yes. */
+  dailySeal: "LEGIBILITY_DAILY_SEAL",
+  /** Public pages that name shops and show their sealed results. Lawyer's read still pending. */
+  namedRecord: "LEGIBILITY_NAMED_RECORD",
+  /** Self-serve $299 evidence subscription. Also needs STRIPE_EVIDENCE_PRICE_ID. */
+  evidenceBilling: "LEGIBILITY_EVIDENCE_BILLING",
 } as const;
 
 /**

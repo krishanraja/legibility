@@ -296,6 +296,72 @@ export type Database = {
           },
         ];
       };
+      shop_captures: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          page: string;
+          page_sha256: string;
+          sha256: string;
+          shop: string;
+          source: string;
+          stamp: string;
+          stamped_at: string;
+          statement: string;
+        };
+        Insert: {
+          created_at?: string;
+          id: string;
+          kind: string;
+          page: string;
+          page_sha256: string;
+          sha256: string;
+          shop: string;
+          source: string;
+          stamp: string;
+          stamped_at: string;
+          statement: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          page?: string;
+          page_sha256?: string;
+          sha256?: string;
+          shop?: string;
+          source?: string;
+          stamp?: string;
+          stamped_at?: string;
+          statement?: string;
+        };
+        Relationships: [];
+      };
+      evidence_plans: {
+        Row: {
+          status: string;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          status: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       api_keys: {
         Row: {
           created_at: string;

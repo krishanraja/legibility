@@ -1,21 +1,23 @@
 # Legibility
 
-Legibility tests how well websites work with AI assistants. The front page shows how far its own
-test shopper, a computer program, got at named online shops
-([how it works](./docs-internal/ai-shopper.md)). At `/check` anybody can see, free and without an
-account, whether a homepage gives AI assistants and search engines the basic details they look for.
-Developers can look up a specific product by URL, barcode or name with REST or MCP.
-A homepage that passes cannot establish catalogue coverage or recommendation by an assistant.
+Legibility keeps an independent, time-stamped record of what an online shop page showed: price,
+stock, shipping, return policy and checkout terms, both as a person could read them and as an AI
+shopping agent could take them from the page's own data. At `/check` anybody can paste a product
+or terms page, see those two views side by side, and keep one free sealed snapshot. Each snapshot
+has a content hash and a DigiCert RFC 3161 timestamp. The evidence pack is for a dispute or an
+audit. It does not prove that a buyer agreed to the terms.
 
-**What it is here to achieve:** outside production agents that make trusted reads every week and pay
-per call. The number and its deadline are in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's
-reading, the gap and the one next step are in [`NOW.md`](./NOW.md). Work that does not put an outside agent on the API comes second.
+The older homepage readiness check, the shopper tests, and the product API remain. x402 pay-per-call
+is parked, not deleted. Named shop results stay off until a lawyer has read that plan.
 
-**Status: live, private beta.** App at https://legibility.io. All four tools, key auth, trusted-read
-metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server are deployed. Two
-payment paths are still shut: no card payment can complete until the Stripe account can charge, and
-x402 (Base Sepolia testnet) reports `off` in `/api/health`, read 2026-12-21, because no payee address
-is set. Both ways out are in [`docs/OUTSTANDING.md`](./docs/OUTSTANDING.md). The former hosts `onplinth.io`, `plinth-tan.vercel.app` and
+**What it is here to achieve:** paid evidence-record subscriptions. The number and its deadline are
+in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's reading, the gap and the one next step
+are in [`NOW.md`](./NOW.md).
+
+**Status: live, private beta.** App at https://legibility.io. The free dispute check can run once
+the capture table is applied. Daily sealing, named shop results, and the 299 USD subscription stay
+behind switches. No card payment can complete until the Stripe account can charge. x402 reports
+`off` in `/api/health` and is parked. The former hosts `onplinth.io`, `plinth-tan.vercel.app` and
 `plinth.sh` are dead: use the URL above.
 
 ## Scope of the reader

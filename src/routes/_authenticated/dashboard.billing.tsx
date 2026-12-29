@@ -218,6 +218,23 @@ function BillingPage() {
         })}
       </div>
 
+      <h2 className="mt-12">Evidence subscription</h2>
+      <p className="mt-2 max-w-[38em]">
+        299 USD a month for sealed shop records and downloadable evidence packs. Checkout stays
+        closed until Stripe onboarding is finished and the price is configured.
+      </p>
+      <button
+        className={buttonVariants({ className: "mt-4" })}
+        onClick={() => {
+          void import("@/lib/api/billing.functions").then(async ({ createEvidenceCheckout }) => {
+            const result = await createEvidenceCheckout();
+            if (result.state === "open") window.location.assign(result.url);
+          });
+        }}
+      >
+        Subscribe for 299 USD a month
+      </button>
+
       <h2 className="mt-12">Invoices</h2>
       {total > invoices.length && (
         <p className="mt-2">

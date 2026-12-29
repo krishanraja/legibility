@@ -1,58 +1,14 @@
-import { useEffect } from "react";
-import { createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
-import { HOME_WORDS, homeFaq, HomePage } from "@/components/home/HomePage";
-import { ShopperPage } from "@/components/shopper/ShopperPage";
-import { frontPageData } from "@/lib/api/visits.functions";
+import { createFileRoute } from "@tanstack/react-router";
+import { DisputeCheck } from "@/components/home/DisputeCheck";
+
+const DISPUTE_WORDS = {
+  title: "What would an AI shopping agent see? · Legibility",
+  description:
+    "Paste a product or terms page. See what a person can read, what an agent can take, and keep one free sealed snapshot.",
+};
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  // The results of our tests of online shops, or null while that page is switched off
-  // (LEGIBILITY_VISITS) and the homepage shows. If the record cannot be fetched
-  // the homepage shows too, so the front door never opens on an error.
-  loader: async () => {
-    try {
-      return await frontPageData();
-    } catch {
-      return null;
-    }
-  },
-  // The record changes when the shopper next goes out, not while somebody reads it. Without this
-  // every link to a part of the page, and every shop looked up, would fetch the whole record again.
-  staleTime: 10 * 60_000,
-  head: ({ loaderData }) => {
-    if (loaderData) {
-      // Counted from the record, like every figure on the page itself.
-      const shops = loaderData.answers.filter((a) => a.visited).length;
-      return {
-        meta: pageMeta({
-          title: "Can AI assistants buy from your shop? · Legibility",
-          description: shops
-            ? `We tested ${shops} online ${shops === 1 ? "shop" : "shops"} to see how far an AI assistant such as ChatGPT could get. See the results and check your own shop.`
-            : "We test online shops to see how far an AI assistant such as ChatGPT could get when a customer asks it to buy something.",
-          path: "/",
-        }),
-      };
-    }
-    return { meta: pageMeta({ ...HOME_WORDS, path: "/" }), scripts: homeFaq() };
-  },
-  component: FrontPage,
+  head: () => ({ meta: pageMeta({ ...DISPUTE_WORDS, path: "/" }) }),
+  component: DisputeCheck,
 });
-
-/** The parts of the homepage that the menu, the footer, the dashboard and old links point at. */
-const ON_THE_HOMEPAGE = /^(?:check|pricing|method|faq)$/;
-
-/**
- * The front page: the shopper's record when there is one to draw, the homepage when not. While the
- * record shows, a link to a part of the homepage is sent on to that part at /check. The move is
- * made inside the app, so a saved check the reader chose to run again travels with it.
- */
-function FrontPage() {
-  const data = Route.useLoaderData();
-  const hash = useLocation({ select: (at) => at.hash });
-  const navigate = useNavigate();
-  const elsewhere = data !== null && ON_THE_HOMEPAGE.test(hash);
-  useEffect(() => {
-    if (elsewhere) void navigate({ to: "/check", hash, replace: true });
-  }, [elsewhere, hash, navigate]);
-  return data ? <ShopperPage {...data} /> : <HomePage />;
-}

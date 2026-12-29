@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-28
+as_of: 2026-12-29
 head: 42e5a00
 lifecycle: beta
 production_url: https://legibility.io
@@ -19,11 +19,11 @@ never_publish: [any credential or the name of any secret, the Supabase project i
 
 ## What it is
 
-Legibility measures whether a machine can read a website, and records why when it cannot (`public/llms.txt`). It offers a free check of any one domain at legibility.io, publishes an index over a fixed cohort of twenty well-known retail and news sites at `/readability`, and explains each of the closed set of reasons a page can fail at `/why`. The same reading engine is sold as typed product data for software agents: one call turns a product URL, a GTIN barcode or a fuzzy product name into a typed product with per-field confidence, a price band and the per-call cost in the response, over REST and MCP, paid with an API key or per call in USDC over x402 (`README.md`). This repository is the TanStack Start app on Vercel with a Supabase data layer; the extraction runs in the separate `krishanraja/legibility-worker` deploy (`README.md`, "Architecture"). Legibility is a Mindmaker LLC company (`a7709ac`).
+Legibility is an independent, time-stamped witness of what an online shop page showed: the price, stock, shipping, return policy and checkout terms a person could read, and the facts an AI shopping agent could take from the same page. A free check at `/check` compares those two views and can keep one sealed snapshot. The older readiness check, the shopper tests, the product API and x402 pay-per-call remain in the code. x402 is parked. Named shop results stay behind a switch that is off, because a lawyer's read is still pending. This repository is the TanStack Start app on Vercel with a Supabase data layer; the extraction runs in the separate `krishanraja/legibility-worker` deploy (`README.md`, "Architecture"). Legibility is a Mindmaker LLC company (`a7709ac`).
 
 ## Who it is for and why it matters for Mindmake
 
-Two buyers, per the repo. The front page is "written for a commercial buyer, not a developer": the commercial owner of a catalogue whose site AI assistants cannot read, so the assistant answers from a marketplace or a competitor and the brand never sees the visit (`docs/gtm/README.md`; `public/llms.txt`). The API is for developers building agents that need product facts they can gate on (`README.md`). The North Star is about the second: agents paying per call on mainnet (`docs/NORTH_STAR.md`).
+Two buyers, per the repo. The front page is "written for a commercial buyer, not a developer": the commercial owner of a catalogue whose site AI assistants cannot read, so the assistant answers from a marketplace or a competitor and the brand never sees the visit (`docs/gtm/README.md`; `public/llms.txt`). The API is for developers building agents that need product facts they can gate on (`README.md`). The North Star is paid evidence-record subscriptions (`docs/NORTH_STAR.md`). Pay-per-call is parked.
 
 What it proves for Mindmake: Krish sees a shift (assistants reading pages instead of people) and makes it measurable while it still counts, with every published figure carrying its method and its limits. Angles a writer can use:
 
@@ -34,9 +34,9 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-28)
+## Where it is right now (as of 2026-12-29)
 
-<!-- north-star-state {"week_of":"2026-12-28","week_target":57,"current":0,"current_as_of":"2026-12-29","current_source":"production_readings, external keys with trusted reads only, UTC","urgency":5,"urgency_reason":"under 40% two weeks running","internal_roster_verified":false} --> **North Star number: U5, needs a new route.** Production agents making trusted reads this week: 0 against 57, 57 to go (external keys, measured 2026-12-29 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
+<!-- north-star-state {"week_of":"2026-12-29","week_target":0,"current":null,"current_as_of":"2026-12-29","current_source":"evidence_plans not yet applied in production","urgency":4,"urgency_reason":"the new number cannot be measured until the table is applied and a payment can complete","internal_roster_verified":false} --> **North Star number: U4, nobody can measure it yet.** Paid evidence-record subscriptions: unmeasured. The table is in this change and is not applied in production. Checkout for the 299 USD plan is wired and shut.
 
 <!-- production-counts {"as_of":"2026-12-29","week_of":"2026-12-28","weekly_builders":0,"trusted_reads_30d":0,"cached_under_0_0005_30d":0,"cached_share_pct":null} --> **Read for the sibling repositories (2026-12-29 UTC, labelled internal accounts left out).** Weekly builders, accounts with a trusted read this week: 0. Trusted reads with a cache hit and complete worker estimates totalling under $0.0005, last 30 days: unmeasured, because there were no trusted reads.
 
@@ -69,8 +69,11 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-28): Read the next sweep's log when it has run. If it finished, check that nytimes.com is stored as blocked and that the public results page shows again. If it stopped because more than five of the twenty sites were inconclusive, Krish decides what the limit should mean now that some sites hide their robots.txt file.
-- **Turn x402 back on (Krish):** set the payee address `X402_RECIPIENT` in Vercel, Production, and redeploy. Proof: `/api/health` says `x402: configured`. Then drip a little Base Sepolia USDC to a buyer wallet for the first on-chain `200` (`docs/OUTSTANDING.md`); mainnet settlement is what the North Star needs.
+- Next (2026-12-29): Apply `supabase/migrations/20261229180000_shop_captures.sql` to the project named in `supabase/config.toml`, then Krish decides whether to turn on daily sealing.
+- **Parked: x402.** Pay-per-call stays in the code and stays off. It is no longer the North Star. Do not set `X402_RECIPIENT` unless Krish reopens that path.
+- **Evidence subscription (Krish):** finish Stripe onboarding, create the 299 USD monthly price, set `STRIPE_EVIDENCE_PRICE_ID`, then set `LEGIBILITY_EVIDENCE_BILLING=on`. Do not create live Stripe objects from a session.
+- **Named shop results (Krish):** leave `LEGIBILITY_NAMED_RECORD` off until a lawyer has read the plan to publish results about named shops.
+- **Daily sealing (Krish):** set the repository variable and the production setting `LEGIBILITY_DAILY_SEAL` to `on` only after the migration is applied.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
 - **Compare the reader with the dashboard (Krish or a session with admin sign-in):** the scheduled 0 of 2026-12-21 has not been checked against the weekly count on `/dashboard/metrics`.
@@ -86,7 +89,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-28): holds.
+- North Star check (2026-12-29): recalibration proposed for Krish. The 29 December pivot replaced trusted reads with paid evidence-record subscriptions.
 
 ## Read next
 

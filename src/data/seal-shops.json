@@ -1,0 +1,255 @@
+{
+  "note": "Starter set for daily sealing. Mid-sized and large retailers that are not on Shopify. Names stay off every public page until LEGIBILITY_NAMED_RECORD is on. Tests use made-up shops, never this list.",
+  "shops": [
+    {
+      "domain": "walmart.com",
+      "home": "https://www.walmart.com/",
+      "terms": "https://www.walmart.com/help/article/walmart-return-policy/3ee3c4b8e0c041c0a336cbf6c1d88c0d"
+    },
+    {
+      "domain": "target.com",
+      "home": "https://www.target.com/",
+      "terms": "https://www.target.com/c/return-policy/-/N-4sr7l"
+    },
+    {
+      "domain": "bestbuy.com",
+      "home": "https://www.bestbuy.com/",
+      "terms": "https://www.bestbuy.com/site/help-topics/return-exchange-policy/pcmcat260800050014.c"
+    },
+    {
+      "domain": "costco.com",
+      "home": "https://www.costco.com/",
+      "terms": "https://www.costco.com/returns.html"
+    },
+    {
+      "domain": "homedepot.com",
+      "home": "https://www.homedepot.com/",
+      "terms": "https://www.homedepot.com/c/Return_Policy"
+    },
+    {
+      "domain": "lowes.com",
+      "home": "https://www.lowes.com/",
+      "terms": "https://www.lowes.com/l/help/return-policy"
+    },
+    {
+      "domain": "macys.com",
+      "home": "https://www.macys.com/",
+      "terms": "https://www.macys.com/customer-service/articles/macys-return-policy"
+    },
+    {
+      "domain": "nordstrom.com",
+      "home": "https://www.nordstrom.com/",
+      "terms": "https://www.nordstrom.com/browse/customer-service/return-policy"
+    },
+    {
+      "domain": "kohls.com",
+      "home": "https://www.kohls.com/",
+      "terms": "https://www.kohls.com/feature/returns.jsp"
+    },
+    {
+      "domain": "gap.com",
+      "home": "https://www.gap.com/",
+      "terms": "https://www.gap.com/customerService/info.do?cid=81255"
+    },
+    {
+      "domain": "nike.com",
+      "home": "https://www.nike.com/",
+      "terms": "https://www.nike.com/help/a/returns-policy"
+    },
+    {
+      "domain": "adidas.com",
+      "home": "https://www.adidas.com/us",
+      "terms": "https://www.adidas.com/us/help/returns-refunds"
+    },
+    {
+      "domain": "apple.com",
+      "home": "https://www.apple.com/",
+      "terms": "https://www.apple.com/shop/help/returns_refund"
+    },
+    {
+      "domain": "microsoft.com",
+      "home": "https://www.microsoft.com/",
+      "terms": "https://support.microsoft.com/en-us/account-billing/returning-items-you-bought-from-microsoft-for-exchange-or-refund-81629012-aa4f-f48b-2394-8591f415f074"
+    },
+    {
+      "domain": "dell.com",
+      "home": "https://www.dell.com/",
+      "terms": "https://www.dell.com/en-us/lp/return-policy"
+    },
+    {
+      "domain": "hp.com",
+      "home": "https://www.hp.com/",
+      "terms": "https://www.hp.com/us-en/shop/cv/returnsandexchanges"
+    },
+    {
+      "domain": "samsung.com",
+      "home": "https://www.samsung.com/us/",
+      "terms": "https://www.samsung.com/us/shop/returns/"
+    },
+    {
+      "domain": "sony.com",
+      "home": "https://electronics.sony.com/",
+      "terms": "https://electronics.sony.com/returns"
+    },
+    {
+      "domain": "ikea.com",
+      "home": "https://www.ikea.com/us/en/",
+      "terms": "https://www.ikea.com/us/en/customer-service/returns-claims/"
+    },
+    {
+      "domain": "wayfair.com",
+      "home": "https://www.wayfair.com/",
+      "terms": "https://www.wayfair.com/help/article/return_policy"
+    },
+    {
+      "domain": "chewy.com",
+      "home": "https://www.chewy.com/",
+      "terms": "https://www.chewy.com/app/content/returns"
+    },
+    {
+      "domain": "staples.com",
+      "home": "https://www.staples.com/",
+      "terms": "https://www.staples.com/sbd/cre/marketing/returns/"
+    },
+    {
+      "domain": "dickssportinggoods.com",
+      "home": "https://www.dickssportinggoods.com/",
+      "terms": "https://www.dickssportinggoods.com/s/returns"
+    },
+    {
+      "domain": "rei.com",
+      "home": "https://www.rei.com/",
+      "terms": "https://www.rei.com/help/returns"
+    },
+    {
+      "domain": "sephora.com",
+      "home": "https://www.sephora.com/",
+      "terms": "https://www.sephora.com/beauty/returns-exchanges"
+    },
+    {
+      "domain": "ulta.com",
+      "home": "https://www.ulta.com/",
+      "terms": "https://www.ulta.com/company/return-policy"
+    },
+    {
+      "domain": "cvs.com",
+      "home": "https://www.cvs.com/",
+      "terms": "https://www.cvs.com/help/help_return_policy.jsp"
+    },
+    {
+      "domain": "walgreens.com",
+      "home": "https://www.walgreens.com/",
+      "terms": "https://www.walgreens.com/topic/help/generalhelp/returnpolicy.jsp"
+    },
+    {
+      "domain": "kroger.com",
+      "home": "https://www.kroger.com/",
+      "terms": "https://www.kroger.com/i/help/returns"
+    },
+    {
+      "domain": "tesco.com",
+      "home": "https://www.tesco.com/",
+      "terms": "https://www.tesco.com/help/pages/return-and-refund-faqs"
+    },
+    {
+      "domain": "sainsburys.co.uk",
+      "home": "https://www.sainsburys.co.uk/",
+      "terms": "https://help.sainsburys.co.uk/help/products/returns-refunds"
+    },
+    {
+      "domain": "johnlewis.com",
+      "home": "https://www.johnlewis.com/",
+      "terms": "https://www.johnlewis.com/customer-services/returns-and-refunds"
+    },
+    {
+      "domain": "marksandspencer.com",
+      "home": "https://www.marksandspencer.com/",
+      "terms": "https://www.marksandspencer.com/c/help/returns-and-refunds"
+    },
+    {
+      "domain": "next.co.uk",
+      "home": "https://www.next.co.uk/",
+      "terms": "https://www.next.co.uk/help/returns"
+    },
+    {
+      "domain": "boots.com",
+      "home": "https://www.boots.com/",
+      "terms": "https://www.boots.com/returns"
+    },
+    {
+      "domain": "currys.co.uk",
+      "home": "https://www.currys.co.uk/",
+      "terms": "https://www.currys.co.uk/services/returns"
+    },
+    {
+      "domain": "argos.co.uk",
+      "home": "https://www.argos.co.uk/",
+      "terms": "https://www.argos.co.uk/help/returns"
+    },
+    {
+      "domain": "zalando.com",
+      "home": "https://www.zalando.com/",
+      "terms": "https://www.zalando.com/returns/"
+    },
+    {
+      "domain": "uniqlo.com",
+      "home": "https://www.uniqlo.com/us/en/",
+      "terms": "https://www.uniqlo.com/us/en/help/return-policy"
+    },
+    {
+      "domain": "lego.com",
+      "home": "https://www.lego.com/",
+      "terms": "https://www.lego.com/en-us/service/returns"
+    },
+    {
+      "domain": "zara.com",
+      "home": "https://www.zara.com/",
+      "terms": "https://www.zara.com/us/en/help-center/returns"
+    },
+    {
+      "domain": "hm.com",
+      "home": "https://www2.hm.com/",
+      "terms": "https://www2.hm.com/en_us/customer-service/returns.html"
+    },
+    {
+      "domain": "decathlon.com",
+      "home": "https://www.decathlon.com/",
+      "terms": "https://www.decathlon.com/pages/returns"
+    },
+    {
+      "domain": "newegg.com",
+      "home": "https://www.newegg.com/",
+      "terms": "https://kb.newegg.com/knowledge-base/returning-an-item/"
+    },
+    {
+      "domain": "bhphotovideo.com",
+      "home": "https://www.bhphotovideo.com/",
+      "terms": "https://www.bhphotovideo.com/find/HelpCenter/ReturnExchange.jsp"
+    },
+    {
+      "domain": "gamestop.com",
+      "home": "https://www.gamestop.com/",
+      "terms": "https://www.gamestop.com/help/returns"
+    },
+    {
+      "domain": "barnesandnoble.com",
+      "home": "https://www.barnesandnoble.com/",
+      "terms": "https://help.barnesandnoble.com/hc/en-us/articles/returns"
+    },
+    {
+      "domain": "williams-sonoma.com",
+      "home": "https://www.williams-sonoma.com/",
+      "terms": "https://www.williams-sonoma.com/customer-service/returns-and-exceptions.html"
+    },
+    {
+      "domain": "crateandbarrel.com",
+      "home": "https://www.crateandbarrel.com/",
+      "terms": "https://www.crateandbarrel.com/customer-service/returns"
+    },
+    {
+      "domain": "officedepot.com",
+      "home": "https://www.officedepot.com/",
+      "terms": "https://www.officedepot.com/l/return-policy"
+    }
+  ]
+}

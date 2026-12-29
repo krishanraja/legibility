@@ -83,6 +83,13 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     return result;
   });
 
+export const createEvidenceCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { openEvidenceCheckout } = await import("./evidence-billing.server");
+    return openEvidenceCheckout(context.userId, context.verifiedEmail);
+  });
+
 // Open the Stripe billing portal for the signed-in user's existing customer.
 export const createPortalSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

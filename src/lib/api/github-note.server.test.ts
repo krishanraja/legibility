@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isRecordJob } from "./github-note.server";
+import { isRecordJob, isSealJob } from "./github-note.server";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const stranger = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
@@ -71,6 +71,16 @@ describe("GitHub's signed note", () => {
     for (let n = 0; n < 5; n++)
       expect(await isRecordJob(note({ exp: next / 1000 + 300 }), next)).toBe(true);
     expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets in this app's daily seal job and refuses the worker's note", async () => {
+    const seal = {
+      repository: "krishanraja/legibility",
+      job_workflow_ref: "krishanraja/legibility/.github/workflows/seal-daily.yml@refs/heads/main",
+    };
+    expect(await isSealJob(note(seal), now)).toBe(true);
+    expect(await isSealJob(note(), now)).toBe(false);
+    expect(await isRecordJob(note(seal), now)).toBe(false);
   });
 
   it("refuses when GitHub's keys cannot be read, and checks against today's clock", async () => {

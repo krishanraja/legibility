@@ -17,6 +17,7 @@ import { Route as Founding200RouteImport } from './routes/founding-200'
 import { Route as LookupRouteImport } from './routes/lookup'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadabilityRouteImport } from './routes/readability'
+import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as TakedownRouteImport } from './routes/takedown'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DotwellKnownJwksDotjsonRouteImport } from './routes/[.]well-known.jwks[.]json'
@@ -30,6 +31,7 @@ import { Route as AnswersFeedDotxmlRouteImport } from './routes/answers.feed[.]x
 import { Route as ApiBasketRouteImport } from './routes/api/basket'
 import { Route as ApiCaptureRouteImport } from './routes/api/capture'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
+import { Route as ApiDisputeRouteImport } from './routes/api/dispute'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiTakedownRouteImport } from './routes/api/takedown'
@@ -39,6 +41,7 @@ import { Route as DocsMcpRouteImport } from './routes/docs.mcp'
 import { Route as DocsQuickstartRouteImport } from './routes/docs.quickstart'
 import { Route as DocsRateLimitsRouteImport } from './routes/docs.rate-limits'
 import { Route as DocsWebhooksRouteImport } from './routes/docs.webhooks'
+import { Route as EvidenceIdRouteImport } from './routes/evidence.$id'
 import { Route as PracticeIndexRouteImport } from './routes/practice.index'
 import { Route as PracticeSplatRouteImport } from './routes/practice.$'
 import { Route as PracticeReceiptRouteImport } from './routes/practice.receipt'
@@ -53,7 +56,9 @@ import { Route as AuthenticatedDashboardMetricsRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardUsageRouteImport } from './routes/_authenticated/dashboard.usage'
 import { Route as AuthenticatedDashboardWaitlistRouteImport } from './routes/_authenticated/dashboard.waitlist'
 import { Route as AuthenticatedDashboardWebhooksRouteImport } from './routes/_authenticated/dashboard.webhooks'
+import { Route as ApiEvidenceIdRouteImport } from './routes/api/evidence.$id'
 import { Route as ApiInternalRecordRouteImport } from './routes/api/internal/record'
+import { Route as ApiInternalSealDailyRouteImport } from './routes/api/internal/seal-daily'
 import { Route as ApiInternalVisitsRouteImport } from './routes/api/internal/visits'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiV1Brief_productRouteImport } from './routes/api/v1/brief_product'
@@ -107,6 +112,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ReadabilityRoute = ReadabilityRouteImport.update({
   id: '/readability',
   path: '/readability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopsRoute = ShopsRouteImport.update({
+  id: '/shops',
+  path: '/shops',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TakedownRoute = TakedownRouteImport.update({
@@ -175,6 +185,11 @@ const ApiCheckRoute = ApiCheckRouteImport.update({
   path: '/api/check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDisputeRoute = ApiDisputeRouteImport.update({
+  id: '/api/dispute',
+  path: '/api/dispute',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -219,6 +234,11 @@ const DocsWebhooksRoute = DocsWebhooksRouteImport.update({
   id: '/webhooks',
   path: '/webhooks',
   getParentRoute: () => DocsRoute,
+} as any)
+const EvidenceIdRoute = EvidenceIdRouteImport.update({
+  id: '/evidence/$id',
+  path: '/evidence/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PracticeIndexRoute = PracticeIndexRouteImport.update({
   id: '/practice/',
@@ -297,9 +317,19 @@ const AuthenticatedDashboardWebhooksRoute =
     path: '/webhooks',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiEvidenceIdRoute = ApiEvidenceIdRouteImport.update({
+  id: '/api/evidence/$id',
+  path: '/api/evidence/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInternalRecordRoute = ApiInternalRecordRouteImport.update({
   id: '/api/internal/record',
   path: '/api/internal/record',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInternalSealDailyRoute = ApiInternalSealDailyRouteImport.update({
+  id: '/api/internal/seal-daily',
+  path: '/api/internal/seal-daily',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiInternalVisitsRoute = ApiInternalVisitsRouteImport.update({
@@ -386,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
+  '/shops': typeof ShopsRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
   '/.well-known/jwks.json': typeof DotwellKnownJwksDotjsonRoute
@@ -398,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/api/basket': typeof ApiBasketRoute
   '/api/capture': typeof ApiCaptureRoute
   '/api/check': typeof ApiCheckRoute
+  '/api/dispute': typeof ApiDisputeRoute
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/takedown': typeof ApiTakedownRoute
@@ -406,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/evidence/$id': typeof EvidenceIdRoute
   '/practice/$': typeof PracticeSplatRoute
   '/practice/receipt': typeof PracticeReceiptRoute
   '/receipt/$id': typeof ReceiptIdRoute
@@ -421,7 +454,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/usage': typeof AuthenticatedDashboardUsageRoute
   '/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
+  '/api/evidence/$id': typeof ApiEvidenceIdRoute
   '/api/internal/record': typeof ApiInternalRecordRoute
+  '/api/internal/seal-daily': typeof ApiInternalSealDailyRoute
   '/api/internal/visits': typeof ApiInternalVisitsRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
@@ -446,6 +481,7 @@ export interface FileRoutesByTo {
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
+  '/shops': typeof ShopsRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
   '/.well-known/jwks.json': typeof DotwellKnownJwksDotjsonRoute
@@ -457,6 +493,7 @@ export interface FileRoutesByTo {
   '/api/basket': typeof ApiBasketRoute
   '/api/capture': typeof ApiCaptureRoute
   '/api/check': typeof ApiCheckRoute
+  '/api/dispute': typeof ApiDisputeRoute
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/takedown': typeof ApiTakedownRoute
@@ -465,6 +502,7 @@ export interface FileRoutesByTo {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/evidence/$id': typeof EvidenceIdRoute
   '/practice/$': typeof PracticeSplatRoute
   '/practice/receipt': typeof PracticeReceiptRoute
   '/receipt/$id': typeof ReceiptIdRoute
@@ -480,7 +518,9 @@ export interface FileRoutesByTo {
   '/dashboard/usage': typeof AuthenticatedDashboardUsageRoute
   '/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
+  '/api/evidence/$id': typeof ApiEvidenceIdRoute
   '/api/internal/record': typeof ApiInternalRecordRoute
+  '/api/internal/seal-daily': typeof ApiInternalSealDailyRoute
   '/api/internal/visits': typeof ApiInternalVisitsRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
@@ -508,6 +548,7 @@ export interface FileRoutesById {
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
+  '/shops': typeof ShopsRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
   '/.well-known/jwks.json': typeof DotwellKnownJwksDotjsonRoute
@@ -520,6 +561,7 @@ export interface FileRoutesById {
   '/api/basket': typeof ApiBasketRoute
   '/api/capture': typeof ApiCaptureRoute
   '/api/check': typeof ApiCheckRoute
+  '/api/dispute': typeof ApiDisputeRoute
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/takedown': typeof ApiTakedownRoute
@@ -528,6 +570,7 @@ export interface FileRoutesById {
   '/docs/quickstart': typeof DocsQuickstartRoute
   '/docs/rate-limits': typeof DocsRateLimitsRoute
   '/docs/webhooks': typeof DocsWebhooksRoute
+  '/evidence/$id': typeof EvidenceIdRoute
   '/practice/$': typeof PracticeSplatRoute
   '/practice/receipt': typeof PracticeReceiptRoute
   '/receipt/$id': typeof ReceiptIdRoute
@@ -543,7 +586,9 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/usage': typeof AuthenticatedDashboardUsageRoute
   '/_authenticated/dashboard/waitlist': typeof AuthenticatedDashboardWaitlistRoute
   '/_authenticated/dashboard/webhooks': typeof AuthenticatedDashboardWebhooksRoute
+  '/api/evidence/$id': typeof ApiEvidenceIdRoute
   '/api/internal/record': typeof ApiInternalRecordRoute
+  '/api/internal/seal-daily': typeof ApiInternalSealDailyRoute
   '/api/internal/visits': typeof ApiInternalVisitsRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/brief_product': typeof ApiV1Brief_productRoute
@@ -571,6 +616,7 @@ export interface FileRouteTypes {
     | '/lookup'
     | '/privacy'
     | '/readability'
+    | '/shops'
     | '/takedown'
     | '/terms'
     | '/.well-known/jwks.json'
@@ -583,6 +629,7 @@ export interface FileRouteTypes {
     | '/api/basket'
     | '/api/capture'
     | '/api/check'
+    | '/api/dispute'
     | '/api/health'
     | '/api/mcp'
     | '/api/takedown'
@@ -591,6 +638,7 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/evidence/$id'
     | '/practice/$'
     | '/practice/receipt'
     | '/receipt/$id'
@@ -606,7 +654,9 @@ export interface FileRouteTypes {
     | '/dashboard/usage'
     | '/dashboard/waitlist'
     | '/dashboard/webhooks'
+    | '/api/evidence/$id'
     | '/api/internal/record'
+    | '/api/internal/seal-daily'
     | '/api/internal/visits'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
@@ -631,6 +681,7 @@ export interface FileRouteTypes {
     | '/lookup'
     | '/privacy'
     | '/readability'
+    | '/shops'
     | '/takedown'
     | '/terms'
     | '/.well-known/jwks.json'
@@ -642,6 +693,7 @@ export interface FileRouteTypes {
     | '/api/basket'
     | '/api/capture'
     | '/api/check'
+    | '/api/dispute'
     | '/api/health'
     | '/api/mcp'
     | '/api/takedown'
@@ -650,6 +702,7 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/evidence/$id'
     | '/practice/$'
     | '/practice/receipt'
     | '/receipt/$id'
@@ -665,7 +718,9 @@ export interface FileRouteTypes {
     | '/dashboard/usage'
     | '/dashboard/waitlist'
     | '/dashboard/webhooks'
+    | '/api/evidence/$id'
     | '/api/internal/record'
+    | '/api/internal/seal-daily'
     | '/api/internal/visits'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
@@ -692,6 +747,7 @@ export interface FileRouteTypes {
     | '/lookup'
     | '/privacy'
     | '/readability'
+    | '/shops'
     | '/takedown'
     | '/terms'
     | '/.well-known/jwks.json'
@@ -704,6 +760,7 @@ export interface FileRouteTypes {
     | '/api/basket'
     | '/api/capture'
     | '/api/check'
+    | '/api/dispute'
     | '/api/health'
     | '/api/mcp'
     | '/api/takedown'
@@ -712,6 +769,7 @@ export interface FileRouteTypes {
     | '/docs/quickstart'
     | '/docs/rate-limits'
     | '/docs/webhooks'
+    | '/evidence/$id'
     | '/practice/$'
     | '/practice/receipt'
     | '/receipt/$id'
@@ -727,7 +785,9 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/usage'
     | '/_authenticated/dashboard/waitlist'
     | '/_authenticated/dashboard/webhooks'
+    | '/api/evidence/$id'
     | '/api/internal/record'
+    | '/api/internal/seal-daily'
     | '/api/internal/visits'
     | '/api/stripe/webhook'
     | '/api/v1/brief_product'
@@ -755,6 +815,7 @@ export interface RootRouteChildren {
   LookupRoute: typeof LookupRoute
   PrivacyRoute: typeof PrivacyRoute
   ReadabilityRoute: typeof ReadabilityRoute
+  ShopsRoute: typeof ShopsRoute
   TakedownRoute: typeof TakedownRoute
   TermsRoute: typeof TermsRoute
   DotwellKnownJwksDotjsonRoute: typeof DotwellKnownJwksDotjsonRoute
@@ -766,9 +827,11 @@ export interface RootRouteChildren {
   ApiBasketRoute: typeof ApiBasketRoute
   ApiCaptureRoute: typeof ApiCaptureRoute
   ApiCheckRoute: typeof ApiCheckRoute
+  ApiDisputeRoute: typeof ApiDisputeRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiTakedownRoute: typeof ApiTakedownRoute
+  EvidenceIdRoute: typeof EvidenceIdRoute
   PracticeSplatRoute: typeof PracticeSplatRoute
   PracticeReceiptRoute: typeof PracticeReceiptRoute
   ReceiptIdRoute: typeof ReceiptIdRoute
@@ -777,7 +840,9 @@ export interface RootRouteChildren {
   AnswersIndexRoute: typeof AnswersIndexRoute
   PracticeIndexRoute: typeof PracticeIndexRoute
   WhyIndexRoute: typeof WhyIndexRoute
+  ApiEvidenceIdRoute: typeof ApiEvidenceIdRoute
   ApiInternalRecordRoute: typeof ApiInternalRecordRoute
+  ApiInternalSealDailyRoute: typeof ApiInternalSealDailyRoute
   ApiInternalVisitsRoute: typeof ApiInternalVisitsRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiV1Brief_productRoute: typeof ApiV1Brief_productRoute
@@ -849,6 +914,13 @@ declare module '@tanstack/react-router' {
       path: '/readability'
       fullPath: '/readability'
       preLoaderRoute: typeof ReadabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shops': {
+      id: '/shops'
+      path: '/shops'
+      fullPath: '/shops'
+      preLoaderRoute: typeof ShopsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/takedown': {
@@ -942,6 +1014,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/dispute': {
+      id: '/api/dispute'
+      path: '/api/dispute'
+      fullPath: '/api/dispute'
+      preLoaderRoute: typeof ApiDisputeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -1004,6 +1083,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/docs/webhooks'
       preLoaderRoute: typeof DocsWebhooksRouteImport
       parentRoute: typeof DocsRoute
+    }
+    '/evidence/$id': {
+      id: '/evidence/$id'
+      path: '/evidence/$id'
+      fullPath: '/evidence/$id'
+      preLoaderRoute: typeof EvidenceIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/practice/': {
       id: '/practice/'
@@ -1103,11 +1189,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWebhooksRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/evidence/$id': {
+      id: '/api/evidence/$id'
+      path: '/api/evidence/$id'
+      fullPath: '/api/evidence/$id'
+      preLoaderRoute: typeof ApiEvidenceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/internal/record': {
       id: '/api/internal/record'
       path: '/api/internal/record'
       fullPath: '/api/internal/record'
       preLoaderRoute: typeof ApiInternalRecordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/internal/seal-daily': {
+      id: '/api/internal/seal-daily'
+      path: '/api/internal/seal-daily'
+      fullPath: '/api/internal/seal-daily'
+      preLoaderRoute: typeof ApiInternalSealDailyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/internal/visits': {
@@ -1288,6 +1388,7 @@ const rootRouteChildren: RootRouteChildren = {
   LookupRoute: LookupRoute,
   PrivacyRoute: PrivacyRoute,
   ReadabilityRoute: ReadabilityRoute,
+  ShopsRoute: ShopsRoute,
   TakedownRoute: TakedownRoute,
   TermsRoute: TermsRoute,
   DotwellKnownJwksDotjsonRoute: DotwellKnownJwksDotjsonRoute,
@@ -1299,9 +1400,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBasketRoute: ApiBasketRoute,
   ApiCaptureRoute: ApiCaptureRoute,
   ApiCheckRoute: ApiCheckRoute,
+  ApiDisputeRoute: ApiDisputeRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiTakedownRoute: ApiTakedownRoute,
+  EvidenceIdRoute: EvidenceIdRoute,
   PracticeSplatRoute: PracticeSplatRoute,
   PracticeReceiptRoute: PracticeReceiptRoute,
   ReceiptIdRoute: ReceiptIdRoute,
@@ -1310,7 +1413,9 @@ const rootRouteChildren: RootRouteChildren = {
   AnswersIndexRoute: AnswersIndexRoute,
   PracticeIndexRoute: PracticeIndexRoute,
   WhyIndexRoute: WhyIndexRoute,
+  ApiEvidenceIdRoute: ApiEvidenceIdRoute,
   ApiInternalRecordRoute: ApiInternalRecordRoute,
+  ApiInternalSealDailyRoute: ApiInternalSealDailyRoute,
   ApiInternalVisitsRoute: ApiInternalVisitsRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiV1Brief_productRoute: ApiV1Brief_productRoute,

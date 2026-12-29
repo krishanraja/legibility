@@ -55,17 +55,14 @@ export function SiteHeader() {
         people who write software says so, and stands last.
       */}
       <a href="/#check" onClick={close}>
-        Check your homepage
+        Check a page
       </a>
-      <Link to="/readability" onClick={close}>
-        Weekly results
+      <Link to="/sample" onClick={close}>
+        Sample pack
       </Link>
-      <Link to="/why" onClick={close}>
-        Help with results
-      </Link>
-      <Link to="/practice" onClick={close}>
-        Practice shops
-      </Link>
+      <a href="/#how" onClick={close}>
+        How sealing works
+      </a>
       <Link to="/docs" onClick={close}>
         For developers
       </Link>

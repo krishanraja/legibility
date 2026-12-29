@@ -11,7 +11,7 @@ export function SiteFooter() {
             <Mark />
             <img src={wordmark} width={574} height={166} alt="legibility" />
           </div>
-          <p className="lede">We test how well websites work with AI assistants.</p>
+          <p className="lede">A dated record of what a shop page showed.</p>
           <p className="small-print">
             <span className="inline-block">Legibility is a Mindmaker LLC company.</span>{" "}
             <span className="inline-block">Mindmaker Ltd in the UK.</span>
@@ -21,16 +21,13 @@ export function SiteFooter() {
           <h2>For shops</h2>
           <ul>
             <li>
-              <a href="/#check">Check your homepage</a>
+              <a href="/#check">Check a page</a>
             </li>
             <li>
-              <Link to="/readability">Weekly results</Link>
+              <Link to="/sample">Sample evidence pack</Link>
             </li>
             <li>
-              <Link to="/why">Help with results</Link>
-            </li>
-            <li>
-              <a href="/#method">How the check works</a>
+              <a href="/#how">How sealing works</a>
             </li>
             <li>
               <a href="/#faq">Common questions</a>

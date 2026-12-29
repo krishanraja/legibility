@@ -17,6 +17,7 @@ import { Route as Founding200RouteImport } from './routes/founding-200'
 import { Route as LookupRouteImport } from './routes/lookup'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadabilityRouteImport } from './routes/readability'
+import { Route as SampleRouteImport } from './routes/sample'
 import { Route as ShopsRouteImport } from './routes/shops'
 import { Route as TakedownRouteImport } from './routes/takedown'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -112,6 +113,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ReadabilityRoute = ReadabilityRouteImport.update({
   id: '/readability',
   path: '/readability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleRoute = SampleRouteImport.update({
+  id: '/sample',
+  path: '/sample',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopsRoute = ShopsRouteImport.update({
@@ -416,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
+  '/sample': typeof SampleRoute
   '/shops': typeof ShopsRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
@@ -481,6 +488,7 @@ export interface FileRoutesByTo {
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
+  '/sample': typeof SampleRoute
   '/shops': typeof ShopsRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
@@ -548,6 +556,7 @@ export interface FileRoutesById {
   '/lookup': typeof LookupRoute
   '/privacy': typeof PrivacyRoute
   '/readability': typeof ReadabilityRoute
+  '/sample': typeof SampleRoute
   '/shops': typeof ShopsRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
@@ -616,6 +625,7 @@ export interface FileRouteTypes {
     | '/lookup'
     | '/privacy'
     | '/readability'
+    | '/sample'
     | '/shops'
     | '/takedown'
     | '/terms'
@@ -681,6 +691,7 @@ export interface FileRouteTypes {
     | '/lookup'
     | '/privacy'
     | '/readability'
+    | '/sample'
     | '/shops'
     | '/takedown'
     | '/terms'
@@ -747,6 +758,7 @@ export interface FileRouteTypes {
     | '/lookup'
     | '/privacy'
     | '/readability'
+    | '/sample'
     | '/shops'
     | '/takedown'
     | '/terms'
@@ -815,6 +827,7 @@ export interface RootRouteChildren {
   LookupRoute: typeof LookupRoute
   PrivacyRoute: typeof PrivacyRoute
   ReadabilityRoute: typeof ReadabilityRoute
+  SampleRoute: typeof SampleRoute
   ShopsRoute: typeof ShopsRoute
   TakedownRoute: typeof TakedownRoute
   TermsRoute: typeof TermsRoute
@@ -914,6 +927,13 @@ declare module '@tanstack/react-router' {
       path: '/readability'
       fullPath: '/readability'
       preLoaderRoute: typeof ReadabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample': {
+      id: '/sample'
+      path: '/sample'
+      fullPath: '/sample'
+      preLoaderRoute: typeof SampleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shops': {
@@ -1388,6 +1408,7 @@ const rootRouteChildren: RootRouteChildren = {
   LookupRoute: LookupRoute,
   PrivacyRoute: PrivacyRoute,
   ReadabilityRoute: ReadabilityRoute,
+  SampleRoute: SampleRoute,
   ShopsRoute: ShopsRoute,
   TakedownRoute: TakedownRoute,
   TermsRoute: TermsRoute,

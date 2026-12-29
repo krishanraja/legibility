@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DisputeCheck } from "@/components/home/DisputeCheck";
+import { EvidenceHome } from "@/components/home/EvidenceHome";
 
-const DISPUTE_WORDS = {
-  title: "What would an AI shopping agent see? · Legibility",
+const EVIDENCE_WORDS = {
+  title: "A dated record of what a shop page showed · Legibility",
   description:
-    "Paste a product or terms page. See what a person can read, what an agent can take, and keep one free sealed snapshot.",
+    "Check what a person can read on a shop page and what an AI shopping agent can take from it. Keep a sealed snapshot for a dispute or an audit.",
 };
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: pageMeta({ ...DISPUTE_WORDS, path: "/" }) }),
-  component: DisputeCheck,
+  head: () => ({ meta: pageMeta({ ...EVIDENCE_WORDS, path: "/" }) }),
+  component: EvidenceHome,
 });

@@ -89,7 +89,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-29): recalibration proposed for Krish. The 29 December pivot replaced trusted reads with paid evidence-record subscriptions.
+- North Star check (2026-12-29): recalibration proposed. Paid evidence-record subscriptions replace trusted reads, and the new number is unmeasured.
 
 ## Read next
 

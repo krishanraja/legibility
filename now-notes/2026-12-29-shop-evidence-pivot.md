@@ -2,4 +2,4 @@ Status: The product pivot is in this branch. The free dispute check, sealed capt
 
 Next: Apply supabase/migrations/20261229180000_shop_captures.sql to the project named in supabase/config.toml.
 
-North Star check (2026-12-29): recalibration proposed for Krish. Paid evidence-record subscriptions replace trusted reads. The new number is unmeasured, so urgency is U4.
+North Star check (2026-12-29): recalibration proposed. Paid evidence-record subscriptions replace trusted reads, and the new number is unmeasured.

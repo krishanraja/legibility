@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The site, the free check, the evidence pack, the billing screen, the agent tools and the documents now all describe one product, a signed and dated record of what a shop page showed. The check compares prices, stock and return days by meaning, where it used to compare them letter by letter. The weekly number now counts paid evidence subscriptions. (2026-12-30)
 - The North Star ladder now has a target of 0 for the weeks of 21 December 2026, 28 December 2026 and 4 January 2027, because a paid subscription cannot complete until Stripe is live. The 29 December ruling and the later ladder are unchanged. On the North Star: The pre-launch weeks now have a target the reader can check. (2026-12-30)
 - The README, API notes, llms.txt, docs pages, quality manual, internal readme, NOW and AGENTS guidance now describe the evidence record, the free tools, and the switches that stay off. (2026-12-29)
 - The front page, /check and a sample evidence pack now present Legibility as a dated record of what a shop page showed. Checkout stays closed. Named shops stay off the public pages. (2026-12-29)
@@ -62,13 +63,14 @@ Broken, blocked or waiting:
 
 ## What changed recently
 
+- 2026-12-30 The product changed on 29 December and most of the site, the billing notice handling, the weekly reader and the guides still described the product before it. Checked: A review of the change found ten faults in how the check compares prices, item names and return periods, in what it agrees to seal, and in the public tool listing. All ten are fixed with tests. An error page or a robot check is now refused, where it used to be signed and kept for good.
 - 2026-12-27 The plain buttons take a white border on a black band, and those with no fill take white or gold words there. A test holds every kind of button to it.
 - 2026-12-26 Nineteen business ideas were studied in three rounds on 26 December and all but two were rejected by their own judges. The lesson was to start from money already being spent and to try the idea for real before building around it. The research library has no shelf for Legibility, so the write-up is kept in `legibility-worker` under `docs/history/` for now.
 - 2026-12-25 The state line no longer grades the number. It gives the level, the reading against this week's target and the distance to it. Only the reader and its test changed (`scripts/production-readers.mjs`).
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-30): decide what the 299 USD subscription gives a buyer each month beyond the free check, then build it.
+- Next (2026-12-30): Decide what the 299 USD subscription gives a buyer each month beyond the free check, then build it.
 - **Parked: x402.** Pay-per-call stays in the code and stays off. It is no longer the North Star. Do not set `X402_RECIPIENT` unless Krish reopens that path.
 - **Evidence subscription (Krish):** finish Stripe onboarding, create the 299 USD monthly price, set `STRIPE_EVIDENCE_PRICE_ID`, then set `LEGIBILITY_EVIDENCE_BILLING=on`. Do not create live Stripe objects from a session.
 - **Named shop results (Krish):** leave `LEGIBILITY_NAMED_RECORD` off until a lawyer has read the plan to publish results about named shops.

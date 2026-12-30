@@ -42,15 +42,16 @@ function Privacy() {
               company.
             </li>
             <li>
-              We use IP addresses to limit requests. A homepage check, a dispute check or a basket
-              check sends a request to the site you enter. We do not save a basket check. A free
-              sealed snapshot keeps the page address, the facts we read, the hash and the outside
-              timestamp.
+              We use IP addresses to limit requests. A page check sends a request to the site you
+              enter. It keeps the page address, the facts we read, the fingerprints, the time and
+              the outside clock’s signature. It does not keep who asked for it. We send DigiCert the
+              fingerprint only.
             </li>
             <li>
-              If you save a homepage check, we keep your email, the domain, the result and the time.
-              We also record the request on our waitlist. We use these details to send your copy,
-              review the request and show your history when you sign in with that address.
+              If you saved a homepage check with us in the past, we keep your email, the domain, the
+              result and the time. We also record the request on our waitlist. We used these details
+              to send your copy, and we use them to review the request and show your history when
+              you sign in with that address.
             </li>
             <li>
               For a takedown request we keep the public link, reason and contact email so we can
@@ -104,9 +105,9 @@ function Privacy() {
           <p>
             We use Google Analytics and PostHog to measure site use. Our sign-up events can include
             the invitation and channel. Our homepage check events describe the finding and whether
-            you saved it. Our basket check event describes the finding. These events omit the domain
-            you entered and your email. As with other web services, your browser can send technical
-            information, such as your IP address, when it contacts an analytics provider.
+            you saved it. These events omit the domain you entered and your email. As with other web
+            services, your browser can send technical information, such as your IP address, when it
+            contacts an analytics provider.
           </p>
         </Section>
 
@@ -162,6 +163,12 @@ function Privacy() {
 
         <Section n="07" title="How long we keep data">
           <p>
+            An evidence record from a page check has no deletion date and cannot be edited. Anyone
+            with its link can open it. It is about a public page and does not name the person who
+            asked for it, so deleting your account does not remove it. Use the takedown form to ask
+            for a review.
+          </p>
+          <p>
             Product cache entries normally expire after seven days. Prices and stock can change
             sooner. After expiry we can keep the product identifier and hashes of the original and
             redirected links. These help recognise a returning product and enforce removals. For a
@@ -187,7 +194,8 @@ function Privacy() {
         <Section n="08" title="Your rights and takedowns">
           <p>
             Contact us to access or delete your account data or saved checks. Rights holders can
-            request a review of a published homepage finding or cached product data via the{" "}
+            request a review of an evidence record, a published homepage finding or cached product
+            data via the{" "}
             <Link to="/takedown" className="underline">
               takedown form
             </Link>
@@ -205,7 +213,7 @@ function Privacy() {
         </Section>
 
         <p className="small-print mt-12 text-muted-foreground">
-          Interim policy. Revised 22 December 2026. Pending legal review.
+          Interim policy. Revised 30 December 2026. Pending legal review.
         </p>
       </main>
       <SiteFooter />

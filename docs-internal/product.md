@@ -2,39 +2,42 @@
 
 ## Vision
 
-Legibility is the product-data primitive for the agent era. When an agent has
-decided to buy, find, compare, or summarise a physical good, it should be
-able to ask one API a typed question and get a typed answer, with a
-calibrated confidence it can reason about and a cost it can pay for itself.
+More and more buying is done by an AI agent on a person's behalf. When that purchase is disputed,
+somebody has to show what the shop's page said that day, to a person and to the agent. Legibility is
+the independent witness: it reads the page both ways, has an outside clock sign the record, and
+sells that evidence for disputes and audits (Ruling, Krish, 2026-12-29).
 
-## The five wedges
+## What makes it worth paying for
 
-See [README.md](./README.md). These are the non-negotiables. Every PR,
-every section of copy, every demo, every objection handler should ladder
-to at least one of them.
+See [README.md](./README.md). Every change, page and demonstration should serve at least one of
+those five points.
 
 ## Target users
 
-- **Devs building agent buy-flows.** Comparison sites, affiliate stacks,
-  procurement agents, in-house "buy this for me" copilots. They have a
-  schema in mind and want one vendor, not three.
-- **Autonomous agents.** Read and resolve via MCP with a key. Discovery
-  through a public listing and autonomous settlement remain goals.
-- **Commercial site owners.** Check a homepage, understand what a machine
-  could read, save the observation and repeat the check after a change.
-  The product API is a separate test of an actual item.
-- **Commerce infra teams.** Marketplaces and CRMs enriching their own
-  catalogue.
+- **Payments, fraud and operations leads** at mid-sized and large online retailers, and the people
+  who answer card disputes for them. They pay.
+- **Dispute platforms and agents** that need a dated record. They call the same two tools over REST
+  or MCP.
+- **Developers who look products up.** They use the product API, which is a separate product with its
+  own plans.
 
 ## Jobs to be done
 
-1. "Turn this URL into a product object I can trust."
-2. "Find this barcode."
-3. "Find the canonical product behind this fuzzy string."
-4. "Tell my agent what a thing costs, with enough signal to decide."
-5. "Let my agent pay for this itself."
+1. "Show what this page said when the buyer bought."
+2. "Tell me where our page and its data disagree, before a buyer does."
+3. "Give the bank something it can check without trusting us."
+4. "Turn this address or barcode into product facts." (the product API)
 
-## Homepage comparisons
+## What a subscription does not do yet
+
+The 299 USD subscription can be sold, kept and counted once Stripe can charge. It does not yet give a
+subscriber more than the free check: no list of their records, no pages sealed for them each day.
+Decide and build that before selling it ([outstanding](../docs/OUTSTANDING.md)).
+
+## Saved homepage checks
+
+The homepage check left the site on 29 December 2026. Checks saved before then stay in the
+dashboard, where two readings of one site can still be compared. The rules below cover those.
 
 The question is whether the checker saw different markup in the initial HTML.
 A saved reading gives the owner a starting point. Opening the checker does not contact
@@ -52,7 +55,7 @@ For acceptance, recheck a saved site, compare both UTC timestamps and copy the n
 Repeat with clipboard access denied, then change hosts and confirm the old evidence
 is absent. Check the uncertain cases in [the comparison tests](../src/components/check-change.test.ts).
 
-## Non-goals (v1)
+## Non-goals of the product API (v1)
 
 - Live order placement, checkout, or fulfilment.
 - Stock or inventory feeds.
@@ -60,7 +63,7 @@ is absent. Check the uncertain cases in [the comparison tests](../src/components
 - Image generation, copy rewriting, marketing assets.
 - A scraper-as-a-service for non-product pages.
 
-## Scope: what Legibility trusts today (A-reduced)
+## Scope: what the product API trusts today (A-reduced)
 
 These methods can produce a result above the 0.7 gate. Structured data
 and eligible OpenGraph pages do not guarantee an exact offer. Review
@@ -78,7 +81,7 @@ status, permission, coverage and budget need independent verification. Name
 resolution depends on search access. The historical scope decision is
 `docs/decisions/og-scope.md` in the worker repository.
 
-## Magic moments
+## Magic moments of the product API
 
 1. **First trusted object.** A permitted URL or GTIN returns a product,
    confidence, source information and a request ID. Earlier demonstrations
@@ -89,11 +92,10 @@ resolution depends on search access. The historical scope decision is
    less than one hour, an unpriced one for up to seven days.
    Compare cost and latency on the same reference. Check the seller for
    current price, currency and availability.
-3. **The agent pays for itself.** An agent hits a 402, pays over x402 when a trusted read
+3. **Parked: the agent pays for itself.** An agent hits a 402, pays over x402 when a trusted read
    comes back, and gets the answer with no human signup. Built for Base Sepolia (testnet), with
    no settlement yet, and **not reachable today**: production has no payee
-   address set (`/api/health` said `x402: off` on 2026-12-21). Mainnet, which
-   the North Star needs, is roadmap.
+   address set. x402 was parked on 29 December 2026.
 
 ## Roadmap
 
@@ -124,7 +126,7 @@ stored on `product_cache`); every call is stamped with
 an `outcome_reports` table plus `POST /api/v1/report_outcome` lets an agent
 report when a Legibility answer led to a real buy; `golden_eval_runs` records
 precision at the gate; the `northstar_weekly` and `trust_rate_by_method`
-RPCs and an admin `/dashboard/metrics` page read the North Star; `ops_daily`
+RPCs and an admin `/dashboard/metrics` page read the API measures; `ops_daily`
 monitoring plus a kill-floor alert at a 0.60 trust rate run on `pg_cron`.
 
 **Roadmap, not built (do not sell as shipped):** outbound webhooks (there are
@@ -141,9 +143,13 @@ settlement. Each has its way out in [../docs/OUTSTANDING.md](../docs/OUTSTANDING
 
 ## Success metrics
 
-- **North Star:** production agents making trusted reads this week. The target
-  and deadline are in [../docs/NORTH_STAR.md](../docs/NORTH_STAR.md); it is counted by
-  `northstar_weekly_keys()`. The reading is in [../NOW.md](../NOW.md).
+- **North Star:** paid evidence-record subscriptions, counted from active rows in
+  `evidence_plans` with internal accounts left out. The target and deadline are in
+  [../docs/NORTH_STAR.md](../docs/NORTH_STAR.md) and the reading is in [../NOW.md](../NOW.md).
+- **Before that:** pages checked and records kept (`shop_captures`). Nobody has set a target.
+
+The rest are measures of the product API.
+
 - **Kill metric:** weekly trusted reads per active account, with the stop
   conditions in [../docs/KILL-CRITERIA.md](../docs/KILL-CRITERIA.md). A trusted read is a
   call that returned a product at confidence >= 0.7. Use [the measurement rules](./legibility-operations.md)
@@ -174,4 +180,4 @@ issued. Do not reference `onplinth.io`, `plinth-tan.vercel.app` or `plinth.sh`. 
 
 ---
 
-Last reviewed: 2026-12-21.
+Last reviewed: 2026-12-30.

@@ -352,7 +352,7 @@ function IndexPage() {
               Check your own homepage for free. We do not add it to these weekly results.
             </p>
             <a href="/#check" className={buttonVariants({ size: "lg", className: "mt-6" })}>
-              Check your homepage
+              Check a shop page
             </a>
           </div>
         </section>

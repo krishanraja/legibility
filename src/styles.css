@@ -1782,3 +1782,84 @@ aside li > a {
 .reading > :not(h1) {
   max-width: 43.5rem;
 }
+
+/* What a person could read beside what an agent could take. A table on a wide screen, and one
+   labelled block for each topic on a phone. */
+.comparison {
+  max-width: 78rem;
+  border-top: 3px solid var(--ink);
+}
+.comparison > * {
+  display: grid;
+  gap: 0.375rem 1.5rem;
+  border-bottom: 1px solid var(--hairline);
+  padding-block: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.comparison-head {
+  display: none;
+}
+.comparison [data-label]::before {
+  content: attr(data-label) ": ";
+  color: var(--muted-foreground);
+}
+.comparison-result {
+  justify-self: start;
+  font-weight: 650;
+}
+.comparison [data-match="different"] .comparison-result {
+  background: var(--gold);
+  color: var(--ink);
+  padding-inline: 0.5rem;
+}
+@media (min-width: 701px) {
+  .comparison > * {
+    grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr) 10rem;
+  }
+  .comparison-head {
+    display: grid;
+    font-weight: 650;
+  }
+  .comparison [data-label]::before {
+    content: none;
+  }
+}
+.steps {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+  counter-reset: step;
+}
+.steps > li {
+  border-top: 3px solid var(--ink);
+  padding-top: 0.875rem;
+  counter-increment: step;
+}
+.steps h3::before {
+  content: counter(step) ". ";
+}
+@media (min-width: 701px) {
+  .steps {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  }
+}
+.price-line {
+  margin-top: 0.25rem;
+  font-size: 2.5rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+/* An evidence pack is printed for a bank or an auditor: ink on white, and no site around it. */
+@media print {
+  .public-header,
+  .site-footer {
+    display: none;
+  }
+  .band-ink {
+    background: none;
+    color: var(--ink);
+  }
+  .band {
+    padding-block: 1rem;
+  }
+}

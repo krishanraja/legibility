@@ -19,7 +19,7 @@ never_publish: [any credential or the name of any secret, the Supabase project i
 
 ## What it is
 
-Legibility is an independent, time-stamped witness of what an online shop page showed: the price, stock, shipping, return policy and checkout terms a person could read, and the facts an AI shopping agent could take from the same page. A free check at `/check` compares those two views and can keep one sealed snapshot. The older readiness check, the shopper tests, the product API and x402 pay-per-call remain in the code. x402 is parked. Named shop results stay behind a switch that is off, because a lawyer's read is still pending. This repository is the TanStack Start app on Vercel with a Supabase data layer; the extraction runs in the separate `krishanraja/legibility-worker` deploy (`README.md`, "Architecture"). Legibility is a Mindmaker LLC company (`a7709ac`).
+Legibility is an independent, time-stamped witness of what an online shop page showed: the price, stock, shipping, return policy and checkout terms a person could read, and the facts an AI shopping agent could take from the same page. A free check at `/check` compares those two views and can keep one sealed snapshot. The weekly homepage index, the shopper answer and the product API remain. x402 is parked. Named shop results stay behind a switch that is off, because a lawyer's read is still pending. This repository is the TanStack Start app on Vercel with a Supabase data layer; the extraction runs in the separate `krishanraja/legibility-worker` deploy (`README.md`, "Architecture"). Legibility is a Mindmaker LLC company (`a7709ac`).
 
 ## Who it is for and why it matters for Mindmake
 
@@ -48,13 +48,13 @@ Live and recorded as verified:
 - The README, API notes, llms.txt, docs pages, quality manual, internal readme, NOW and AGENTS guidance now describe the evidence record, the free tools, and the switches that stay off. (2026-12-29)
 - The front page, /check and a sample evidence pack now present Legibility as a dated record of what a shop page showed. Checkout stays closed. Named shops stay off the public pages. (2026-12-29)
 - Agents can call dispute_check and get_evidence over MCP, and the same work over REST at /api/v1/dispute_check and /api/v1/evidence. x402 stays parked. Product reads still need a key. (2026-12-29)
-- The product pivot is merged (pull requests 140, 141, 143 and 144). The free dispute check, sealed captures, evidence packs, daily sealing behind a switch, named results behind a switch, and the 299 USD subscription behind configuration are built. The capture table is not applied in production. Daily sealing, named results and checkout stay off. (2026-12-29)
-- **An agent cannot pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
+- The product pivot is merged (pull requests 140, 141, 143 and 144). The free dispute check, sealed captures, evidence packs, daily sealing behind a switch, named results behind a switch, and the 299 USD subscription behind configuration are built. The capture table was applied in production by 30 December, when it held no record. Daily sealing, named results and checkout stay off. (2026-12-29)
+- **Nobody can pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.
 - All four tools, key auth, trusted-read metering, per-plan quota, the dashboard, Stripe checkout wiring and the MCP server at `/api/mcp` (`README.md`); the answer hub at `/answers` (`docs/ANSWER-HUB.md`) and the public errors and rate-limits pages are checked by tests against the code (`README.md`; `346c1c3`). The free domain check, the cohort index and the `/why` pages; the index reads one row per domain, newest reading each, since `10bf892`. The weekly sweep runs on a GitHub runner on Mondays (`.github/workflows/sweep.yml`); the run of 2026-12-21 succeeded (GitHub Actions readback). Magic-link sign-in sends again (Supabase auth readback, 23 Oct). CI on `main` passed on 2026-12-20 (GitHub Actions readback).
 
 Built but not live:
 
-- x402 is built for Base Sepolia only and is off in production: it needs a payee address, then a funded buyer wallet, then mainnet (`docs/OUTSTANDING.md`). Metered overage is measured but not reported to Stripe. The worker's Bright Data fallback is configured (read 2026-11-15) with no recorded trusted read of a hard retailer (`README.md`, "Honest scope").
+- Metered overage is measured but not reported to Stripe.
 
 Broken, blocked or waiting:
 
@@ -68,11 +68,11 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-30): Apply supabase/migrations/20261229180000_shop_captures.sql to the project named in supabase/config.toml.
+- Next (2026-12-30): decide what the 299 USD subscription gives a buyer each month beyond the free check, then build it.
 - **Parked: x402.** Pay-per-call stays in the code and stays off. It is no longer the North Star. Do not set `X402_RECIPIENT` unless Krish reopens that path.
 - **Evidence subscription (Krish):** finish Stripe onboarding, create the 299 USD monthly price, set `STRIPE_EVIDENCE_PRICE_ID`, then set `LEGIBILITY_EVIDENCE_BILLING=on`. Do not create live Stripe objects from a session.
 - **Named shop results (Krish):** leave `LEGIBILITY_NAMED_RECORD` off until a lawyer has read the plan to publish results about named shops.
-- **Daily sealing (Krish):** set the repository variable and the production setting `LEGIBILITY_DAILY_SEAL` to `on` only after the migration is applied.
+- **Daily sealing (Krish):** set the repository variable and the production setting `LEGIBILITY_DAILY_SEAL` to `on`, once he wants the starter shops recorded every day.
 - **Open the Founding 200 page (Krish):** create the Turnstile keys (`docs-internal/ops.md`, "Open the Founding 200 page"). Until then it refuses every run.
 - **Publish one answer (any session):** the first candidate in `docs/answers-backlog.md`. It clears the red weekly job and gives assistants something new to cite.
 - **Compare the reader with the dashboard (Krish or a session with admin sign-in):** the scheduled 0 of 2026-12-21 has not been checked against the weekly count on `/dashboard/metrics`.
@@ -80,12 +80,10 @@ Broken, blocked or waiting:
 - Mark `generate_lead`, `sign_up` and `test_run` as key events in Google Analytics admin.
 - Confirm or change A8's defaults (5,000 reads, the clock from the grant, Free from day 30, automatic Founding 200 trials off).
 - Add the growth engine, CI, demo and smoke accounts to the internal list as each is created (`/dashboard/metrics`); today it holds only his own.
-- Proposed for Krish, since only he edits `docs/NORTH_STAR.md`: its line "Its weekly measure stays the trusted-reads North Star metric in `docs/KILL-CRITERIA.md`" should cite `northstar_weekly_keys()`, which is what the number counts; the metric in `docs/KILL-CRITERIA.md` is now named the kill metric, a looser per-account measure.
 - Activate card payments on the live Stripe account (only Stripe onboarding can clear it), then allow the live canary that closes the last billing gaps and turns on metered overage (`docs/OUTSTANDING.md`).
 - Rotate the exposed secrets named in `docs/OUTSTANDING.md` and `docs/security-rotation.md`.
 - Page-reading (Firecrawl) and web-search (Parallel) keys sit in the project's edge function secrets, unused; nothing is adopted until the worker's weak pages are listed and measured.
 - Fund Exa for fuzzy-name resolve; line up 2 to 3 design partners; counsel review of `/terms` and `/privacy`; the paid GA decision (`docs/OUTSTANDING.md`).
-- Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
 - North Star check (2026-12-30): holds.
@@ -102,9 +100,8 @@ Broken, blocked or waiting:
 
 ## Do not trust
 
-- `docs/gtm/`: superseded in part on its own banner (written 2026-07-06 for the developer buyer); its audience and messaging are history. The banner's line that the cohort index "has never been run" was overtaken on 2026-09-23 (`bb892ba`).
+- `docs/gtm/`: superseded in full by the 29 December 2026 ruling. Its buyer, offer and messages are history.
 - `docs/AUDIT-2026-08-06.md`, `docs/AUTONOMOUS-HARDENING-PLAN.md` and `docs/PHASE-0-RECONCILIATION.md`: point-in-time records from 2026-08-06, written before the database move and the repositioning; current state is in `README.md` and `docs/OUTSTANDING.md`.
 - `docs/security-rotation.md`'s queue "as of 2026-07-05": the open rotation is tracked in `docs/OUTSTANDING.md`.
 - Comments in the applied migrations under `supabase/migrations/` still name the old Supabase project; they are history and are not edited once applied. Apply new migrations only to the project named in `supabase/config.toml`.
-- `public/llms.txt`, the site pages and one answer still say the Bright Data unblocker is switched off; the worker's production environment has it configured (read 2026-11-15). The free check uses one plain request, so the statement holds there, not for the API. The hard-retailer reads above settle what to say.
 - The repository's homepage field on GitHub points at `plinth-tan.vercel.app`, which is dead (404 on 2026-12-21). The site is https://legibility.io; Krish changes the field in the repository settings.

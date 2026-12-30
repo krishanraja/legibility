@@ -41,34 +41,54 @@ const reading = {
 const range = (length, count) => (length ? "0-" + (length - 1) : "*") + "/" + count;
 const reply = (body, counts = range(body.length, body.length), status = 200) =>
   Response.json(body, { status, headers: { "content-range": counts } });
+const people = (count, from = 0, field = "user_id") =>
+  Array.from({ length: count }, (_, i) => ({ [field]: "account-" + (from + i) }));
 const query =
-  (changes = {}) =>
-  () =>
-    reply([{ ...reading, ...changes }]);
+  ({ paid = 3, internal = people(0), ...changes } = {}) =>
+  async (path) =>
+    path === "evidence_plans"
+      ? reply(people(paid))
+      : path === "internal_accounts"
+        ? reply(internal)
+        : reply([{ ...reading, ...changes }]);
+const SOURCE = "evidence_plans with status active, internal accounts left out, UTC";
 const measure = (get, doc = document, targets = ladder) => reader.measure(time, get, doc, targets);
 
-test("one bounded exact request refreshes both records without publishing identifiers", async () => {
+test("three bounded exact requests refresh both records without publishing identifiers", async () => {
   let calls = 0;
   const get = reader.postgrest("https://fixture.invalid", "fixture-key", (url, init) => {
     calls++;
     const u = new URL(url);
-    assert.equal(u.pathname, "/rest/v1/rpc/production_readings");
-    assert.deepEqual([...u.searchParams], [["_as_of", reading.as_of]]);
+    const table = u.pathname.replace("/rest/v1/", "");
+    assert.deepEqual(
+      [...u.searchParams],
+      {
+        "rpc/production_readings": [["_as_of", reading.as_of]],
+        evidence_plans: [
+          ["select", "user_id"],
+          ["status", "eq.active"],
+        ],
+        internal_accounts: [["select", "account_id"]],
+      }[table],
+    );
     assert.equal(init.method, "GET");
     assert.equal(init.redirect, "error");
     assert.ok(init.signal instanceof AbortSignal);
     const headers = new Headers(init.headers);
     assert.equal(headers.get("prefer"), "count=exact");
     assert.equal(headers.get("authorization"), "Bearer fixture-key");
-    return reply([{ ...reading, as_of: "2026-12-20T23:59:00+00:00" }]);
+    if (table === "evidence_plans") return Promise.resolve(reply(people(4)));
+    // One of the four paying accounts is Legibility's own, so it is not counted.
+    if (table === "internal_accounts") return Promise.resolve(reply(people(2, 3, "account_id")));
+    return Promise.resolve(reply([{ ...reading, as_of: "2026-12-20T23:59:00+00:00" }]));
   });
   const next = await measure(get);
-  assert.equal(calls, 1);
+  assert.equal(calls, 3);
   assert.match(next, /^before\n.*3 against 32.*\nbetween\n.*40% \(2 of 5\).*\nafter$/);
-  assert.match(next, /Production agents making trusted reads this week/);
+  assert.match(next, /Paid evidence-record subscriptions: 3/);
   assert.match(next, /cache hit and complete worker estimates totalling under \$0\.0005/);
   assert.match(next, /Weekly builders, accounts with a trusted read this week: 2/);
-  assert.doesNotMatch(next, /fixture-key|account_id|key_id|[a-f0-9]{64}/);
+  assert.doesNotMatch(next, /fixture-key|account-|account_id|key_id|[a-f0-9]{64}/);
   assert.match(next, /no independent check/);
   assert.match(next, /"internal_roster_verified":false/);
   assert.deepEqual(JSON.parse(next.match(/production-counts (\{.*?\})/)[1]), {
@@ -112,14 +132,15 @@ test("all five urgency labels and previous-week boundary retain their meaning", 
     [12, 9, 5, "needs a new route", ", 20 to go", "under 40% two weeks running"],
   ]) {
     const next = await measure(
-      query({
-        current_keys: current,
-        previous_keys: previous,
-        trusted_reads_30d: current + previous,
-      }),
+      query({ paid: current }),
+      document.replace(
+        "north-star-state {}",
+        "north-star-state " +
+          JSON.stringify({ week_of: "2026-12-07", current: previous, current_source: SOURCE }),
+      ),
     );
     assert.ok(next.includes("North Star number: U" + number + ", " + label + "."));
-    assert.ok(next.includes(": " + current + " against 32" + distance + " (external keys"));
+    assert.ok(next.includes(": " + current + " against 32" + distance + " (accounts with"));
     const state = JSON.parse(next.match(/north-star-state (\{.*?\})/)[1]);
     assert.equal(state.urgency, number);
     assert.equal(state.urgency_reason, reason);
@@ -130,14 +151,15 @@ test("all five urgency labels and previous-week boundary retain their meaning", 
     assert.doesNotMatch(sentence, /behind|stalled|failing|recovery/i);
   }
   // Above the week's target there is nothing left to go, so no distance is printed.
-  const above = await measure(query({ current_keys: 40, trusted_reads_30d: 41 }));
-  assert.ok(above.includes("U1, on pace.** Production agents"));
-  assert.ok(above.includes(": 40 against 32 (external keys"));
+  const above = await measure(query({ paid: 40 }));
+  assert.ok(above.includes("U1, on pace.** Paid evidence-record"));
+  assert.ok(above.includes(": 40 against 32 (accounts with"));
 });
 
 test("a complete zero reading still has an unmeasured cache share", async () => {
   const zero = await measure(
     query({
+      paid: 0,
       current_keys: 0,
       previous_keys: 0,
       weekly_builders: 0,
@@ -146,10 +168,41 @@ test("a complete zero reading still has an unmeasured cache share", async () => 
     }),
   );
   assert.match(zero, /"current":0/);
-  assert.match(zero, /"urgency":5/);
+  // Last week was not measured in this number, so one short week is not called two.
+  assert.match(zero, /"urgency":4/);
   assert.match(zero, /"cached_share_pct":null/);
   assert.match(zero, /unmeasured/);
   assert.match(await measure(query({ trusted_reads_30d: 6 })), /33.3% \(2 of 6\)/);
+});
+
+test("a week between two rungs is measured against the last rung reached", async () => {
+  const sparse = "  - [2026-11-30, 1]\n  - [2027-01-11, 9]";
+  assert.match(await measure(query({ paid: 1 }), document, sparse), /1 against 1 /);
+  await assert.rejects(measure(query(), document, "  - [2026-12-14, 1]"), /Missing weekly/);
+});
+
+test("last week's figure is remembered, and only in this number", async () => {
+  const state = (source, week_of, more = {}) =>
+    document.replace(
+      "north-star-state {}",
+      "north-star-state " +
+        JSON.stringify({ week_of, current: 2, current_source: source, ...more }),
+    );
+  const urgency = async (doc) =>
+    JSON.parse((await measure(query({ paid: 2 }), doc)).match(/north-star-state (\{.*?\})/)[1]);
+  assert.equal((await urgency(state(SOURCE, "2026-12-07"))).urgency, 5);
+  assert.equal((await urgency(state("an older number", "2026-12-07"))).urgency, 4);
+  assert.equal((await urgency(state(SOURCE, "2026-11-30"))).urgency, 4);
+  const same = await urgency(state(SOURCE, "2026-12-14", { previous_current: 1 }));
+  assert.equal(same.urgency, 5);
+  assert.equal(same.previous_current, 1);
+});
+
+test("a subscription list that is refused or malformed is never read as zero", async () => {
+  for (const broken of [new Response(null, { status: 404 }), reply([{ user_id: null }])]) {
+    const get = async (path) => (path === "evidence_plans" ? broken : query()(path));
+    await assert.rejects(measure(get));
+  }
 });
 
 test("missing, truncated or repeated data stops after one request", async () => {

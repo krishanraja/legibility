@@ -1,29 +1,40 @@
-import { useState, useRef } from "react";
-import { Input } from "@/components/ui/input";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Comparison } from "@/components/evidence/Comparison";
+import { atTime } from "@/components/sealed/format";
 import { SubmitAction } from "@/components/SubmitAction";
+import { buttonVariants } from "@/components/ui/button";
+import type { DisputeNote } from "@/lib/api/capture-compare";
+import { useAuth } from "@/lib/auth";
 
 export type DisputeResult = {
   page: string;
-  seen: Record<string, string | null>;
-  agent: Record<string, string | null>;
-  disputes: { topic: string; seen: string | null; agent: string | null; same: boolean }[];
+  disputes: DisputeNote[];
   robots: { allowed: boolean | null; detail: string };
   snapshot: { id: string; url: string; sha256: string; stamped_at: string; json: string } | null;
   seal_error?: string;
   limits: string;
 };
 
-const TOPIC: Record<string, string> = {
-  price: "Price",
-  item: "Item",
-  terms: "Terms",
-};
-
-export function DisputeCheck({ heading = true }: { heading?: boolean }) {
+/** The free check: the reason and the form in the first band, and the answer in the next one. */
+export function DisputeCheck({ title, children }: { title: string; children: ReactNode }) {
   const input = useRef<HTMLInputElement>(null);
+  const answer = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DisputeResult | null>(null);
+  const { nextCheck } = useAuth();
+
+  // "Check this site again" on the dashboard brings the address here without putting it in the URL.
+  useEffect(() => {
+    if (!nextCheck?.current || !input.current) return;
+    input.current.value = `https://${nextCheck.current.host}/`;
+    nextCheck.current = null;
+    input.current.focus();
+  }, [nextCheck]);
+
+  useEffect(() => {
+    if (result) answer.current?.focus();
+  }, [result]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -36,7 +47,7 @@ export function DisputeCheck({ heading = true }: { heading?: boolean }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ url: input.current.value }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(45_000),
       });
       const body = (await res.json()) as DisputeResult & { message?: string };
       if (res.status !== 200) {
@@ -52,110 +63,99 @@ export function DisputeCheck({ heading = true }: { heading?: boolean }) {
   }
 
   return (
-    <div id="check">
-      {heading && (
-        <>
-          <h2 className="max-w-[16em]">Check a shop page</h2>
-          <p className="lede mt-4 max-w-[38em]">
-            Paste a product page, or a returns, shipping or checkout page. The check reads that page
-            when you ask. It is free, and one sealed snapshot is included when the outside clock
-            answers.
-          </p>
-        </>
-      )}
-      <form className="mt-8 flex max-w-[40em] flex-col gap-4" onSubmit={(e) => void submit(e)}>
-        <label htmlFor="dispute-url">Shop page address</label>
-        <Input
-          id="dispute-url"
-          ref={input}
-          name="url"
-          type="url"
-          inputMode="url"
-          autoComplete="url"
-          required
-          placeholder="https://shop.example/lamp"
-        />
-        <SubmitAction
-          busy={busy}
-          working="Checking…"
-          noScript="Turn on JavaScript to run this check."
+    <>
+      <section className="band band-ink" id="check">
+        <div className="wrap">
+          <h1 className="headline-band max-w-[13em]">{title}</h1>
+          <div className="hero-two mt-8">
+            <div>{children}</div>
+            <div>
+              <div className="check-label">
+                <label htmlFor="dispute-url">Shop page address</label>
+              </div>
+              <div className="check-joined">
+                <form onSubmit={(e) => void submit(e)}>
+                  <input
+                    id="dispute-url"
+                    ref={input}
+                    name="url"
+                    type="text"
+                    inputMode="url"
+                    autoComplete="url"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    className="text-foreground"
+                    placeholder="shop.example/lamp"
+                    aria-describedby="dispute-help"
+                    aria-invalid={error ? true : undefined}
+                  />
+                  <SubmitAction
+                    busy={busy}
+                    working="Reading the page…"
+                    noScript="Turn on JavaScript to run this check."
+                  >
+                    Check this page
+                  </SubmitAction>
+                </form>
+              </div>
+              <p id="dispute-help">
+                Free, with no account. The record is kept for good, and anyone with its link can
+                open it.
+              </p>
+              {error && (
+                <p className="mt-4 bg-background p-4 font-[650] text-destructive" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+      {result && (
+        <section
+          ref={answer}
+          tabIndex={-1}
+          aria-labelledby="dispute-result-heading"
+          className="band outline-none"
         >
-          Check this page
-        </SubmitAction>
-      </form>
-      <div className="mt-6" aria-live="polite">
-        {error && (
-          <p className="text-destructive" role="alert">
-            {error}
-          </p>
-        )}
-        {result && <DisputeResultView result={result} />}
-      </div>
-    </div>
+          <div className="wrap">
+            <DisputeResultView result={result} />
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 
 export function DisputeResultView({ result }: { result: DisputeResult }) {
   return (
-    <section className="mt-4" aria-labelledby="dispute-result-heading">
+    <>
       <h2 id="dispute-result-heading">What this page showed</h2>
-      <p className="mt-3 max-w-[40em]">{result.page}</p>
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[36em] border-collapse text-left">
-          <caption className="sr-only">
-            Price, item and terms, as a person could read them and as an agent could take them
-          </caption>
-          <thead>
-            <tr className="border-b-[3px] border-ink">
-              <th scope="col" className="py-3 pr-4">
-                Topic
-              </th>
-              <th scope="col" className="py-3 pr-4">
-                What a person could see
-              </th>
-              <th scope="col" className="py-3 pr-4">
-                What an agent could take
-              </th>
-              <th scope="col" className="py-3">
-                Match
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.disputes.map((row) => (
-              <tr key={row.topic} className="border-b border-hairline align-top">
-                <th scope="row" className="py-3 pr-4 font-semibold">
-                  {TOPIC[row.topic] ?? row.topic}
-                </th>
-                <td className="py-3 pr-4">{row.seen ?? "None shown"}</td>
-                <td className="py-3 pr-4">{row.agent ?? "None shown"}</td>
-                <td className="py-3">{row.same ? "Same" : "Different or missing"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <p className="mt-3 max-w-[40em] break-words">{result.page}</p>
+      <div className="mt-6">
+        <Comparison notes={result.disputes} />
       </div>
-      <p className="mt-6 max-w-[40em]">
-        <strong>robots.txt.</strong> {result.robots.detail}
-      </p>
       {result.snapshot ? (
-        <p className="mt-4 max-w-[40em]">
-          Sealed at {result.snapshot.stamped_at}. Hash{" "}
-          <code className="break-all">{result.snapshot.sha256}</code>.{" "}
-          <a className="underline" href={result.snapshot.url}>
+        <div className="mt-8">
+          <p className="max-w-[40em]">
+            An outside clock signed this record at {atTime(result.snapshot.stamped_at)}. Keep the
+            link, because it is the only way back to the pack.
+          </p>
+          <a
+            className={buttonVariants({ variant: "gold", size: "lg", className: "mt-5" })}
+            href={result.snapshot.url}
+          >
             Open the evidence pack
           </a>
-          {" · "}
-          <a className="underline" href={result.snapshot.json}>
-            Download the JSON
-          </a>
-        </p>
+        </div>
       ) : (
-        <p className="mt-4 max-w-[40em]">
-          {result.seal_error ?? "The comparison is shown. The sealed snapshot could not be kept."}
+        <p className="mt-8 max-w-[40em]" role="status">
+          {result.seal_error ?? "The comparison is shown, but the record could not be kept."}
         </p>
       )}
+      <p className="mt-6 max-w-[40em]">{result.robots.detail}</p>
       <p className="mt-4 max-w-[40em]">{result.limits}</p>
-    </section>
+    </>
   );
 }

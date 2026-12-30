@@ -77,12 +77,9 @@ export const Route = createFileRoute("/docs/errors")({
       <p className="text-muted-foreground">
         <span className="font-mono">POST /api/mcp</span> speaks JSON-RPC 2.0. A{" "}
         <span className="font-mono">tools/call</span> with no API key returns HTTP{" "}
-        <span className="font-mono">401</span> while pay per call is switched off. When it is on,
-        the answer is HTTP <span className="font-mono">402</span> with an x402 body,{" "}
-        <span className="font-mono">{"{ x402Version, error, accepts }"}</span>, and the same again
-        with <span className="font-mono">settle_error</span> for an invalid payment or a confirmed
-        refusal. For an unconfirmed payment, check the code below before retrying. Check for tool
-        failures even on HTTP 200. Invalid arguments or an unverified product can return{" "}
+        <span className="font-mono">401</span>. The free tools need no key. Pay per call over x402
+        is parked, so the payment codes below are kept for reference and are not in use. Check for
+        tool failures even on HTTP 200. Invalid arguments or an unverified product can return{" "}
         <span className="font-mono">isError: true</span>. Read the error in the text content.
         Protocol and account errors use the JSON-RPC codes below. {MCP_CODE_SHIFT}
       </p>

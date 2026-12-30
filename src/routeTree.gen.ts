@@ -73,6 +73,7 @@ import { Route as ApiV1Read_productRouteImport } from './routes/api/v1/read_prod
 import { Route as ApiV1Report_outcomeRouteImport } from './routes/api/v1/report_outcome'
 import { Route as ApiV1Resolve_productRouteImport } from './routes/api/v1/resolve_product'
 import { Route as ApiV1Seal_pageRouteImport } from './routes/api/v1/seal_page'
+import { Route as DocsApiEvidenceRouteImport } from './routes/docs.api.evidence'
 import { Route as DocsApiReadProductRouteImport } from './routes/docs.api.read-product'
 import { Route as DocsApiResolveProductRouteImport } from './routes/docs.api.resolve-product'
 import { Route as ApiInternalGrowthExportRouteImport } from './routes/api/internal/growth/export'
@@ -405,6 +406,11 @@ const ApiV1Seal_pageRoute = ApiV1Seal_pageRouteImport.update({
   path: '/api/v1/seal_page',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsApiEvidenceRoute = DocsApiEvidenceRouteImport.update({
+  id: '/api/evidence',
+  path: '/api/evidence',
+  getParentRoute: () => DocsRoute,
+} as any)
 const DocsApiReadProductRoute = DocsApiReadProductRouteImport.update({
   id: '/api/read-product',
   path: '/api/read-product',
@@ -489,6 +495,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
   '/api/v1/seal_page': typeof ApiV1Seal_pageRoute
+  '/docs/api/evidence': typeof DocsApiEvidenceRoute
   '/docs/api/read-product': typeof DocsApiReadProductRoute
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -556,6 +563,7 @@ export interface FileRoutesByTo {
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
   '/api/v1/seal_page': typeof ApiV1Seal_pageRoute
+  '/docs/api/evidence': typeof DocsApiEvidenceRoute
   '/docs/api/read-product': typeof DocsApiReadProductRoute
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -627,6 +635,7 @@ export interface FileRoutesById {
   '/api/v1/report_outcome': typeof ApiV1Report_outcomeRoute
   '/api/v1/resolve_product': typeof ApiV1Resolve_productRoute
   '/api/v1/seal_page': typeof ApiV1Seal_pageRoute
+  '/docs/api/evidence': typeof DocsApiEvidenceRoute
   '/docs/api/read-product': typeof DocsApiReadProductRoute
   '/docs/api/resolve-product': typeof DocsApiResolveProductRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -698,6 +707,7 @@ export interface FileRouteTypes {
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
     | '/api/v1/seal_page'
+    | '/docs/api/evidence'
     | '/docs/api/read-product'
     | '/docs/api/resolve-product'
     | '/dashboard/'
@@ -765,6 +775,7 @@ export interface FileRouteTypes {
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
     | '/api/v1/seal_page'
+    | '/docs/api/evidence'
     | '/docs/api/read-product'
     | '/docs/api/resolve-product'
     | '/dashboard'
@@ -835,6 +846,7 @@ export interface FileRouteTypes {
     | '/api/v1/report_outcome'
     | '/api/v1/resolve_product'
     | '/api/v1/seal_page'
+    | '/docs/api/evidence'
     | '/docs/api/read-product'
     | '/docs/api/resolve-product'
     | '/_authenticated/dashboard/'
@@ -1347,6 +1359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1Seal_pageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs/api/evidence': {
+      id: '/docs/api/evidence'
+      path: '/api/evidence'
+      fullPath: '/docs/api/evidence'
+      preLoaderRoute: typeof DocsApiEvidenceRouteImport
+      parentRoute: typeof DocsRoute
+    }
     '/docs/api/read-product': {
       id: '/docs/api/read-product'
       path: '/api/read-product'
@@ -1422,6 +1441,7 @@ interface DocsRouteChildren {
   DocsRateLimitsRoute: typeof DocsRateLimitsRoute
   DocsWebhooksRoute: typeof DocsWebhooksRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  DocsApiEvidenceRoute: typeof DocsApiEvidenceRoute
   DocsApiReadProductRoute: typeof DocsApiReadProductRoute
   DocsApiResolveProductRoute: typeof DocsApiResolveProductRoute
 }
@@ -1433,6 +1453,7 @@ const DocsRouteChildren: DocsRouteChildren = {
   DocsRateLimitsRoute: DocsRateLimitsRoute,
   DocsWebhooksRoute: DocsWebhooksRoute,
   DocsIndexRoute: DocsIndexRoute,
+  DocsApiEvidenceRoute: DocsApiEvidenceRoute,
   DocsApiReadProductRoute: DocsApiReadProductRoute,
   DocsApiResolveProductRoute: DocsApiResolveProductRoute,
 }

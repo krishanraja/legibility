@@ -181,42 +181,28 @@ draws it as one SVG. It is a real symbol: a scanner reads the text back.
 
 ## Shipped surfaces
 
-### The homepage check
+### The front page and the page check
 
-The homepage is for a catalogue owner. Its form accepts a public domain before
-sign-in. Keep the label visible after typing and the cost and sign-in terms
-near the field. The page checks the HTML before scripts run. A finding concerns
-the homepage only. It cannot establish that a product is in stock, that a price
-is correct or that an assistant will cite the shop. Use the server's reason
-and observation time in the result, saved history and email.
+The homepage is for somebody who answers card disputes for a shop. `EvidenceHome.tsx` lays it out
+and `/check` uses the same form on its own page (`DisputeCheck.tsx`).
 
-The page opens with the barcode, then the headline as one black sentence. The reason sits on
-the left and the form on the right, joined in one 3px frame with a gold action. They stack at
-860px and below. The result opens full width under both. Keep the input, action and reading
-together on a narrow screen. Below it the parts for a site owner come first: how the check works on
-ink, then the questions on white. The parts for developers follow and say so in their headings: the
-plans on gold, with one ink block for every thousand trusted reads a plan includes, counted from
-`src/data/plans.json`, and how software asks us on ink. The weekly index is separate and uses its own dated records. A failed
-or stale run needs a visible status.
+- Ink first: the headline and the reason on the left, the form on the right, and under the form the
+  two facts a person needs before pressing: it is free, and the record is kept for good and open to
+  anyone with its link. They stack on a phone.
+- The comparison (`src/components/evidence/Comparison.tsx`) opens with one sentence that says what
+  disagrees, then one row for each topic. "Different" is ink on gold, and the word is always there,
+  so colour never carries the meaning alone. On a phone each row stacks and carries its own labels.
+- The bands run ink (the check), white (a made-up example), white (how sealing works), gold (prices),
+  white (questions).
+- A pack (`PackView.tsx`) prints on white with the buttons left out.
+- The weekly index at `/readability` is separate and uses its own dated records. A failed or stale
+  run needs a visible status.
 
-### The front page that shows where the shopper stopped
+### The shop test pages (built, not on the site)
 
-Open since 27 December 2026 ([ai-shopper.md](ai-shopper.md)). It uses the shared
-header, footer, bands, form and folds. `src/components/shopper/shopper.css` holds only what this
-page alone needs: the marks, the record, the count and the empty table.
-
-- An answer is told by shape first: a solid square is yes, an outline is not sure, a gold square with
-  an ink bar across it is no, a small square is not tested. The word is always beside
-  the mark or in the name of the control that holds it. Gold is a fill under ink here as elsewhere.
-  No is not red, because a shop that sets a rule has done nothing wrong.
-- The barcode is lower than on `/check`, so the result, the box to type in and the way to the limits are on
-  the first screen of a desk. Its width never changes. It read back from screenshots at nine sizes
-  from 320 to 1920 pixels wide on 27 December 2026.
-- The bands run white (one shop's result), gold (how to check your own shop), white (the count), ink
-  (what the test cannot tell and what the answers mean), white (the paid check to come), ink (for people
-  who build assistants), white (who runs the test and the ways on).
-- The homepage check, how it works, the plans and the questions are at `/check` while this page is on.
-  Links to those parts of the homepage are sent on to `/check`.
+The pages that showed where the test shopper stopped were the front page from 27 to 29 December 2026.
+No route shows them now. Their code is still in `src/components/shopper/`, and the design as it stood
+is in Git before 30 December 2026.
 
 ### Mobile front door
 
@@ -312,7 +298,7 @@ the words on the right. The commands on a receipt wrap, so each can be read whol
 
 `/docs/mcp` (`src/components/docs/McpDocs.tsx`) renders the tool list the
 server serves (`TOOLS`), the key auth and a link to `/.well-known/mcp.json`.
-It says x402 is on testnet and claims no mainnet date.
+It says x402 is parked and offers no way to pay.
 
 ## Voice
 

@@ -4,7 +4,7 @@
 
 **What 11 out of 10 means.** One person writes down the title, brand, currency, price and stock of 200 live product pages from shops customers ask about. The same day the live API reads all 200. Every accepted answer is right, with a lower confidence bound of at least 95%, and the share refused is published beside it. A second reader agrees with the public index on all 20 sites. Any miss joins the evaluation set. This test is a proposal; Krish has not set it.
 
-**Where it stands, 24 December 2026.** Far from that. The published accuracy comes from one July run in which 19 answers were accepted. No reading through the live API has been checked against real pages. No card payment can complete. The index figures are withheld. The weekly number and its urgency are in [NOW.md](../NOW.md).
+**Where it stands, 30 December 2026.** That test covers product reads only. For evidence, no real page has been sealed in production yet. On product reads it is far from that. The published accuracy comes from one July run in which 19 answers were accepted. No reading through the live API has been checked against real pages. No card payment can complete. The index figures are withheld. The weekly number and its urgency are in [NOW.md](../NOW.md).
 
 ## How to use this
 
@@ -28,9 +28,20 @@
 - **Raise it.** Send the 63 test rows of the worker's golden set through `/api/v1/read_product` and `/api/v1/resolve_product`, with a key already on the internal list, and mark each accepted answer by hand. It uses at most 63 of an account's monthly reads and costs money to process, so ask Krish first. Then mark price, currency and stock separately, because the July match rule let a missing price pass ([coverage](../docs-internal/api.md#coverage)).
 - **Stop when.** A fresh, independently labelled run reaches the lower bound of 95% and its refusals are published.
 
-### Front page and homepage check
+### Front page, page check and evidence pack
 
-- **Bar.** Anyone can check a public domain without an account. The result states one outcome from a fixed list, the evidence it counted, the host and the time. It never claims anything about the catalogue, rankings or sales ([what may be claimed](../docs-internal/marketing.md)).
+- **Bar.** A person who answers card disputes knows within twenty seconds what this is for, checks one public page without an account, and sees first whether the page and its data disagree. No honest page is called different, and nothing we cannot compare is called the same. A stranger can test the pack without us, and it never says that a buyer agreed or that a dispute is won ([what may be claimed](../docs-internal/marketing.md)).
+- **Good.** "The page and its data disagree about: price and returns." One sentence, before the table, that says what to look at.
+- **Bad.** Until 30 December the comparison matched text letter by letter, so an ordinary page that showed "£60.00" while its data said 60 GBP was marked different, and two empty answers were marked the same. The pack printed raw JSON. When the clock failed, the check opened the page a second time and could show facts it had not tried to seal.
+- **Check.** Blocks the merge: `npx vitest run src/lib/api/capture-facts.test.ts src/lib/api/dispute-check.server.test.ts src/lib/api/evidence-pack.test.ts src/components/home/EvidenceHome.test.tsx`. They use made-up pages. None can tell whether the price we read is the one a shopper saw, and none runs a page's scripts.
+- **Judge.** Somebody who answers card disputes for a shop, given a pack for one of their own pages and asked what they would send to the bank.
+- **Last result.** 30 December: the pages were rendered at 1280 and 390 pixels wide and looked at by the session that built them. No real page has been sealed in production, and nobody outside has read a pack.
+- **Raise it.** Take 20 product pages from shops of different kinds, write down by hand what a person sees and what the data says, and turn every wrong row into a test.
+- **Stop when.** All 20 pages have every row right or marked unclear, and three people who answer disputes can say what a pack shows without help.
+
+### Homepage readings (the weekly index and older saved checks)
+
+- **Bar.** The check left the front page on 29 December 2026. Its rules still decide the weekly index and the saved results on the dashboard. A result states one outcome from a fixed list, the evidence it counted, the host and the time. It never claims anything about the catalogue, rankings or sales ([what may be claimed](../docs-internal/marketing.md)).
 - **Good.** The result page for missing details gives a message that a site owner can copy to their web team, in words both of them know (`src/content/reasons.ts`).
 - **Bad.** Until 23 December the check counted tags without reading what was in them, so broken markup could pass (commit a19aa28). Results saved before then are marked as older checks. Until 25 December it also passed a page about one product with no usable price, no stock status, or a price that disagreed with the page's own price tag.
 - **Check.** Blocks the merge: `npx vitest run src/lib/api/readability.test.ts src/lib/api/product-markup.test.ts src/lib/api/mixed-markup.test.ts src/lib/api/check-evidence.test.ts src/routes/api/check.test.ts`, and `bun scripts/check-geo.ts` for banned phrases on every public page. They cover the rules on made-up pages. None compares a verdict with what a person sees, and none can tell whether a sentence is easy to follow.
@@ -134,7 +145,7 @@
 - **Bad.** 25 December: the first version of the kept-day rules crashed whenever any row was changed, because one database trigger read a column only one table has. The database test caught it before release.
 - **Check.** Blocks the merge: `npx vitest run src/lib/api/outside-clock.test.ts src/lib/api/seal.server.test.ts src/lib/api/seal-parts.test.ts src/lib/api/saved-page.test.ts src/lib/api/kept-day.server.test.ts src/lib/api/sale-answer.test.ts src/lib/api/proof-file.test.ts src/lib/api/sealed-order.server.test.ts src/routes/api/shop-record.test.ts src/test/db/page-seals.test.ts src/lib/api/capture-facts.test.ts src/lib/api/capture-statement.test.ts src/lib/api/evidence-pack.test.ts src/lib/api/capture.server.test.ts src/lib/api/dispute-check.server.test.ts src/lib/api/daily-seal.server.test.ts src/lib/api/evidence-billing.server.test.ts src/test/db/shop-captures.test.ts`. They use made-up pages and one real reply from the clock. They cannot tell whether a kept price is the price a person saw that day.
 - **Judge.** A person who opens ten kept pages by hand and compares each price, then a stranger who checks one sealed file from its READ-ME alone.
-- **Last result.** Neither has been done. Nothing here is open to the public.
+- **Last result.** Neither has been done. The free page check is open to the public and has its own entry above. The daily record and the pages sealed from a browser are not open.
 - **Raise it.** Hand check ten pages on the day they are read. Nine must match before any part opens.
 - **Stop when.** Nine of ten match, and a stranger proves one date without asking a question.
 
@@ -149,9 +160,9 @@
 - **Raise it.** Have a person check every shut and unclear step of one run and write the count here. Then put ten real answers in front of an agent builder.
 - **Stop when.** Krish drops the idea, or a person disagrees with more than 1 in 20 shut steps after three rounds of fixes.
 
-### The front page of shop tests
+### The shop test pages (built, not on the site)
 
-- **Bar.** A person who runs a shop's online sales knows within twenty seconds what happened, to whom and on what day, and finds their own shop's result beside the box they typed in. They understand every sentence the first time, with no word that only a web team knows outside the parts marked for one. Every figure is counted from the visits held, the way to the limits is on the first screen, and no shop is called bad. Krish approved the drawn page on 26 December 2026 ([the plan](../docs-internal/ai-shopper.md)).
+- **Bar.** A person who runs a shop's online sales knows within twenty seconds what happened, to whom and on what day, and finds their own shop's result beside the box they typed in. These pages stopped being the front page on 29 December 2026 and no route shows them. They understand every sentence the first time, with no word that only a web team knows outside the parts marked for one. Every figure is counted from the visits held, the way to the limits is on the first screen, and no shop is called bad. Krish approved the drawn page on 26 December 2026 ([the plan](../docs-internal/ai-shopper.md)).
 - **Good.** "This shop's website settings ask AI assistants to stay out of the basket." It says who asks whom to do what, and it says "ask" because some assistants do not follow the setting.
 - **Bad.** 26 December: the first drawings opened on a shop "stopped at the price". An independent review of the shopper then showed that verdict was not certain, and the page now opens on the commonest certain outcome, picked by rule. 27 December: Krish read the copy and typed "Make everything easier to understand, not cryptic or smart arse in the slightest". The page had said "outline", "rules for robots" and "stopped at the basket", and it let a reader believe that a setting shuts ChatGPT out, which ChatGPT's own maker does not say.
 - **Check.** Blocks the merge: `npx vitest run src/lib/shopper-view.test.ts src/components/shopper/ShopperPage.test.tsx`. They use made-up shops. None yet: a check of the page in a real browser at phone and desktop widths on every change. It was looked at by hand on 26 and 27 December.
@@ -162,7 +173,7 @@
 
 ### The instant basket check
 
-- **Bar.** Somebody who runs a shop's online sales types an address and learns in a few seconds whether the shop's settings ask AI assistants to stay out of the basket or the checkout, what they can do about it, and what was not checked. It never says that a setting blocks an assistant, never calls a shop bad, and opens nothing but the settings file. It is open, with Krish's yes of 28 December 2026 ([the plan](../docs-internal/ai-shopper.md)).
+- **Bar.** Somebody who runs a shop's online sales types an address and learns in a few seconds whether the shop's settings ask AI assistants to stay out of the basket or the checkout, what they can do about it, and what was not checked. It never says that a setting blocks an assistant, never calls a shop bad, and opens nothing but the settings file. Its page left the site on 29 December 2026 and its route still answers. It opened with Krish's yes of 28 December 2026 ([the plan](../docs-internal/ai-shopper.md)).
 - **Good.** "If you want AI assistants to use your basket, ask your web team to change this setting. If you chose it on purpose, you do not need to do anything." The reader knows what to do on Monday, including nothing.
 - **Bad.** 28 December: an AI reader playing a shop's sales manager saw the first version, scored it 6 out of 10 and said "I finish the card not knowing whether I have a problem". It said what the settings asked and stopped there. It also said "We will read its settings", which the reader took to mean the shop's own admin login. Both are rewritten. The same day a reviewer who had not built it, also an AI, broke the second version, then the third, the fourth and the fifth. Somebody who typed `/cart` was told that all was well while `/cart/` was closed, and after the repair somebody whose `/cart` was open was told that it was closed. An owner was told "you do not need to change this setting" after the check had only guessed at the names of the pages. A line about some pages was called "the whole shop". A shop that lets visitors into `/en/` was told that its basket was closed. A script called `cart.js` was taken for a basket, and part of a shop that had asked to be left out still got a result. Repairing those, the builder dropped a code from one tested shop's basket address and got the wrong answer, which only the comparison with the full tests showed. Leaving private parts out of an address also left out `cl=basket`, so an owner who typed the address of a closed basket was told that it was open. Each one is now a test.
 - **Check.** Blocks the merge: `npx vitest run src/lib/api/basket-setting.test.ts src/lib/api/basket-setting.server.test.ts src/lib/setting-view.test.ts src/components/shopper/SettingSheet.test.tsx`. They use made-up shops. None yet: a check in a real browser on every change. It was used by hand in Chromium on 28 December.
@@ -237,7 +248,8 @@ A change to how pages are read or scored belongs in `legibility-worker` and foll
 ## Open
 
 - **Accuracy on real pages.** Not proven through this API. Any session can prepare the run; Krish approves the cost.
-- **Paying.** Checkout stops because the Stripe account cannot take cards, and pay per call is off. Both are Krish's ([outstanding list](OUTSTANDING.md)).
+- **Paying.** Checkout stops because the Stripe account cannot take cards, which is Krish's to finish. Pay per call is parked ([outstanding list](OUTSTANDING.md)).
+- **Taking a record down.** The database refuses to change or delete a record, and nothing hides one yet. The site promises a review, so a page that has to come down needs a way to be hidden.
 - **Being found.** The MCP Registry did not list the server on 21 December. Krish publishes `server.json`.
 - **Founding 200 page.** Built and paused until Krish creates its keys, so it is not a part above.
 - **The index figures.** Withheld. Krish owns the incident.

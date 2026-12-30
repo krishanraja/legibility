@@ -1,5 +1,10 @@
 # The AI shopper and its answer
 
+> **Not the front page since 29 December 2026.** The front page is the evidence check. The shopper's
+> answer stays open to agents (`can_buy`). Its page code (`src/components/shopper/`) is kept, tested
+> and not routed. The buyer named below was replaced by the one in
+> [product.md](./product.md#target-users).
+
 Legibility sends its own AI shopper to online shops and records where it could and could not get on
 with buying. This page says what is built for that, what is open, and what waits for Krish.
 

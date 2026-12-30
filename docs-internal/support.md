@@ -95,7 +95,7 @@ for the plan rates, integration status and reconciliation steps.
 
 ### A pay-per-call request failed
 
-Check the environment and the specific attempt. The x402 integration targets
+Pay per call is parked, so nobody should be paying this way. Check the environment and the specific attempt. The x402 integration targets
 Base Sepolia testnet. If off, direct the caller to key authentication.
 A configuration flag alone cannot establish a settlement. For a lost reply,
 pending or settled payment, stop automated retries. Do not request another

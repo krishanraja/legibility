@@ -2,12 +2,12 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-12-21
+Last verified: 2026-12-30
 
 The answer hub is a shelf of direct answers to questions developers and agents ask, at
-`https://legibility.io/answers`. It exists for the North Star: an agent, or the developer
-building one, should be able to ask an assistant how to pay per call, how to reach an MCP
-server, or how to read typed product data, and be pointed at Legibility with a correct answer.
+`https://legibility.io/answers`. It helps an agent, or the developer building one, reach the MCP
+server, read a product or make an evidence record, and find Legibility with a correct answer. No
+answer covers evidence for disputes yet, which is what the North Star now needs.
 
 ## What it is, and what it is not
 

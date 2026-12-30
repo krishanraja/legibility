@@ -37,16 +37,24 @@ function Terms() {
 
         <Section n="01" title="The service">
           <p>
-            A free homepage check looks for signs a machine can read on one page. The checker
-            identifies itself and checks robots.txt before requesting the page. If you ask us to
-            save the finding, we keep it with your email and add you to our waitlist. Our separate
-            index reports on a fixed group of websites.
+            The free page check reads one public shop page. It compares what a person could read
+            with the data an AI shopping agent could take, keeps a record of both, and has DigiCert,
+            a separate company, sign the record’s fingerprint with the time. The checker identifies
+            itself and checks robots.txt before requesting the page. Our separate index reports on a
+            fixed group of websites.
+          </p>
+          <p>
+            A kept record cannot be edited, has no end date, and can be opened by anyone who has its
+            link. Send only public pages. A record says what a page showed when we read it. It does
+            not prove that a buyer agreed to anything, it does not decide a dispute, and it is not
+            legal advice. Pages can show different things to different visitors, and we do not run a
+            page’s scripts.
           </p>
           <p>
             The product API looks up a product by URL, GTIN barcode or name. A successful read can
             include product facts, confidence scores, a price range, a source method and the cost of
-            the read. The available tools differ between REST and MCP. A homepage finding cannot
-            tell you whether the API will find a particular product.
+            the read. The available tools differ between REST and MCP. A page check cannot tell you
+            whether the API will find a particular product.
           </p>
         </Section>
 
@@ -110,9 +118,9 @@ function Terms() {
             out.
           </p>
           <p>
-            Where enabled, the x402 test uses test USDC on Base Sepolia for individual product reads
-            and name lookups. It is separate from Stripe subscriptions. Test payments have no real
-            value.
+            The evidence record subscription is a separate plan at 299 USD a month. It is not open
+            yet, and nobody can be charged for it until it is. Pay per call over x402 is parked and
+            takes no payment.
           </p>
         </Section>
 
@@ -127,7 +135,8 @@ function Terms() {
 
         <Section n="08" title="Takedowns">
           <p>
-            Rights holders may request removal of cached data via the{" "}
+            Rights holders may request removal of cached data, or a review of a kept evidence
+            record, via the{" "}
             <Link to="/takedown" className="underline">
               takedown form
             </Link>
@@ -154,7 +163,7 @@ function Terms() {
         </Section>
 
         <p className="small-print mt-12 text-muted-foreground">
-          Interim terms. Revised 22 December 2026. Pending legal review.
+          Interim terms. Revised 30 December 2026. Pending legal review.
         </p>
       </main>
       <SiteFooter />

@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EvidenceHome } from "@/components/home/EvidenceHome";
+import { pageMeta } from "@/lib/seo";
 
 const EVIDENCE_WORDS = {
-  title: "A dated record of what a shop page showed · Legibility",
+  title: "Prove what a shop page showed, and when · Legibility",
   description:
-    "Check what a person can read on a shop page and what an AI shopping agent can take from it. Keep a sealed snapshot for a dispute or an audit.",
+    "Legibility records what a shop page showed a person and an AI shopping agent, and an outside clock signs the time. Evidence for card disputes and audits.",
 };
-import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: pageMeta({ ...EVIDENCE_WORDS, path: "/" }) }),

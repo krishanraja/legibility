@@ -1,5 +1,21 @@
 # Glossary
 
+**Evidence pack.** What a page and its data showed at one time, with the record's fingerprint and
+the outside clock's signature. Shown at `/evidence/<id>` and returned by `get_evidence`.
+
+**Record (statement).** The exact text that is fingerprinted and signed. It is kept in
+`shop_captures` and never changed.
+
+**Fingerprint.** The SHA-256 of a text. One changed character gives a different fingerprint.
+
+**Seal.** To have DigiCert sign a record's fingerprint with the time (RFC 3161) and keep it.
+
+**Match.** How the two views of one topic compare: same, different, only on the page, only in the
+data, neither, or unclear. Unclear means we could not compare them safely.
+
+**Evidence subscription.** The 299 USD a month plan, kept in `evidence_plans`. Active ones, with
+internal accounts left out, are the North Star.
+
 **Agent.** Software that can call product tools. Legibility offers REST
 and MCP. Paid x402 use requires separate configuration and verification.
 
@@ -32,8 +48,8 @@ accompany a wrong or expired price. Verify offer terms before ordering.
 Legibility's `read_product` accepts `gtin` instead of `url`.
 
 **MCP.** Model Context Protocol. A discovery and call protocol for
-LLM-driven agents. Legibility exposes `read_product` and `resolve_product`
-over MCP at `/api/mcp`.
+LLM-driven agents. Legibility exposes `dispute_check`, `get_evidence`,
+`read_product`, `resolve_product` and `can_buy` over MCP at `/api/mcp`.
 
 **legibility_id.** An opaque reference for an exact committed URL or
 barcode cache key. It survives ordinary expiry in a private identity map.
@@ -57,7 +73,7 @@ See the [exact shape](../src/lib/api/worker-result.ts).
 **Stamped cost.** A `cost_usd` processing estimate for Legibility.
 Plan prices and allowance usage determine the customer's charge.
 
-**Trusted read (North Star).** A returned product at the confidence
+**Trusted read (the North Star until 29 December 2026, now parked).** A returned product at the confidence
 threshold or higher on a recognised REST product route or MCP, with a valid
 calibration label. The weekly measure counts distinct external keys with
 at least one such HTTP 200 event belonging to the key's owner. Exclude
@@ -70,7 +86,7 @@ route can count. Mark fixtures before sending traffic.
 `utm:<source>`, `referrer:<host>` or `direct`
 (`account_acquisition_source()`).
 
-**Internal list.** The accounts (and their keys) left out of the North Star:
+**Internal list.** The accounts (and their keys) left out of the North Star and the API measures:
 Krish's own, the growth engine, CI, demos, smoke tests and the like belong on
 it. Kept by an admin on `/dashboard/metrics` (`internal_accounts`,
 `internal_keys`).
@@ -87,11 +103,7 @@ Stable across exports, and never the database id itself.
 number of trusted reads (default 5,000) and its own cost fuse, no card,
 nothing charged, then the Free plan (`trial_grants`).
 
-**Wedge.** One of the five differentiators in [README.md](./README.md).
-If a piece of copy or a product decision does not ladder to a wedge,
-ask why we're shipping it.
-
-**x402.** HTTP payment protocol. Base Sepolia is a test network.
+**x402.** HTTP payment protocol. Parked since 29 December 2026. Base Sepolia is a test network.
 Confirm whether payments are enabled before quoting availability.
 `x402_pending` holds a dispatch awaiting confirmation. A definitive
 outcome belongs in `x402_settlements`. See the [recovery procedure](./legibility-operations.md)
@@ -99,4 +111,4 @@ for a missing reply.
 
 ---
 
-Reviewed locally on 22 December 2026.
+Reviewed locally on 30 December 2026.

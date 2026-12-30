@@ -1,6 +1,23 @@
 # Sales
 
-## Start with the failed lookup
+## Who buys, and what they buy
+
+The buyer is a payments, fraud or operations lead at a mid-sized or large online retailer, or the
+person who answers its card disputes. They would buy a dated, signed record of what a page showed a
+person and an AI shopping agent, at 299 USD a month. **It is not open yet:** no card payment can
+complete, and what a subscriber gets beyond the free check is still to be ruled on
+([outstanding](../docs/OUTSTANDING.md)). Nobody has paid, so treat interest as interest.
+
+Start with a dispute they lost or nearly lost. Ask what they had to show, where they got it and how
+long it took. Then check one of their own public pages with them, show where the page and its data
+disagree, and open the pack. The record is permanent, so ask first.
+
+Never say that a pack wins a dispute, that a bank will accept it, or that a buyer agreed to the
+terms. Say what it shows, who signed the time, and how to check it.
+
+The rest of this guide sells the product API, which is a separate product for developers.
+
+## The product API: start with the failed lookup
 
 Ask which product the buyer needed, which source they could use and what went
 wrong. Find out how often that happens and who bears the cost. Ask for a
@@ -10,7 +27,6 @@ demo alone provides no evidence of willingness to pay.
 
 | Buyer to test                                       | First question                                                 | What would count as progress                                                                                            |
 | --------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Merchant or catalogue owner                         | Which page did the assistant miss?                             | An owner uses the homepage finding, checks the relevant product and returns after a repair.                             |
 | Developer building a procurement or comparison flow | Which repeated lookup creates manual work or a costly mistake? | The team validates a result on its own permitted data, returns with a second real use and identifies the budget owner.  |
 | Marketplace, catalogue team or agent platform       | What does a correct answer need to contain?                    | The team measures coverage and errors against its current source, including the cost of incorrect matches and refusals. |
 
@@ -23,8 +39,7 @@ audiences as hypotheses until there is evidence of recurring use.
 Use a local or authorised sandbox, a permitted example with known ground
 truth and a disposable credential. Keep secrets out of the demonstration.
 
-1. Check a homepage. Show the date, scope, finding and recommended action.
-   Explain how to save the result and check it again after a repair.
+1. Check one product page at `/check`, with permission. Show the comparison, the time and the pack.
 2. Open Quickstart, show the key flow and read a known barcode. Compare
    the returned identity with the expected one. A barcode can lack a price.
 3. On a known product URL, compare the requested page, cited page,
@@ -86,4 +101,4 @@ repository recorded a card activation blocker and disabled testnet payments.
 Any current state needs separate verification. Do not promise mainnet, an
 SLA, a support channel or a custom plan. Bring exceptions to the founder.
 
-Reviewed against the local application on 23 December 2026.
+Reviewed against the local application on 30 December 2026.

@@ -70,6 +70,15 @@ async function reconcile(payload: unknown, key: string) {
     if (receipt.state === "recorded") return;
     if (receipt.state !== "fetch") break;
     const current = await billingSnapshot(event, load);
+    if ("product" in current) {
+      // Read the kept row, then ask Stripe again, so an older answer cannot replace a newer one.
+      const { evidencePlan, keepEvidencePlan } = await import("@/lib/api/evidence-billing.server");
+      const held = await evidencePlan(current.user_id);
+      const latest = await billingSnapshot(event, load);
+      if (!("product" in latest)) throw Error("Conflicting billing changes");
+      await keepEvidencePlan(held, latest, signal);
+      return;
+    }
     const result = await apply(receipt.cursor, current);
     if (result.state === "recorded") return;
     if (result.state !== "retry") break;

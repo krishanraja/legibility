@@ -83,9 +83,9 @@ export const Route = createRootRoute({
       // Site-wide defaults. Every public route overrides title, description, og:url and the
       // twitter fields through pageMeta; these cover any route that does not.
       ...pageMeta({
-        title: "Legibility · Can AI assistants use your website?",
+        title: "Legibility · Prove what a shop page showed, and when",
         description:
-          "We test how well websites work with AI assistants such as ChatGPT. Check your homepage for free and see what to ask your web team to fix.",
+          "Legibility records what a shop page showed a person and an AI shopping agent, and an outside clock signs the time. Evidence for card disputes and audits.",
         path: "/",
       }),
       { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1" },
@@ -97,7 +97,6 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#FFFFFF" },
     ],
     // JSON-LD structured data: what Google rich results AND AI answer engines consume.
-    // Fitting for a product-data company to ship clean structured data about itself.
     scripts: [
       // The two small cuts of Encode Sans inside the stylesheet (src/styles.css). Asked for here,
       // before the body, they are ready for the first paint instead of the frame after it.
@@ -121,7 +120,7 @@ export const Route = createRootRoute({
                 height: 512,
               },
               description:
-                "Legibility measures whether a machine can read a website. It publishes which well-known sites an AI crawler cannot read and why, and offers the same reading engine as an API.",
+                "Legibility is an independent witness of what online shops show. It records what a page showed a person and an AI shopping agent, and an outside clock signs the time, for card disputes and audits.",
             },
             {
               "@type": "WebSite",
@@ -140,8 +139,15 @@ export const Route = createRootRoute({
               operatingSystem: "Web (REST API and MCP server)",
               url: "https://legibility.io",
               description:
-                "Measures whether a machine can read a web page and records why when it cannot: a refusal, a JavaScript-only render, or an absence of structured data. Free domain check, plus a REST and MCP reading engine priced per call.",
+                "Compares what a person can read on a shop page with what an AI shopping agent can take, then keeps a fingerprinted record signed by an outside clock. The check is free with no account. Product reads are also available over REST and MCP.",
               offers: [
+                {
+                  "@type": "Offer",
+                  name: "Dispute check",
+                  price: "0",
+                  priceCurrency: "USD",
+                  description: "One shop page checked and one signed evidence pack, no account",
+                },
                 {
                   "@type": "Offer",
                   name: "Free",
@@ -166,13 +172,13 @@ export const Route = createRootRoute({
               ],
             },
             // The two machine surfaces, described for agents and API directories. Stated as
-            // they are today: MCP carries two tools, x402 settles on a testnet.
+            // they are today. Pay per call is parked, so it is not described here.
             {
               "@type": "WebAPI",
               "@id": "https://legibility.io/#rest-api",
               name: "Legibility REST API",
               description:
-                "POST /api/v1/<tool> for read_product, resolve_product, compare_products and brief_product. Product reads include confidence scores, observation time and estimated processing cost. Price and stock can be unknown or out of date. Authenticated with an lgk_ API key as a Bearer token.",
+                "POST /api/v1/dispute_check and GET /api/v1/evidence/<id> are free and need no key. POST /api/v1/<tool> for read_product, resolve_product, compare_products and brief_product. Product reads include confidence scores, observation time and estimated processing cost. Price and stock can be unknown or out of date. Product tools are authenticated with an lgk_ API key as a Bearer token.",
               url: API_BASE,
               documentation: "https://legibility.io/docs",
               termsOfService: "https://legibility.io/terms",
@@ -183,7 +189,7 @@ export const Route = createRootRoute({
               "@id": "https://legibility.io/#mcp",
               name: "Legibility MCP server",
               description:
-                "Model Context Protocol server (JSON-RPC 2.0 over HTTP POST, protocol 2026-07-28 and earlier) exposing read_product and resolve_product. Discovery is free. tools/call needs an API key or, when payments are switched on, a payment per call in USDC over x402 on Base Sepolia (testnet; no mainnet settlement yet). Discovery document at /.well-known/mcp.json.",
+                "Model Context Protocol server (JSON-RPC 2.0 over HTTP POST, protocol 2026-07-28 and earlier) exposing dispute_check, get_evidence, read_product and resolve_product. Discovery, dispute_check and get_evidence are free and need no key. The product tools need an API key. Discovery document at /.well-known/mcp.json.",
               url: MCP_URL,
               documentation: "https://legibility.io/docs/mcp",
               termsOfService: "https://legibility.io/terms",

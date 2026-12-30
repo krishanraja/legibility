@@ -10,7 +10,7 @@ import { WHY_HUB } from "@/content/hubs";
 import { WHY_MIRROR_PATH } from "@/content/reasons";
 
 const SUMMARY =
-  "What each result of the homepage check means, and what to do next. In plain words, with details to pass on to your web team.";
+  "What each result of our weekly homepage test means, and what to do next. In plain words, with details to pass on to your web team.";
 
 export const Route = createFileRoute("/why/")({
   head: () => ({

@@ -274,7 +274,7 @@ export const DISPUTE_CHECK = {
   name: "dispute_check",
   title: "Check a shop page for a dispute",
   description:
-    'Supply one public product page or terms page. Returns what a person could read, what an agent could take, whether those match for price, item and terms, and the robots.txt result. When the outside clock answers, the reply includes an evidence id. Free, with no key. Example: {"url":"https://shop.example/lamp"}. The record does not show that a buyer agreed to the terms.',
+    'Supply one public product page or terms page. Returns what a person could read, what an agent could take, how those compare for price, item, stock, returns, delivery and checkout, and the robots.txt result. When the outside clock answers, the reply includes an evidence id. Free, with no key. Example: {"url":"https://shop.example/lamp"}. The record does not show that a buyer agreed to the terms.',
   inputSchema: {
     type: "object",
     properties: {
@@ -438,14 +438,7 @@ export function mcpManifest(contact: string | null, open: { visits?: boolean } =
         {
           type: "bearer_api_key",
           prefix: "lgk_",
-          description: `Create a key at ${APP_ORIGIN} in the dashboard. Required to call a product tool unless paying per call over x402. A tool that says it is free needs no key.`,
-        },
-        {
-          type: "x402",
-          network: "base-sepolia",
-          asset: "USDC",
-          description:
-            "Optional testnet payments. Without a valid key, tools/call returns 401 when disabled or a 402 payment request when enabled.",
+          description: `Create a key at ${APP_ORIGIN} in the dashboard. Required to call a product tool. A tool that says it is free needs no key.`,
         },
       ],
       tools: [DISPUTE_CHECK, GET_EVIDENCE, ...TOOLS, ...(open.visits ? [CAN_BUY] : [])].map(

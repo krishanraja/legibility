@@ -4,10 +4,8 @@ import { pageMeta } from "@/lib/seo";
 /**
  * The docs landing page.
  *
- * It opened "Legibility is a product-data primitive for agents", which is the old
- * positioning, on the page a crawler reaches at sitemap priority 0.9. llms.txt names the
- * primary audience as commercial owners of a catalogue and developers as secondary, so this
- * page now says which audience it is for rather than speaking as though it were the only one.
+ * It leads with the evidence calls, which are what the product is for and need no key. The
+ * product readers follow for developers who look products up.
  */
 
 export const Route = createFileRoute("/docs/")({
@@ -15,7 +13,7 @@ export const Route = createFileRoute("/docs/")({
     meta: pageMeta({
       title: "Docs · Legibility",
       description:
-        "Developer guides for reading a product by URL, barcode or name with the Legibility REST API and MCP server.",
+        "Check a shop page and read its evidence pack over REST or MCP, free with no key. Read products by URL, barcode or name with an API key.",
       path: "/docs",
     }),
   }),
@@ -23,22 +21,23 @@ export const Route = createFileRoute("/docs/")({
     <article>
       <h1 className="max-w-[16em]">Legibility docs</h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        Send a product URL, barcode or name to the REST API or connect an agent over MCP. Inspect
-        the product, source and observation time before using a result.
+        Check a shop page and read its signed record over REST or MCP. Those calls are free and need
+        no key. With a key you can also read products by address, barcode or name.
       </p>
       <p className="mt-4 text-muted-foreground">
-        Checking your own catalogue?{" "}
-        <a className="underline" href="/">
-          Test your homepage
-        </a>{" "}
-        without an account. For a single product,{" "}
-        <a className="underline" href="/founding-200">
-          try a product page or barcode
+        No software needed?{" "}
+        <a className="underline" href="/check">
+          Check a page in your browser
         </a>
         .
       </p>
       <div className="mt-10 grid grid-cols-1 gap-x-11 gap-y-8 sm:grid-cols-2">
         {[
+          [
+            "Evidence",
+            "/docs/api/evidence",
+            "Check a shop page and read the signed record. Free, with no key.",
+          ],
           ["Quickstart", "/docs/quickstart", "Get a key, read a barcode and check the result."],
           ["read_product", "/docs/api/read-product", "URL or GTIN to a product object."],
           [

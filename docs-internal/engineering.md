@@ -30,7 +30,6 @@ agent / MCP client
        -> worker on Vercel  (POST /extract, Bearer LEGIBILITY_EXTRACTOR_TOKEN)
             fetch (browser UA, never throws)
             deterministic extractors: JSON-LD, Shopify, OpenGraph, barcode/GTIN
-            [unblock fallback: Bright Data Web Unlocker, blocked pages only]
             [render fallback: Browserless, only when no strong structured data]
             content-validity stage (isproduct.ts): deterministic-first + Haiku verifier
             confidence.ts (raw score) -> calibrate.ts (fitted score) -> return threshold
@@ -43,7 +42,7 @@ This is the keyed product path. The app calls the extraction worker over HTTPS a
 verifies its answer. A delivered product needs an overall score of at least 0.7 to use
 trusted allowance. The score alone cannot establish which offer a seller will honour.
 The [API guide](./api.md) covers comparisons, unbilled outcomes and the separate x402
-path. The public homepage checker has its own fetch and classification rules.
+path. The page check has its own fetch and comparison rules (`dispute-check.server.ts`, `capture-compare.ts`).
 
 ## Repo layout
 

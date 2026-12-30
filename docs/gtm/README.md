@@ -1,12 +1,16 @@
 # Legibility GTM Playbook (start here)
 
-> **SUPERSEDED IN PART. READ THIS BEFORE ACTING ON ANYTHING BELOW.**
+> **SUPERSEDED. DO NOT EXECUTE ANYTHING IN THIS DIRECTORY.**
+>
+> Since 29 December 2026 Legibility sells dated evidence of what shop pages showed, to payments,
+> fraud and operations leads and the people who answer card disputes. The buyer, the offer, the
+> prices and the messages below belong to two earlier versions of the product. Start with
+> `docs/NORTH_STAR.md` and `docs-internal/sales.md`. The rest of this note is history too.
 >
 > This playbook was written on 2026-07-06 for the previous positioning: a typed
-> product-data API sold to developers building agent buy-flows. The shipped
-> product now leads with a machine-readability index sold to commercial owners
-> of a catalogue, and `src/routes/index.tsx` states in its own header that it is
-> "written for a commercial buyer, not a developer".
+> product-data API sold to developers building agent buy-flows. The version
+> after it led with a machine-readability index sold to commercial owners
+> of a catalogue.
 >
 > Two consequences, and the second one matters more than the first.
 >
@@ -38,7 +42,7 @@
 > `public/llms-full.txt`, both of which are gated in CI. Where this directory
 > disagrees with them, they win.
 
-This directory is the operating manual for the Legibility agent fleet. It is
+This directory was the operating manual for the Legibility agent fleet. It was
 written to be executed by an agent, not skimmed by a human: every file has
 explicit criteria, decision rules, copy-paste templates with merge fields,
 disqualifiers, and stop conditions. An agent should be able to act from a

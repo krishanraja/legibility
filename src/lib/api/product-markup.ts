@@ -51,7 +51,7 @@ export function mainProducts(root: unknown): Entry[] {
   return found;
 }
 
-function offersOf(product: Entry): Entry[] {
+export function offersOf(product: Entry): Entry[] {
   const found: Entry[] = [];
   reach(product, (entry) => {
     if (entry !== product && !isProduct(entry)) found.push(entry);

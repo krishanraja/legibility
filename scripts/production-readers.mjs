@@ -117,7 +117,38 @@ async function snapshot(query, instant, week, prior) {
   return row;
 }
 
-/** Refresh both records together, after validating one database snapshot. */
+/** The rung a week is measured against: the latest one that has been reached. */
+function rung(ladder, week) {
+  const [reached] = [...ladder]
+    .filter(([date]) => date <= week)
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  return reached?.[1];
+}
+
+const SOURCE = "evidence_plans with status active, internal accounts left out, UTC";
+
+/**
+ * Accounts with an active, paid evidence subscription, leaving out Legibility's own accounts.
+ * Only the count leaves this function. A plan that has ended or missed a payment is not counted.
+ */
+async function paidPlans(query) {
+  const [plans, internal] = await Promise.all([
+    query("evidence_plans", [
+      ["select", "user_id"],
+      ["status", "eq.active"],
+    ]).then((res) => records(res)),
+    query("internal_accounts", [["select", "account_id"]]).then((res) => records(res)),
+  ]);
+  const paying = plans.map((row) => row?.user_id);
+  const own = internal.map((row) => row?.account_id);
+  if ([...paying, ...own].some((id) => typeof id !== "string" || !id))
+    throw new ReadingError("Invalid subscription reading");
+  const outside = new Set(paying);
+  for (const id of own) outside.delete(id);
+  return outside.size;
+}
+
+/** Refresh both records together: the North Star number, then the counts the siblings read. */
 export async function measure(instant, query, document, targets, expectedRoster = "") {
   const [week, prior] = [iso(mondayOf(instant)), iso(mondayOf(instant) - 7 * day)];
   const ladder = new Map();
@@ -126,8 +157,8 @@ export async function measure(instant, query, document, targets, expectedRoster 
       throw new ReadingError("Invalid weekly ladder target");
     ladder.set(date, Number(value));
   }
-  const goal = ladder.get(week),
-    previousGoal = ladder.get(prior);
+  const goal = rung(ladder, week),
+    previousGoal = rung(ladder, prior);
   // A pre-launch target of 0 is a real target. Only a missing week is an error.
   if (goal == null || previousGoal == null) throw new ReadingError("Missing weekly ladder target");
   const state = previousRecord(document, north, "current_as_of", instant);
@@ -141,8 +172,6 @@ export async function measure(instant, query, document, targets, expectedRoster 
     throw new ReadingError("The previously checked internal roster is missing");
   const {
     internal_roster_sha256: observedRoster,
-    current_keys: current,
-    previous_keys: previous,
     weekly_builders: builders,
     trusted_reads_30d: trusted,
     cached_under_0_0005_30d: cached,
@@ -150,8 +179,19 @@ export async function measure(instant, query, document, targets, expectedRoster 
 
   if (expectedRoster && observedRoster !== expectedRoster)
     throw new ReadingError("Internal accounts and the operator list disagree");
+  const current = await paidPlans(query);
+  // Nothing in the database says how many plans were active last week, so the line remembers it.
+  const known = state.current_source === SOURCE && Number.isSafeInteger(state.current);
+  const previous = !known
+    ? null
+    : state.week_of === prior
+      ? state.current
+      : state.week_of === week
+        ? (state.previous_current ?? null)
+        : null;
   const ratio = goal === 0 ? 1 : current / goal;
-  const previousRatio = previousGoal === 0 ? 1 : previous / previousGoal;
+  // An unknown week is never read as a short one.
+  const previousRatio = previousGoal === 0 || previous === null ? 1 : previous / previousGoal;
   const urgency =
     ratio >= 1 ? 1 : ratio >= 0.75 ? 2 : ratio >= 0.4 ? 3 : previousRatio < 0.4 ? 5 : 4;
   // The fleet's names for the five levels, fixed on 25 December 2026. Only the name
@@ -174,7 +214,8 @@ export async function measure(instant, query, document, targets, expectedRoster 
     week_target: goal,
     current,
     current_as_of: iso(instant),
-    current_source: "production_readings, external keys with trusted reads only, UTC",
+    current_source: SOURCE,
+    previous_current: previous,
     internal_roster_verified: Boolean(expectedRoster),
     urgency,
     urgency_reason: reason,
@@ -186,12 +227,12 @@ export async function measure(instant, query, document, targets, expectedRoster 
     urgency +
     ", " +
     label +
-    ".** Production agents making trusted reads this week: " +
+    ".** Paid evidence-record subscriptions: " +
     current +
     " against " +
     goal +
     distance +
-    " (external keys, measured " +
+    " (accounts with an active paid plan, measured " +
     iso(instant) +
     " UTC). " +
     (expectedRoster

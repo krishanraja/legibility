@@ -1,5 +1,19 @@
 # Finance & Billing
 
+## The evidence record subscription
+
+299 USD a month, one Stripe price, kept in `evidence_plans` and never in `subscriptions`. It is what
+the North Star counts. Checkout answers "not open yet" until `LEGIBILITY_EVIDENCE_BILLING` is `on`,
+`STRIPE_EVIDENCE_PRICE_ID` holds the price and the secret key is set. The code never creates a price.
+
+- Checkout refuses an account that already has an active or past due subscription.
+- The webhook knows an evidence subscription by `metadata.plan = evidence`. It reads the kept row,
+  asks Stripe again, then writes only if nobody else wrote in between. A clash returns 500 and Stripe
+  sends the notice again (`src/lib/api/evidence-billing.server.ts`).
+- Only a paid subscription at the configured price is kept as active. A trial never counts.
+- A cancellation is final for that subscription. A new purchase replaces it.
+- Tested with made-up Stripe replies only. No live payment has been made.
+
 ## The billing unit: the trusted read
 
 A successful keyed product result counts once when it returns a product with

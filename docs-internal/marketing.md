@@ -2,14 +2,14 @@
 
 ## What a visitor can establish
 
-An owner can check what a machine could read on one homepage, inspect the
-evidence and return after a change. A developer can ask for a product by URL
+A shop can check one public page, see where its words and its data disagree, and keep a signed,
+dated record of both. A developer can ask for a product by URL
 or GTIN, or try a name search. These are different tasks. Use the customer's
 starting question to decide which to show first.
 
 | Claim                          | Evidence to show                                                                       | Where to stop                                                                      |
 | ------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| The homepage had usable markup | A recent dated check with the observed host, method and detail                         | The check cannot establish catalogue completeness, recommendation or sales lift.   |
+| The page showed this on a date | An evidence pack whose fingerprint and signature both check out                        | It cannot show that a buyer agreed, or that a dispute will be won.                 |
 | This product was returned      | A permitted request with expected identity, actual source and observation time         | A barcode may lack a price. A name can resolve ambiguously. Respect refusals.      |
 | This read counted              | A delivered product at overall confidence of at least 0.7 and a verified usage receipt | An individual field can still be wrong. The score does not promise a success rate. |
 | This is what the service cost  | A processing estimate with evidence that all attempts were measured                    | Separate plan charges, estimated overage and actual payment.                       |
@@ -43,9 +43,11 @@ passed in November. Verify the current listing before announcing it.
 
 Primary keyword set:
 
+- "chargeback evidence"
+- "proof of what a web page said"
+- "AI agent purchase dispute"
 - "product data API"
 - "MCP product server"
-- "x402 commerce API"
 - "agent shopping API"
 - "product confidence score"
 - "schema.org product API"
@@ -63,8 +65,6 @@ this checklist.
       `onplinth.io`, `plinth-tan.vercel.app` or `plinth.sh`, which are dead.
 - [x] `APP_ORIGIN` set to `legibility.io` in `src/config/product.ts`.
 - [ ] Owner email + support@ alias.
-- [ ] x402 wallet set in `X402_RECIPIENT` (not set in production on
-      2026-12-21, so x402 was off). A Base Sepolia payment remains a testnet result.
 - [ ] Stripe live; Free/Starter/Growth SKUs live; live checkout canary run
       once before pushing conversion.
 - [ ] First waitlist approvals batched and emailed.
@@ -81,11 +81,11 @@ this checklist.
 - "Any URL" or "works on every store" (structured + barcodes today; hard
   retailers are roadmap)
 - "Webhooks" (they do not exist yet)
-- x402 "live" or "on mainnet" (it is Base Sepolia testnet, no live
-  settlement yet)
+- x402 or pay per call, as something a customer can use (it is parked)
+- "Wins disputes", "bank approved" or "court ready" (a pack shows what a page said, no more)
 - "The Stripe of product data" (or any "the X of Y")
 - Em dashes (see design.md)
 
 ---
 
-Product claims reviewed against the local application on 23 December 2026.
+Product claims reviewed against the local application on 30 December 2026.

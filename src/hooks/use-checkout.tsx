@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { createCheckoutSession, createPortalSession } from "@/lib/api/billing.functions";
+import {
+  createCheckoutSession,
+  createEvidenceCheckout,
+  createPortalSession,
+} from "@/lib/api/billing.functions";
 import { type checkoutTerms, overagePrice } from "@/lib/api/billing-display";
 import { revealFeedback } from "@/lib/reveal-feedback";
 
 const label = { starter: "Starter", growth: "Growth" };
 type Plan = keyof typeof label;
+type Direct = "portal" | "evidence" | "evidence-portal";
 type Quote = { plan: Plan; amount: number; terms: ReturnType<typeof checkoutTerms> };
 type Notice = {
   message: string;
@@ -24,7 +29,7 @@ const feedback = {
 export function useCheckout() {
   const { user } = useAuth();
   const flight = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState<Plan | "portal" | null>(null);
+  const [busy, setBusy] = useState<Plan | Direct | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   // The request can finish on the server after a sign-out elsewhere.
@@ -38,16 +43,24 @@ export function useCheckout() {
     };
   }, [user?.id]);
 
-  async function open(action: "portal" | (Quote & { replace?: string })) {
+  async function open(action: Direct | (Quote & { replace?: string })) {
     if (!user || flight.current) return;
     const controller = new AbortController();
     flight.current = controller;
     const { signal } = controller;
-    setBusy(action === "portal" ? "portal" : action.plan);
+    setBusy(typeof action === "string" ? action : action.plan);
     setNotice(null);
     try {
-      if (action === "portal") {
-        const result = await createPortalSession({ signal });
+      if (action === "evidence") {
+        const result = await createEvidenceCheckout({ signal });
+        if (signal.aborted) return;
+        if (result.state === "open") window.location.assign(result.url);
+        else setNotice({ message: result.message });
+        return;
+      }
+      if (typeof action === "string") {
+        const plan = action === "portal" ? "api" : "evidence";
+        const result = await createPortalSession({ data: { plan }, signal });
         if (!signal.aborted) window.location.assign(result.url);
         return;
       }
@@ -73,9 +86,11 @@ export function useCheckout() {
       if (!signal.aborted)
         setNotice({
           message:
-            action === "portal"
-              ? "We could not open the billing portal. Try again shortly."
-              : feedback.unavailable,
+            action === "evidence"
+              ? "Checkout could not open. Nothing was charged. Try again shortly."
+              : typeof action === "string"
+                ? "We could not open the billing portal. Try again shortly."
+                : feedback.unavailable,
         });
     } finally {
       if (!signal.aborted) {
@@ -116,5 +131,13 @@ export function useCheckout() {
       )}
     </div>
   );
-  return { start, manage: () => open("portal"), busy, message, clear: () => setNotice(null) };
+  return {
+    start,
+    manage: () => open("portal"),
+    subscribeToEvidence: () => open("evidence"),
+    manageEvidence: () => open("evidence-portal"),
+    busy,
+    message,
+    clear: () => setNotice(null),
+  };
 }

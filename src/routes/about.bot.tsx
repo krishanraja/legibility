@@ -65,7 +65,7 @@ function AboutBot() {
             <p className="mt-6 lede max-w-[38em]">
               LegibilityBot is our computer program. It visits a site when somebody uses the{" "}
               <a href="/#check" className="font-semibold underline">
-                free homepage check
+                free page check
               </a>{" "}
               or our free basket check, when we make our{" "}
               <Link to="/readability" className="font-semibold underline">
@@ -127,7 +127,7 @@ function AboutBot() {
               <p>
                 We choose which sites go into our weekly results and our shop tests, and we publish
                 those. If your site is one of them and asks us to stay out, the result says so.
-                Running the free homepage check never adds your site to them.
+                Running the free page check never adds your site to them.
               </p>
               <p>
                 Do you think a published result is wrong, or do you want us to remove it?{" "}

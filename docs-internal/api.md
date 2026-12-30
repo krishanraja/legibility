@@ -17,8 +17,9 @@ REST exposes `read_product`, `resolve_product`, `compare_products`, `brief_produ
 `dispute_check` and `get_evidence` are free and need no key. `dispute_check` takes one public
 shop page and returns what a person could read, what an agent could take, and the robots.txt
 result. When the outside clock answers, it also returns an evidence id. `get_evidence` returns
-that pack. Neither call says a buyer agreed to the terms. A seal can be kept only after the
-capture table is applied.
+that pack. Neither call says a buyer agreed to the terms.
+The page is opened once by the check: if only the clock or the store fails, the same facts come back
+with `snapshot: null` and the reason in `seal_error`.
 
 Built and switched off: `seal_page`, `check_sale` and a sealed `receipt` on every read
 ([shop-record.md](./shop-record.md)).

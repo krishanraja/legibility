@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ seal: vi.fn(), read: vi.fn() }));
+const h = vi.hoisted(() => ({ seal: vi.fn() }));
 vi.mock("./capture.server", () => ({ sealCapture: h.seal }));
-vi.mock("./permitted-page", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./permitted-page")>();
-  return { ...actual, readPermittedPage: h.read };
-});
 
 import { handleDisputeCheck } from "./dispute-check.server";
 
@@ -51,7 +47,6 @@ const ok = {
 
 beforeEach(() => {
   h.seal.mockReset().mockResolvedValue(ok);
-  h.read.mockReset();
 });
 
 describe("the free dispute check", () => {
@@ -79,36 +74,32 @@ describe("the free dispute check", () => {
     expect(huge.status).toBe(413);
   });
 
-  it("keeps robots as the answer when sealing fails", async () => {
+  it("gives the reason when the page was not read", async () => {
     h.seal.mockResolvedValue({
       ok: false,
       error: "unread",
       message: "robots.txt asks machines to skip this page. We stopped before requesting it.",
     });
-    h.read.mockResolvedValue({
-      status: 200,
-      body: `<html><head><title>Shop</title><script type="application/ld+json">{"@type":"Organization","name":"Shop"}</script></head><body>${"words ".repeat(40)}</body></html>`,
-      url: "https://shop.example/",
-    });
-    const failed = await send({ url: "https://shop.example/" });
-    expect(failed.status).toBe(422);
-    h.read.mockRejectedValue(new Error("down"));
-    expect((await send({ url: "https://shop.example/" })).status).toBe(422);
+    const refused = await send({ url: "https://shop.example/" });
+    expect(refused.status).toBe(422);
+    expect((await refused.json()).message).toMatch(/robots.txt/);
+  });
+
+  it("still shows what it read when only the clock failed, and opens the page once", async () => {
     h.seal.mockResolvedValue({
       ok: false,
       error: "clock_unavailable",
       message: "The outside clock did not answer, so nothing was sealed. Try again.",
-    });
-    h.read.mockResolvedValue({
-      status: 200,
-      body: `<html><head><title>Shop</title></head><body>Shop £10</body></html>`,
-      url: "https://shop.example/",
+      read: { facts: ok.facts, robots: ok.robots },
     });
     const unsealed = await send({ url: "https://shop.example/" });
     expect(unsealed.status).toBe(200);
-    expect((await unsealed.json()).snapshot).toBeNull();
-    h.read.mockRejectedValue(new Error("down"));
-    expect((await send({ url: "https://shop.example/" })).status).toBe(503);
+    expect(await unsealed.json()).toMatchObject({
+      snapshot: null,
+      seal_error: expect.stringMatching(/outside clock/),
+      seen: ok.facts.seen,
+    });
+    expect(h.seal).toHaveBeenCalledOnce();
   });
 
   it("stops a caller who asks too often", async () => {

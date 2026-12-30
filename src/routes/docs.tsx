@@ -27,6 +27,7 @@ const sections = [
   [
     "API",
     [
+      ["Evidence", "/docs/api/evidence"],
       ["read_product", "/docs/api/read-product"],
       ["resolve_product", "/docs/api/resolve-product"],
       ["Webhooks (planned)", "/docs/webhooks"],

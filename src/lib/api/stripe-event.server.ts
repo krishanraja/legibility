@@ -19,7 +19,7 @@ const reference = (prefix: string) =>
 const subId = reference("sub");
 const customer = reference("cus");
 const invoiceId = reference("in");
-const metadata = z.object({ user_id: z.uuid().optional() }).nullish();
+const metadata = z.object({ user_id: z.uuid().optional(), plan: z.string().optional() }).nullish();
 const details = z.object({ subscription: subId, metadata });
 const billingObject = z.looseObject({
   id: z.string(),
@@ -108,7 +108,7 @@ const subscription = billingObject.extend({
   object: z.literal("subscription"),
   id: subId,
   livemode: z.boolean(),
-  metadata: z.object({ user_id: z.uuid() }),
+  metadata: z.object({ user_id: z.uuid(), plan: z.string().optional() }),
   status: z.enum([
     "active",
     "trialing",
@@ -229,5 +229,10 @@ export async function billingSnapshot(event: Event, load: (path: string) => Prom
     period_end: item?.current_period_end ?? sub.current_period_end,
     cancel_at_period_end: sub.cancel_at_period_end,
     invoice: statement,
+    // Written by our own checkout. The evidence subscription is kept apart from the API plans.
+    ...(sub.metadata.plan === "evidence" && {
+      product: "evidence" as const,
+      trial: sub.status === "trialing",
+    }),
   };
 }

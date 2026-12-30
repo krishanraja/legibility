@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { PackView } from "@/components/evidence/PackView";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { readEvidence } from "@/lib/api/capture.functions";
@@ -10,12 +11,13 @@ export const Route = createFileRoute("/evidence/$id")({
     if (!pack) throw notFound();
     return pack;
   },
-  head: () => ({
+  head: ({ params }) => ({
     meta: [
       ...pageMeta({
         title: "Evidence pack · Legibility",
-        description: "What a shop page and its agent-readable data showed, with the hash and time.",
-        path: "/evidence",
+        description:
+          "What one shop page showed a person and an AI shopping agent, with the time and the outside signature.",
+        path: `/evidence/${params.id}`,
       }),
       { name: "robots", content: "noindex, nofollow" },
     ],
@@ -24,19 +26,12 @@ export const Route = createFileRoute("/evidence/$id")({
 });
 
 function Evidence() {
-  const { html, json } = Route.useLoaderData();
-  const { id } = Route.useParams();
+  const pack = Route.useLoaderData();
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <main id="main-content" className="wrap band">
-        <iframe title="Evidence pack" className="min-h-[40em] w-full border-0" srcDoc={html} />
-        <p className="mt-6">
-          <a className="underline" href={`/api/evidence/${id}`}>
-            Download the JSON pack
-          </a>
-        </p>
-        <pre className="mt-6 overflow-auto text-sm">{JSON.stringify(json, null, 2)}</pre>
+      <main id="main-content">
+        <PackView pack={pack} />
       </main>
       <SiteFooter />
     </div>

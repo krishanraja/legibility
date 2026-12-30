@@ -60,7 +60,7 @@ Treat the quote you receive as authoritative rather than a number from documenta
 
 ## What to know before relying on it
 
-- **Switched off today.** While no payee address is set, a `tools/call` without a key returns HTTP 401 and says where to get a free key. [/api/health](https://legibility.io/api/health) reports `x402` as `configured` or `off`.
+- **Parked today.** Legibility has parked pay per call, so you cannot pay this way now. While no payee address is set, a `tools/call` without a key returns HTTP 401 and says where to get a free key. [/api/health](https://legibility.io/api/health) reports `x402` as `configured` or `off`.
 - **Testnet first.** The payment path runs on Base Sepolia. No mainnet settlement is live yet.
 - **A miss costs nothing.** The payment is verified before the read and taken only after it, and only when a product comes back at confidence 0.7 or higher. A call that returns `product: null` is not paid for, which is the same rule as API key billing.
 - **Input validation is free.** Malformed arguments, such as passing both `url` and `gtin`, come back as a tool error before any payment is requested.

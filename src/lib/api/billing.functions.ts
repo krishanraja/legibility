@@ -90,10 +90,19 @@ export const createEvidenceCheckout = createServerFn({ method: "POST" })
     return openEvidenceCheckout(context.userId, context.verifiedEmail);
   });
 
-// Open the Stripe billing portal for the signed-in user's existing customer.
-export const createPortalSession = createServerFn({ method: "POST" })
+export const getEvidenceState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { evidenceState } = await import("./evidence-billing.server");
+    return evidenceState(context.userId);
+  });
+
+// Open the Stripe billing portal for the signed-in user's existing customer. The evidence
+// subscription has a Stripe customer of its own.
+export const createPortalSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ plan: z.enum(["api", "evidence"]) }).optional())
+  .handler(async ({ data, context }) => {
     const sk = process.env.STRIPE_SECRET_KEY;
     if (!sk) throw new Error("Billing is not configured.");
     const userId = (context as { userId: string }).userId;
@@ -104,7 +113,7 @@ export const createPortalSession = createServerFn({ method: "POST" })
       status,
       error,
     } = await supabaseAdmin
-      .from("subscriptions")
+      .from(data?.plan === "evidence" ? "evidence_plans" : "subscriptions")
       .select("stripe_customer_id")
       .eq("user_id", userId)
       .maybeSingle();

@@ -1,23 +1,24 @@
 # Legibility: outstanding checklist
 
-This list exists to clear the way to the North Star: outside production agents making trusted
-reads every week ([`NORTH_STAR.md`](NORTH_STAR.md) has the target and deadline, `NOW.md` the reading). The engine,
-trusted-read billing, quota and monitoring work. What stops an outside agent finding Legibility and
-paying it is below, most valuable first, with whose move it is. Last updated 2026-12-23.
+This list exists to clear the way to the North Star: paid evidence-record subscriptions
+([`NORTH_STAR.md`](NORTH_STAR.md) has the target and deadline, `NOW.md` the reading). Last updated
+2026-12-30.
 
-**Released on 23 December.** The app and worker are live. The
-[release record](../docs-internal/legibility-operations.md#release-decision) covers
-the migration, permissions, QA and production checks. No live payment was tested.
+**Clear these first. Each one stands between a buyer and a paid subscription:**
 
-**Public index incident.** The previous sweep and stored view disagree. The recovery
-run could not verify source permission. The [incident record](../docs-internal/legibility-operations.md#public-index-incident-23-december)
+1. **Card payments.** Finish Stripe onboarding, so the account can charge (Krish).
+2. **The price.** Create the 299 USD monthly price in Stripe, set `STRIPE_EVIDENCE_PRICE_ID`, then
+   turn on `LEGIBILITY_EVIDENCE_BILLING` (Krish; in that order).
+3. **What a subscriber gets each month.** The code can take the subscription and count it. It does
+   not yet give a subscriber anything the free check does not (Krish to rule, then a session builds).
+4. **A first real seal.** The table is live and holds no record yet (read 2026-12-30). One real check
+   on a page Krish chooses proves the clock, the store and the pack together. The record is permanent.
+
+**Parked, not outstanding:** anything below about x402. It stays off unless Krish reopens it.
+
+**Public index incident, 23 December.** The previous sweep and stored view disagree. The
+[incident record](../docs-internal/legibility-operations.md#public-index-incident-23-december)
 explains the publication hold and recovery check.
-
-**Clear these three first. Each one is a door an agent cannot get through today:**
-
-1. **Discovery.** Publish `server.json` to the MCP Registry (Krish; missed its 5 November date).
-2. **Payment.** Set the x402 payee address in Vercel (Krish; x402 is off in production).
-3. **Trial.** Create the Turnstile keys that open the Founding 200 page (Krish).
 
 ## Founder actions from the growth engine's app contract (A1 to A8, 2026-10-27)
 
@@ -49,7 +50,7 @@ needs Krish:
       views to the public key. Still to read live: that the Supabase security advisor no longer
       lists `domain_latest` and `cohort_readability`.
 
-- [ ] **Set the x402 payee address.** `/api/health` reported `x402: off` on 2026-12-21, so no agent
+- [ ] **Parked with x402: set the payee address.** Do nothing here unless Krish reopens x402. `/api/health` reported `x402: off` on 2026-12-21, so no agent
       can pay. Since 2026-12-22 a call without a key is told how to get a free one, where it used to
       be asked to pay the zero address, and a payment is taken only for a trusted read.
       `docs/PHASE-0-RECONCILIATION.md` recorded the variable as set on 2026-08-06; when it was lost
@@ -149,7 +150,7 @@ needs Krish:
 
 ## Founder actions (optional / verification)
 
-- [ ] **x402 live settlement.** Earlier in the beta a real signed payment reached the facilitator and
+- [ ] **Parked: x402 live settlement.** Earlier in the beta a real signed payment reached the facilitator and
       returned `insufficient_balance`. Today the payee address comes first (above); then funds. For an
       on-chain `200`, the agent generates a persistent buyer wallet, you drip it a little Base Sepolia USDC
       from a faucet, and the agent runs the buyer client once.
@@ -203,7 +204,7 @@ needs Krish:
   across reads; every call stamped with confidence / method / domain / envelope hash /
   `calibration_version`; `outcome_reports` table + `POST /api/v1/report_outcome`; `golden_eval_runs`
   records precision at the gate; `product_cache` returns real `field_confidence` on hits.
-- **North Star and monitoring.** `northstar_weekly` and `trust_rate_by_method` RPCs, an admin
+- **API measures and monitoring** (called the North Star until 29 December 2026). `northstar_weekly` and `trust_rate_by_method` RPCs, an admin
   `/dashboard/metrics` page, an `ops_daily` rollup, a kill-floor alert at 0.60 trust rate, and
   `kill_dashboard()` on `pg_cron`. All live in the DB with an honest zero baseline (no real traffic
   yet in private beta).

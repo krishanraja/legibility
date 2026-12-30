@@ -94,6 +94,18 @@ describe("sealing one capture", () => {
     expect((await sealCapture("https://shop.example/lamp", "check")).ok).toBe(true);
   });
 
+  it("never seals an error page or a robot check", async () => {
+    for (const status of [403, 404, 503]) {
+      h.read.mockResolvedValue({ url: "https://shop.example/lamp", body: html, status });
+      expect(await sealCapture("https://shop.example/lamp", "check", "product")).toMatchObject({
+        ok: false,
+        error: "unread",
+        message: expect.stringContaining(`answered ${status}`),
+      });
+    }
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
   it("stops when the page, the clock or the store fails", async () => {
     h.read.mockRejectedValue(new NotPublicError("no"));
     expect(await sealCapture("https://shop.example/lamp", "check")).toMatchObject({

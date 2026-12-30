@@ -1,4 +1,8 @@
-# Legibility: North Star and kill criteria
+# Legibility: kill criteria for the product API
+
+> **What this covers.** These bars were set for the product API. Since 29 December 2026 the North
+> Star is paid evidence-record subscriptions ([`NORTH_STAR.md`](NORTH_STAR.md)). No kill criteria
+> have been set for that. Do not read a figure here as progress towards it.
 
 This decision record sets the bar for the private beta. The weekly account series,
 the weekly key count and the daily operations report answer different questions.
@@ -7,10 +11,10 @@ to verify the period, data and internal labels before interpreting a result.
 
 ## Kill metric
 
-The North Star number itself (production agents making trusted reads this week) is defined in
-[`NORTH_STAR.md`](NORTH_STAR.md) and measured by `northstar_weekly_keys()`: external keys with at
-least one trusted read through the API or MCP in the ISO week. The kill metric below is a
-different, looser measure, kept for the kill decision.
+The older weekly count of production agents making trusted reads is measured by
+`northstar_weekly_keys()`: external keys with at least one trusted read through the API or MCP in the
+ISO week. It was the North Star until 29 December 2026 and is now a parked measure. The kill metric
+below is a different, looser measure.
 
 **Weekly count of billable reads per active account.** An account is active if it made at least
 one call that week. Include callers whose billable count was zero. `northstar_weekly` counts

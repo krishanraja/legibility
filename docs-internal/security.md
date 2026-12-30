@@ -8,8 +8,9 @@
   32 base64url characters. Show the secret once. Only identifying fragments
   and a SHA-256 hash are retained. One key may be active per account.
   Revoking it interrupts current clients. See [replacement](./support.md#i-lost-my-api-key).
-- All `/api/v1/*` tools require a bearer key. Invalid keys receive a 401
-  when the lookup completes. A lookup outage gets a 503. Check the deployment
+- The product tools under `/api/v1/` require a bearer key. The page check
+  (`dispute_check`), the evidence read (`evidence/{id}`) and `can_buy` are free and
+  need none, and are limited by IP address. An invalid key receives a 401 when the lookup completes. A lookup outage gets a 503. Check the deployment
   first if a caller reports a reader configuration error.
 
 ## Worker auth (fail closed)

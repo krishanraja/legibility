@@ -123,9 +123,9 @@ type Card = {
 const CARDS: Card[] = [
   {
     file: "og.png",
-    headline: "Can a machine read your website?",
-    body: "Check what a crawler can read on your homepage. See the evidence and find out what to change.",
-    notes: ["Free site check", "REST + MCP"],
+    headline: "Prove what a shop page showed, and when.",
+    body: "What a person could read, what an AI shopping agent could take, and an outside clock to sign the time.",
+    notes: ["Free check", "no account"],
   },
   {
     file: "og-answers.png",

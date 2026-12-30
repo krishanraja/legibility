@@ -20,8 +20,8 @@ tool is not listed.
 | `LEGIBILITY_EVIDENCE_BILLING` | The 299 USD evidence subscription, with `STRIPE_EVIDENCE_PRICE_ID`            |
 
 Two parts are open and have a switch that shuts them: the made-up practice shops
-([practice-street.md](./practice-street.md)), and the front page of shop tests with its free answer
-([ai-shopper.md](./ai-shopper.md)).
+([practice-street.md](./practice-street.md)), and the free answer about where our test shopper
+stopped ([ai-shopper.md](./ai-shopper.md)). The page that showed those tests left the site on 29 December 2026.
 
 `/receipt/<id>` and `/sealed/<id>` have no switch. They answer only an ID that exists, and ask
 search engines to leave them alone.

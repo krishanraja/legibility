@@ -4,11 +4,84 @@ import { useDashboardRead } from "@/hooks/use-dashboard-read";
 import { ReadFailure } from "@/components/ReadFailure";
 import { invoiceAmount, checkoutTerms, overagePrice, planRate } from "@/lib/api/billing-display";
 import { measuredRows } from "@/lib/api/internal-accounts";
+import { getEvidenceState } from "@/lib/api/billing.functions";
 import { browserClient } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { signInDestination } from "@/components/auth/destination";
 import { useCheckout } from "@/hooks/use-checkout";
 import { buttonVariants } from "@/components/ui/button";
+
+const EVIDENCE_STATUS = {
+  active: "Your evidence subscription is active.",
+  past_due: "Your last payment did not go through. Update your card in Manage evidence billing.",
+  incomplete: "Your payment is not finished, so the subscription has not started.",
+  canceled: "Your evidence subscription has ended.",
+} as const;
+
+/** The evidence subscription: what it is, whether it is open, and the one step that applies. */
+function EvidencePlan({ checkout }: { checkout: ReturnType<typeof useCheckout> }) {
+  const read = useCallback(
+    ({ signal }: { signal: AbortSignal }) => getEvidenceState({ signal }),
+    [],
+  );
+  const { data, loading, reload } = useDashboardRead(read);
+  const live = data?.status === "active" || data?.status === "past_due";
+  return (
+    <section className="mt-10 border-[3px] border-ink p-4 sm:p-6">
+      <h2>Evidence record subscription</h2>
+      <p className="price-line">
+        $299 <small className="text-lg font-[430] tracking-normal">a month</small>
+      </p>
+      <p className="mt-3 max-w-[38em]">
+        For teams that need dated, signed records of what shop pages showed, to answer card disputes
+        and audits.
+      </p>
+      {loading && (
+        <p role="status" className="mt-4">
+          Checking your subscription…
+        </p>
+      )}
+      {!loading && !data && (
+        <ReadFailure retry={reload}>We could not check your evidence subscription.</ReadFailure>
+      )}
+      {data && (
+        <>
+          {data.status && <p className="mt-4 font-[650]">{EVIDENCE_STATUS[data.status]}</p>}
+          {!live && !data.open && (
+            <p className="mt-4 max-w-[38em]">
+              It is not open yet, so nobody can be charged. The free check works today.
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-3">
+            {!live && data.open && (
+              <button
+                onClick={() => void checkout.subscribeToEvidence()}
+                disabled={checkout.busy !== null}
+                className={buttonVariants({ variant: "gold" })}
+              >
+                {checkout.busy === "evidence" ? "Opening checkout…" : "Subscribe for $299 a month"}
+              </button>
+            )}
+            {data.manageable && (
+              <button
+                onClick={() => void checkout.manageEvidence()}
+                disabled={checkout.busy !== null}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                {checkout.busy === "evidence-portal" ? "Opening…" : "Manage evidence billing"}
+              </button>
+            )}
+            {!live && !data.open && (
+              <a href="/check" className={buttonVariants()}>
+                Check a page
+              </a>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 function BillingPage() {
   const { user } = useAuth();
@@ -96,6 +169,7 @@ function BillingPage() {
   const busy = checkout.busy;
   const query = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const status = query.get("status");
+  const evidenceReturn = query.get("evidence");
   const selection = signInDestination("/dashboard/billing", query);
 
   if (loading) return <p role="status">Loading billing…</p>;
@@ -122,7 +196,7 @@ function BillingPage() {
     <div data-feedback>
       <h1>Billing</h1>
       <p aria-live="polite" className="mt-3 max-w-2xl">
-        Your current plan is <strong>{displayName(currentPlan)}</strong>.
+        Your current plan for product reads is <strong>{displayName(currentPlan)}</strong>.
         {active && sub.cancel_at_period_end
           ? " Your subscription ends at the close of this billing period."
           : ""}
@@ -135,6 +209,17 @@ function BillingPage() {
         </a>
       </p>
 
+      {(evidenceReturn === "success" || evidenceReturn === "cancel") && (
+        <p role="status" className="mt-4 bg-surface p-4">
+          {evidenceReturn === "cancel"
+            ? "You left checkout, so nothing was charged. You can start again below."
+            : "You returned from checkout. The evidence subscription shows as active once Stripe confirms the payment."}
+        </p>
+      )}
+      {checkout.message}
+      <EvidencePlan checkout={checkout} />
+
+      <h2 className="mt-12">Plans for reading products by software</h2>
       {requested && (
         <p className="mt-3 text-muted-foreground">
           Review {requested.name} below. Your plan stays the same until checkout is confirmed.
@@ -168,7 +253,6 @@ function BillingPage() {
           </button>
         </div>
       )}
-      {checkout.message}
       <div className="account-plans mt-8">
         {offers.map((p) => {
           const isCurrent = p.id === currentPlan;
@@ -217,23 +301,6 @@ function BillingPage() {
           );
         })}
       </div>
-
-      <h2 className="mt-12">Evidence subscription</h2>
-      <p className="mt-2 max-w-[38em]">
-        299 USD a month for sealed shop records and downloadable evidence packs. Checkout stays
-        closed until Stripe onboarding is finished and the price is configured.
-      </p>
-      <button
-        className={buttonVariants({ className: "mt-4" })}
-        onClick={() => {
-          void import("@/lib/api/billing.functions").then(async ({ createEvidenceCheckout }) => {
-            const result = await createEvidenceCheckout();
-            if (result.state === "open") window.location.assign(result.url);
-          });
-        }}
-      >
-        Subscribe for 299 USD a month
-      </button>
 
       <h2 className="mt-12">Invoices</h2>
       {total > invoices.length && (

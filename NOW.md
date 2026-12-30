@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The first real record was made on the live site, of legibility.io's own front page, with Krish's yes. Its hash and its outside time stamp both passed the published check, and a changed copy failed. The delivery and returns lines were read badly: one took in unrelated words and the other held only the word "returns". (2026-12-30)
 - The site, the free check, the evidence pack, the billing screen, the agent tools and the documents now all describe one product, a signed and dated record of what a shop page showed. The check compares prices, stock and return days by meaning, where it used to compare them letter by letter. The weekly number now counts paid evidence subscriptions. (2026-12-30)
 - The North Star ladder now has a target of 0 for the weeks of 21 December 2026, 28 December 2026 and 4 January 2027, because a paid subscription cannot complete until Stripe is live. The 29 December ruling and the later ladder are unchanged. On the North Star: The pre-launch weeks now have a target the reader can check. (2026-12-30)
 - The README, API notes, llms.txt, docs pages, quality manual, internal readme, NOW and AGENTS guidance now describe the evidence record, the free tools, and the switches that stay off. (2026-12-29)
@@ -70,7 +71,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-30): Decide what the 299 USD subscription gives a buyer each month beyond the free check, then build it.
+- Next (2026-12-30): Make the free check read delivery and return words as whole sentences, with this page as the first test case.
 - **Parked: x402.** Pay-per-call stays in the code and stays off. It is no longer the North Star. Do not set `X402_RECIPIENT` unless Krish reopens that path.
 - **Evidence subscription (Krish):** finish Stripe onboarding, create the 299 USD monthly price, set `STRIPE_EVIDENCE_PRICE_ID`, then set `LEGIBILITY_EVIDENCE_BILLING=on`. Do not create live Stripe objects from a session.
 - **Named shop results (Krish):** leave `LEGIBILITY_NAMED_RECORD` off until a lawyer has read the plan to publish results about named shops.

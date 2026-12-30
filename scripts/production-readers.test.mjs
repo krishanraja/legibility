@@ -218,7 +218,11 @@ test("inconsistent dates, counts or row shapes cannot be published", async () =>
 
 test("a pre-launch target of zero is a real weekly target", async () => {
   const zero = "  - [2026-12-07, 0]\n  - [2026-12-14, 0]";
-  const next = await measure(query({ current_keys: 0, previous_keys: 0, weekly_builders: 0 }), document, zero);
+  const next = await measure(
+    query({ current_keys: 0, previous_keys: 0, weekly_builders: 0 }),
+    document,
+    zero,
+  );
   assert.match(next, /"week_target":0/);
   assert.match(next, /"urgency":1/);
 });

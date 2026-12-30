@@ -9,18 +9,19 @@ audit. It does not prove that a buyer agreed to the terms. A sample pack is at `
 Agents can run the same check with `dispute_check` and read a kept pack with `get_evidence`,
 over MCP or at `/api/v1/dispute_check` and `/api/v1/evidence/<id>`. Those two calls need no key.
 
-The older homepage readiness check, the shopper tests, and the product API remain. x402 pay-per-call
+The weekly homepage index, the shopper tests, and the product API remain. The older homepage check is
+no longer on the site; checks people saved with it stay in their dashboard. x402 pay-per-call
 is parked, not deleted. Named shop results stay off until a lawyer has read that plan.
 
 **What it is here to achieve:** paid evidence-record subscriptions. The number and its deadline are
 in [`docs/NORTH_STAR.md`](./docs/NORTH_STAR.md); this week's reading, the gap and the one next step
 are in [`NOW.md`](./NOW.md).
 
-**Status: in this repository, not all of it live yet.** App at https://legibility.io. The free
-dispute check can keep a seal only after the capture table is applied. Daily sealing, named shop
-results, and the 299 USD subscription stay behind switches. Checkout is hidden until card payments
-can complete. x402 reports `off` in `/api/health` and is parked. The former hosts `onplinth.io`,
-`plinth-tan.vercel.app` and `plinth.sh` are dead: use the URL above.
+**Status, 30 December 2026.** Live at https://legibility.io: the free check, the evidence pack, the
+sample, and the product API. No record had been sealed in production when this was written. Daily
+sealing, named shop results and the 299 USD subscription sit behind switches that are off, and no
+card payment can complete until Stripe onboarding is finished. x402 is parked. The former hosts
+`onplinth.io`, `plinth-tan.vercel.app` and `plinth.sh` are dead: use the URL above.
 
 ## Scope of the reader
 
@@ -40,17 +41,20 @@ checks the response and persisted reference before serving a trusted URL or GTIN
 See [the internal API guide](./docs-internal/api.md) and
 [operations](./docs-internal/legibility-operations.md).
 
-## Check a homepage after a change
+## Check a shop page
 
-1. Open **Note to send to your web team** on the result and choose **Copy note**. If copying is
-   blocked, select the text manually. The note includes the host, UTC time, response and next step.
-2. After the web team updates the site, sign in and open **Your sites**. Choose
-   **Check this site again** on the saved result. Confirm the domain and press **Check my homepage**.
-3. Read **Before** and **Now** under **What has changed since your last check**. If the request failed or
-   the destination host changed, inspect the page before drawing conclusions. If the
-   checker now finds markup, test a specific product separately before relying on its offer.
+```bash
+curl -sS https://legibility.io/api/v1/dispute_check \
+  -H "content-type: application/json" \
+  -d '{"url":"https://shop.example/lamp"}'
+```
 
-See [how the comparison works](./docs-internal/product.md#homepage-comparisons).
+It needs no key. The reply compares price, item, stock, returns, delivery and checkout, one row
+each, and gives the link to the kept record. The record is permanent and anyone with its link can
+open it, so send public pages only. The [evidence guide](https://legibility.io/docs/api/evidence)
+explains every field and how to check a pack without us.
+
+The address needs a real public page: `shop.example` above is a placeholder and is refused.
 
 ## Quickstart
 
@@ -79,12 +83,15 @@ See [how the comparison works](./docs-internal/product.md#homepage-comparisons).
 
 | Tool               | Input                       | Returns                                                                             |
 | ------------------ | --------------------------- | ----------------------------------------------------------------------------------- |
+| `dispute_check`    | `url`                       | what a person could read beside what an agent could take, and a sealed record. Free |
+| `evidence/<id>`    | `GET`, the record's id      | the evidence pack. `get_evidence` over MCP. Free                                    |
 | `read_product`     | `url` XOR `gtin`            | typed product, per-field + overall confidence, price band, cost                     |
 | `resolve_product`  | `name`                      | best-match product via neural search (Exa) then extraction, in one synchronous call |
 | `compare_products` | `urls` (2 to 5)             | side-by-side matrix plus the price delta                                            |
 | `brief_product`    | `url` XOR `gtin` XOR `name` | typed product plus a short agent-readable brief                                     |
 
-REST: `POST /api/v1/<tool>`. MCP: `POST /api/mcp` exposes `read_product` and `resolve_product`.
+REST: `POST /api/v1/<tool>`. MCP: `POST /api/mcp` exposes `dispute_check`, `get_evidence`,
+`read_product`, `resolve_product` and `can_buy`.
 
 `resolve_product` is **synchronous**: pass `{ "name": "Sony WH-1000XM5" }` and it returns the
 resolved product in the same response. There is no async job id and no `GET /v1/resolutions/{id}`
@@ -94,7 +101,8 @@ step (an earlier draft of the docs described one; it was never built).
 
 - **API key:** `Authorization: Bearer lgk_...`. Create and revoke in the dashboard. Keys are
   sha256-hashed at rest and shown once.
-- **x402 (agents, no key):** MCP discovery is free. Once a payee address is set (`X402_RECIPIENT`),
+- **x402 (parked):** the code is kept and off, and nobody should switch it on without Krish. If
+  Krish reopens it, once a payee address is set (`X402_RECIPIENT`),
   `tools/call` returns HTTP 402 with payment requirements; the agent signs a USDC payment on
   **Base Sepolia** (testnet) and resends with an `X-PAYMENT` header. The payment is verified before
   the read and taken only when a trusted product comes back. The address is not set in production, so
@@ -104,7 +112,10 @@ step (an earlier draft of the docs described one; it was never built).
 
 ## Billing
 
-The billing unit is a **trusted read**: a call is billable only when it returns a product **and**
+**Evidence record subscription:** 299 USD a month, not open yet. It is kept in `evidence_plans`, apart
+from the plans below, and it is what the North Star counts.
+
+**Product reads.** The billing unit is a **trusted read**: a call is billable only when it returns a product **and**
 `confidence >= 0.7`. A `null` or below-gate read charges nothing and does not consume quota.
 
 | Plan    | Price     | Trusted reads / mo | Overage         | Card         |
@@ -136,8 +147,8 @@ automatically only when `FOUNDING_AUTO_TRIAL=true` (off). Nothing about a trial 
 - A committed URL or GTIN reference can carry a stable opaque `legibility_id`. A name
   match can have a null ID. Each call has its own `request_id`. Use individual item request
   IDs to report comparison outcomes through `POST /api/v1/report_outcome`.
-- The North Star counts external API keys with trusted reads during the UTC week.
-  A key is a proxy for a production agent. An internal label excludes a key or account.
+- The North Star counts accounts with an active evidence subscription, leaving out internal
+  accounts. The older weekly count of keys with trusted reads is a parked measure of the API.
   Never turn an unavailable or incomplete result into zero. See the
   [operational checks](./docs-internal/legibility-operations.md) and
   [kill criteria](./docs/KILL-CRITERIA.md).

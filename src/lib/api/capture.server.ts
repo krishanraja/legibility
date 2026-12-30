@@ -39,7 +39,13 @@ export type CaptureResult =
       facts: ReturnType<typeof captureFacts>;
       robots: { allowed: boolean | null; detail: string };
     }
-  | { ok: false; error: string; message: string };
+  | {
+      ok: false;
+      error: string;
+      message: string;
+      /** What the page showed, when it was read and only the signing or the keeping failed. */
+      read?: Pick<Extract<CaptureResult, { ok: true }>, "facts" | "robots">;
+    };
 
 const stored = z
   .array(
@@ -176,6 +182,7 @@ export async function sealCapture(
       ok: false,
       error: "clock_unavailable",
       message: "The outside clock did not answer, so nothing was sealed. Try again.",
+      read: { facts, robots },
     };
   }
   const sha256 = captureHash(statement);
@@ -192,7 +199,12 @@ export async function sealCapture(
     source,
   });
   if (error || status !== 201)
-    return { ok: false, error: "not_kept", message: "We could not keep the seal. Try again." };
+    return {
+      ok: false,
+      error: "not_kept",
+      message: "We could not keep the seal. Try again.",
+      read: { facts, robots },
+    };
   return {
     ok: true,
     id,

@@ -142,7 +142,7 @@ export const REASON_PAGES: Record<FailureReason, ReasonPage> = {
 const homepage = {
   title: "Results of the homepage check",
   topics: HOMEPAGE_REASONS,
-  label: "Check your homepage",
+  label: "Check a shop page",
   href: "/#check",
   detail: "The check is free. You do not need an account.",
 } as const;

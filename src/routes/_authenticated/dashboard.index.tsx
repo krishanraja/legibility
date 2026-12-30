@@ -17,11 +17,8 @@ import { buttonVariants } from "@/components/ui/button";
 /**
  * The dashboard's first screen.
  *
- * It used to open "One call turns a URL or a barcode into a typed product object" over a curl
- * sample, which is a developer console for the old product. The person most likely to be
- * looking at it checked their domain on the front page, got a verdict, and made an account
- * because of it. So this leads with their domains and what was found, and the API keeps its
- * place one card further down for the audience llms.txt names as secondary.
+ * It leads with the dispute check, which is what the product is for. Homepage checks saved
+ * before December 2026 stay readable below it, and the API keeps its place after them.
  *
  * Checks are grouped by host so a repeat check reads as history rather than as a duplicate.
  */
@@ -95,11 +92,11 @@ function Verdict({
       <CheckChange before={earlier ? fromHistory(earlier) : undefined} after={fromHistory(check)} />
       <button
         type="button"
-        aria-label={`Check this site again, ${check.host}`}
+        aria-label={`Check this site, ${check.host}`}
         onClick={() => onRepeat(check)}
         className={buttonVariants({ variant: "outline", className: "mt-5" })}
       >
-        Check this site again
+        Check this site
       </button>
     </div>
   );
@@ -116,10 +113,10 @@ function Overview() {
     setOpenFailed(false);
     nextCheck.current = check;
     try {
-      await router.navigate({ to: "/", hash: "check" });
-      if (router.state.location.pathname === "/") return;
+      await router.navigate({ to: "/check" });
+      if (router.state.location.pathname === "/check") return;
     } catch {
-      // Keep the history usable if the checker route could not open.
+      // Keep the history usable if the check page could not open.
     }
     nextCheck.current = null;
     setOpenFailed(true);
@@ -130,33 +127,38 @@ function Overview() {
   return (
     <div className="space-y-6 sm:space-y-10">
       <div>
-        <h1>Your sites</h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          These are the homepage checks you have saved, with the newest first. Checks of the same
-          site are shown together.
+        <h1>Check a shop page</h1>
+        <p className="mt-3 max-w-2xl">
+          Compare what a person can read on a page with what an AI shopping agent can take, and get
+          a signed, dated record. Keep the link to each record, because this page does not list them
+          yet.
         </p>
-        {groups.length > 0 && (
-          <Link
-            to="/"
-            hash="check"
-            className="mt-1 inline-flex min-h-11 items-center font-semibold underline"
-          >
-            Check another site
-          </Link>
-        )}
+        <Link to="/check" className={buttonVariants({ variant: "gold", className: "mt-5" })}>
+          Check a page
+        </Link>
       </div>
+
+      {(groups.length > 0 || openFailed) && (
+        <div>
+          <h2>Your saved homepage checks</h2>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            These came from our earlier homepage check, with the newest first. Checks of the same
+            site are shown together.
+          </p>
+        </div>
+      )}
 
       {openFailed && (
         <p role="alert">
-          We could not open the homepage check. Please try again, or{" "}
-          <a href="/#check" className="underline">
+          We could not open the check page. Please try again, or{" "}
+          <a href="/check" className="underline">
             start a new check
           </a>
           .
         </p>
       )}
 
-      {data && (
+      {data && groups.length > 0 && (
         <PageControls
           name="saved checks"
           page={data}
@@ -172,24 +174,6 @@ function Overview() {
       {loading && <p role="status">Loading your checks…</p>}
       {!loading && !data && (
         <ReadFailure retry={reload}>We could not load your saved checks.</ReadFailure>
-      )}
-
-      {checks !== null && groups.length === 0 && (
-        <div className="wrap-anywhere border-t-[3px] border-ink pt-5">
-          <div className="font-display text-2xl">No saved checks yet.</div>
-          <p className="mt-3 max-w-xl text-muted-foreground">
-            Check a homepage, then choose “Email me this result” and give the email address you
-            signed in with. The check will then appear here. Checks you saved with this address
-            before you signed in appear here too.
-          </p>
-          <Link
-            to="/"
-            hash="check"
-            className={buttonVariants({ variant: "gold", className: "mt-5" })}
-          >
-            Check a site
-          </Link>
-        </div>
       )}
 
       {groups.map((g) => (
@@ -227,8 +211,7 @@ function Overview() {
       ))}
 
       {/*
-        The API, kept and demoted, in the same proportion the front page uses: the instrument
-        behind the index rather than the headline.
+        The API, kept and demoted, in the same proportion the front page uses.
       */}
       <div className="wrap-anywhere border-t-[3px] border-ink pt-5">
         <h2>For developers: look up a product with your software</h2>

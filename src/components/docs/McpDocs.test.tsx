@@ -36,11 +36,15 @@ describe("/docs/mcp", () => {
     expect(MANIFEST_PATH).toBe("/.well-known/mcp.json");
   });
 
-  it("states testnet and claims no mainnet date", () => {
-    expect(html).toContain("No mainnet settlement yet.");
-    expect(html).not.toMatch(/mainnet (flip|on GA|launch|is live)/i);
-    const withoutDisclaimer = html.replace("No mainnet settlement yet.", "");
-    for (const re of OVERCLAIMS) expect(withoutDisclaimer, re.source).not.toMatch(re);
+  it("says that pay per call is parked and offers no way to pay", () => {
+    expect(html).toContain("Pay per call over x402 is parked.");
+    expect(html).not.toMatch(/X-PAYMENT|mainnet/i);
+    for (const re of OVERCLAIMS) expect(html, re.source).not.toMatch(re);
+  });
+
+  it("lists the free evidence tools first", () => {
+    expect(html.indexOf("dispute_check")).toBeLessThan(html.indexOf("read_product"));
+    expect(html).toContain("get_evidence");
     expect(html).not.toContain(String.fromCharCode(0x2014));
   });
 });

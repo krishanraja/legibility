@@ -7,10 +7,9 @@ export const readEvidence = createServerFn({ method: "GET" })
   .validator(byId)
   .handler(async ({ data }) => {
     const { getCapture } = await import("./capture.server");
-    const { evidenceHtml, evidenceJson } = await import("./evidence-pack");
+    const { evidenceJson } = await import("./evidence-pack");
     const row = await getCapture(data.id);
-    if (!row) return null;
-    return { html: evidenceHtml(row), json: evidenceJson(row) };
+    return row ? evidenceJson(row) : null;
   });
 
 export const readNamedRecord = createServerFn({ method: "GET" }).handler(async () =>

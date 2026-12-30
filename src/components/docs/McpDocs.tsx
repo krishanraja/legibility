@@ -1,13 +1,20 @@
 import { MCP_EXAMPLE } from "@/content/product-example";
 import { Command } from "./Command";
 import { APP_ORIGIN, MCP_URL } from "@/config/product";
-import { CAN_BUY, HANDSHAKE_VERSION, PROTOCOL_VERSION, TOOLS } from "@/lib/api/mcp-tools";
+import {
+  CAN_BUY,
+  DISPUTE_CHECK,
+  GET_EVIDENCE,
+  HANDSHAKE_VERSION,
+  PROTOCOL_VERSION,
+  TOOLS,
+} from "@/lib/api/mcp-tools";
 
 /**
  * The /docs/mcp page body. The manifest at /.well-known/mcp.json gives this page to directory
  * reviewers as its documentation, so it renders the tool list the server serves (TOOLS, the
  * same list tools/list returns), says how a key authenticates, and links the manifest. It
- * claims nothing past what runs today: x402 settles on Base Sepolia, a testnet.
+ * claims nothing past what runs today: x402 is parked, so the page only says so.
  */
 
 const pre = "code-block whitespace-pre";
@@ -17,12 +24,11 @@ export const MANIFEST_PATH = "/.well-known/mcp.json";
 export function McpDocs() {
   return (
     <article className="space-y-6">
-      <h1 className="max-w-[16em]">MCP server + x402</h1>
+      <h1 className="max-w-[16em]">MCP server</h1>
       <p className="text-lg text-muted-foreground">
-        Legibility serves its tools over the Model Context Protocol. Discovery is free, and so is{" "}
-        <span className="font-mono">{CAN_BUY.name}</span>. A call to a product tool needs a
-        Legibility API key or, when payments are switched on, a payment per call in USDC over x402
-        on Base Sepolia, a testnet.
+        Legibility serves its tools over the Model Context Protocol. An agent can check a shop page
+        and read a kept evidence pack free, with no key. A call to a product tool needs a free
+        Legibility API key.
       </p>
 
       <h2 className="mt-6">Endpoint</h2>
@@ -56,7 +62,7 @@ Accept: application/json, text/event-stream`}
         too.
       </p>
       <ul className="space-y-4 !pl-0">
-        {[...TOOLS, CAN_BUY].map((t) => (
+        {[DISPUTE_CHECK, GET_EVIDENCE, ...TOOLS, CAN_BUY].map((t) => (
           <li key={t.name} className="band-rule list-none pt-4">
             <p>
               <span className="font-mono">{t.name}</span>{" "}
@@ -109,40 +115,13 @@ Accept: application/json, text/event-stream`}
         </a>
         .
       </p>
-      <h2 className="mt-6">Pay per call (x402)</h2>
+      <h2 className="mt-6">Pay per call</h2>
       <p className="text-muted-foreground">
-        While payments are switched off, a <span className="font-mono">tools/call</span> with no
-        valid key returns <span className="font-mono">401 Unauthorized</span> and says where to
-        create a free key. When they are on, a call with no{" "}
-        <span className="font-mono">X-PAYMENT</span> header returns{" "}
-        <span className="font-mono">402 Payment Required</span> with the payment requirements. The
-        default quote on <strong>Base Sepolia</strong> (testnet) is 0.01 test USDC. Check the amount
-        and recipient in the quote. Only a trusted read can trigger settlement. A miss costs
-        nothing. No mainnet settlement yet.
+        Pay per call over x402 is parked. It never settled real money, and nothing here asks for a
+        payment. A <span className="font-mono">tools/call</span> to a product tool with no valid key
+        returns <span className="font-mono">401 Unauthorized</span> and says where to create a free
+        key.
       </p>
-      <p className="text-muted-foreground">
-        Keep the <code>X-PAYMENT-RESPONSE</code> receipt. If the reply is missing, check your
-        payment history before another request. For <code>409</code> with code <code>-32090</code>{" "}
-        or <code>503</code> with code <code>-32091</code>, do not pay again. In version{" "}
-        {PROTOCOL_VERSION} these are <code>-32010</code> and <code>-32011</code>. See the{" "}
-        <a className="underline" href="/docs/errors">
-          payment error codes
-        </a>
-        .
-      </p>
-      <pre role="group" aria-label="Payment required example" tabIndex={0} className={pre}>
-        {`402 Payment Required
-{
-  "x402Version": 1,
-  "accepts": [{
-    "scheme": "exact",
-    "network": "base-sepolia",
-    "maxAmountRequired": "10000",
-    "asset": "<USDC contract on Base Sepolia>",
-    "payTo": "<the Legibility recipient>"
-  }]
-}`}
-      </pre>
 
       <h2 className="mt-6">Manifest</h2>
       <p className="text-muted-foreground">

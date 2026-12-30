@@ -51,7 +51,7 @@ export function mainProducts(root: unknown): Entry[] {
   return found;
 }
 
-function offersOf(product: Entry): Entry[] {
+export function offersOf(product: Entry): Entry[] {
   const found: Entry[] = [];
   reach(product, (entry) => {
     if (entry !== product && !isProduct(entry)) found.push(entry);
@@ -76,7 +76,7 @@ export function amount(value: unknown): number | null {
   return null;
 }
 
-function pricesOf(offer: Entry): number[] {
+export function pricesOf(offer: Entry): number[] {
   const specifications = [offer.priceSpecification].flat().filter(isEntry);
   return [offer.price, offer.lowPrice, offer.highPrice, ...specifications.map((s) => s.price)]
     .map(amount)

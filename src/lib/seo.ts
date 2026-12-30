@@ -21,14 +21,14 @@ export const DEFAULT_OG_IMAGE: OgImage = {
   url: `${APP_ORIGIN}/og.png`,
   width: 1200,
   height: 630,
-  alt: "Legibility: can a machine read your website? Shows what an AI crawler sees, with a REST and MCP API that agents can pay per call.",
+  alt: "Legibility: prove what a shop page showed, and when. A dated record for card disputes and audits.",
 };
 
 export const ANSWERS_OG_IMAGE: OgImage = {
   url: `${APP_ORIGIN}/og-answers.png`,
   width: 1200,
   height: 630,
-  alt: "Legibility answers: straight answers for agent builders on MCP, x402 and typed product data.",
+  alt: "Legibility answers: straight answers for agent builders on MCP, product data and source checks.",
 };
 
 /**

@@ -274,7 +274,7 @@ export const DISPUTE_CHECK = {
   name: "dispute_check",
   title: "Check a shop page for a dispute",
   description:
-    'Supply one public product page or terms page. Returns what a person could read, what an agent could take, whether those match for price, item and terms, and the robots.txt result. When the outside clock answers, the reply includes an evidence id. Free, with no key. Example: {"url":"https://shop.example/lamp"}. The record does not show that a buyer agreed to the terms.',
+    'Supply one public product page or terms page. Returns what a person could read, what an agent could take, how those compare for price, item, stock, returns, delivery and checkout, and the robots.txt result. When the outside clock answers, the reply includes an evidence id. Free, with no key. Example: {"url":"https://shop.example/lamp"}. The record does not show that a buyer agreed to the terms.',
   inputSchema: {
     type: "object",
     properties: {

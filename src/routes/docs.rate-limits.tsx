@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pageMeta } from "@/lib/seo";
-import { PAYMENT_ATTEMPTS_PER_MINUTE } from "@/lib/api/rate-limit";
+import { HOMEPAGE_CHECKS_PER_MINUTE, PAYMENT_ATTEMPTS_PER_MINUTE } from "@/lib/api/rate-limit";
 import {
   NO_SUBSCRIPTION_PER_MINUTE,
   RATE_LIMITS,
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/docs/rate-limits")({
     meta: pageMeta({
       title: "Rate limits · Legibility docs",
       description:
-        "Check your account’s per-minute limit, the separate limit on x402 payment attempts and how long to wait after a 429 response.",
+        "Check your account’s per-minute limit, the limit on free checks and how long to wait after a 429 response.",
       path: "/docs/rate-limits",
     }),
   }),
@@ -86,12 +86,12 @@ retry-after: ${RATE_WINDOW_SECONDS}
         <span className="font-mono">-32099</span> and the same headers.
       </p>
 
-      <h2 className="mt-8">x402 calls</h2>
+      <h2 className="mt-8">Free checks and parked payments</h2>
       <p className="text-muted-foreground">
-        When testnet payment is enabled, x402 calls run outside an account&apos;s quota and
-        per-minute budget. Each server instance accepts up to {PAYMENT_ATTEMPTS_PER_MINUTE} payment
-        attempts per minute from one IP address. An attempt can count towards that limit even if no
-        payment is taken. A 429 at this step occurs before payment verification.
+        A dispute check needs no key, so it is limited by IP address: up to{" "}
+        {HOMEPAGE_CHECKS_PER_MINUTE} a minute on each server instance. Pay per call over x402 is
+        parked. If it is ever switched on, each server instance accepts up to{" "}
+        {PAYMENT_ATTEMPTS_PER_MINUTE} payment attempts a minute from one IP address.
       </p>
     </article>
   ),

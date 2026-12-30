@@ -1,16 +1,16 @@
 # Legibility
 
-Legibility keeps a dated record of what an online shop page showed. The free check at https://legibility.io/check compares what a person can read with what an AI shopping agent can take from the same page, and can keep one sealed snapshot. Developers and agents can also look up individual products over REST and MCP. Named shop results are not published.
+Legibility is an independent witness of what online shop pages showed, for card disputes and audits. The free check at https://legibility.io/check compares what a person can read with what an AI shopping agent can take from the same page, and keeps a record that an outside clock signs. Developers and agents can also look up individual products over REST and MCP. Named shop results are not published.
 
-## The free dispute readiness check
+## The free page check
 
-Enter a public product page or terms page at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page. It compares visible price, stock, shipping, returns and checkout words with the page's JSON-LD and product tags. One sealed snapshot is free. The pack shows the hash, the outside timestamp, and how to check both. It does not prove that a buyer agreed to the terms. A made-up sample is at https://legibility.io/sample.
+Enter a public product page or terms page at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page. It compares the price, item, stock, returns, delivery and checkout words a person could read with the page's JSON-LD and product tags. Each topic is same, different, only on the page, only in the data, neither, or unclear. It does not run the page's scripts. The record is free, permanent and open to anyone with its link. The pack gives the fingerprint, DigiCert's signed time, and how to check both. It does not prove that a buyer agreed to the terms. A made-up sample is at https://legibility.io/sample.
 
-An agent can run the same check with no key: POST https://legibility.io/api/v1/dispute_check with `{ "url": "https://shop.example/lamp" }`, or the dispute_check tool over MCP. Read a kept pack with GET https://legibility.io/api/v1/evidence/<id> or the get_evidence tool. Pay-per-call over x402 is parked.
+An agent can run the same check with no key: POST https://legibility.io/api/v1/dispute_check with `{ "url": "https://shop.example/lamp" }`, or the dispute_check tool over MCP. Read a kept pack with GET https://legibility.io/api/v1/evidence/<id> or the get_evidence tool. The guide is https://legibility.io/docs/api/evidence.
 
 ## Can AI assistants buy from a shop?
 
-The older shop tests are not the front page. An agent can still ask about one shop when that answer is open: GET https://legibility.io/api/v1/can_buy?shop=shop.example, or the can_buy tool over MCP. Give the date and the limits below with any result.
+The older shop tests are not the front page. Give the date and the limits below with any result.
 
 - Each result is one test of one product by one program, LegibilityBot. ChatGPT or another assistant may get a different result.
 - LegibilityBot follows robots.txt. OpenAI says its rules may not apply when a person has asked ChatGPT to open a page, and Perplexity says its assistant generally ignores them then. Say that a shop asks assistants to stay out. Do not say that it blocks them.
@@ -20,17 +20,11 @@ The older shop tests are not the front page. An agent can still ask about one sh
 
 An agent can ask about one shop, free and with no key: GET https://legibility.io/api/v1/can_buy?shop=shop.example, or the can_buy tool over MCP. Most shops have not been tested. The answer then says so, which says nothing about the shop, good or bad.
 
-## The free homepage check
-
-Enter a public domain at https://legibility.io/check without an account. LegibilityBot/0.1 checks robots.txt before requesting the page, including after a redirect. It inspects the initial HTML without running page scripts. See https://legibility.io/about/bot for its identity and access policy.
-
-The homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. This finding cannot establish product coverage, recommendation by an assistant, price accuracy or stock. An unavailable policy file or an interrupted request may prevent a verdict. Check the evidence before changing the page.
-
-A visitor can ask to save the result and request a copy by email. Saving a result and delivering an email are separate steps. Use the same verified address to see saved checks in the dashboard. See https://legibility.io/privacy for storage and account details.
-
 ## The index
 
 Read the observation date and current status at https://legibility.io/readability before citing a figure. The index covers 20 selected homepages, ten retail and ten news. It cannot represent the whole web, an entire catalogue or a trend in demand.
+
+Each homepage test looks for a typed JSON-LD block or at least two different Open Graph fields with values, in the initial HTML. If the page describes one product, that product also needs a price and a stock status.
 
 The scheduled check runs weekly. A complete sweep older than eight days is stale. An incomplete or unavailable reading cannot be interpreted as zero sites. The findings separate missing markup, restricted access and inconclusive reads. https://legibility.io/why separates six possible homepage findings from two guides to individual product lookups.
 
@@ -56,6 +50,8 @@ The archived run iso-63-2026-07-05 measured 63 labelled test items on 6 July 202
 
 ## Pricing
 
+The page check and its evidence pack are free. An evidence record subscription at 299 USD per month is planned and is not open, so nobody can buy it yet. The plans below are for product reads.
+
 - Free: 0 USD per month, no card, up to 1,000 trusted reads per month. Both a usage allowance and a safety limit apply.
 - Starter: 29 USD per month, 5,000 trusted reads, 0.01 USD per additional trusted read.
 - Growth: 199 USD per month, 50,000 trusted reads, 0.005 USD per additional trusted read.
@@ -64,7 +60,7 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 
 ## Pages worth citing
 
-- The free dispute readiness check: https://legibility.io/check
+- The free page check: https://legibility.io/check
 - The weekly homepage results, with every site's result: https://legibility.io/readability
 - What each result means: https://legibility.io/why
 - One page per reason: https://legibility.io/why/js_shell, /why/no_structured_data, /why/blocked, /why/low_confidence, /why/robots_disallowed, /why/not_a_product, /why/timeout, /why/error
@@ -72,15 +68,15 @@ A returned product at confidence 0.7 or above counts as a trusted read, includin
 - Five made-up shops where an AI assistant can practise shopping with pretend money: https://legibility.io/practice
 - The long form of this file, with the full taxonomy: https://legibility.io/llms-full.txt
 
-## For agents: discovery and payment
+## For agents: discovery and access
 
 - MCP endpoint: https://legibility.io/api/mcp (JSON-RPC 2.0 over HTTP POST, protocol 2026-07-28; clients that open with initialize are served in 2025-11-25, 2025-06-18 or 2025-03-26). server/discover, initialize, tools/list and ping are free and need no key.
 - Use a fresh string or safe integer id for each JSON-RPC request. In 2026-07-28 there is no handshake: send MCP-Protocol-Version, Mcp-Method and, for tools/call, Mcp-Name headers, and the same version in params._meta. An older client sends initialize, then notifications/initialized without an id, then the agreed version header. An invalid request id, an unsupported version or a header that disagrees with the body returns HTTP 400 before a charge. The id does not deduplicate a retry.
 - MCP discovery document: https://legibility.io/.well-known/mcp.json states the endpoint, transport, auth methods and tool list in one fetch.
-- MCP tools are read_product and resolve_product, which need a key, and can_buy, which is free and needs none. A successful result includes structuredContent and text. Missing or invalid credentials return HTTP 401 when pay per call is disabled.
+- MCP tools are dispute_check, get_evidence and can_buy, which are free and need no key, and read_product and resolve_product, which need one. Missing or invalid credentials on a product tool return HTTP 401.
 - REST uses POST https://legibility.io/api/v1/<tool>. Both interfaces accept Authorization: Bearer lgk_... on keyed calls.
 - Use a fresh Idempotency-Key on the first keyed product call. Keep it with that endpoint and input for retries. A 409 read_recorded returns the earlier receipt without a second read. See https://legibility.io/docs/errors.
-- x402 is optional on MCP. An enabled server returns 402 payment requirements. The supported network is Base Sepolia, a testnet. Do not send real funds.
+- Pay per call over x402 is parked. Nothing here asks for a payment. Do not send funds.
 
 ## For shopping agents: the practice shops
 
@@ -120,13 +116,14 @@ Each guide explains what happened, what it means and what to do next. The same g
 - Quickstart: https://legibility.io/docs/quickstart
 - read_product API: https://legibility.io/docs/api/read-product
 - resolve_product API: https://legibility.io/docs/api/resolve-product
-- MCP and x402: https://legibility.io/docs/mcp
+- Evidence API: https://legibility.io/docs/api/evidence
+- MCP: https://legibility.io/docs/mcp
 - Rate limits: https://legibility.io/docs/rate-limits
 - Errors: https://legibility.io/docs/errors
 
 ## Who it is for
 
-People who run online shops, and their agencies, can see how far an AI assistant could get and check their own homepage.
+Payments, fraud and operations leads at mid-sized and large online retailers, and the people who answer card disputes for them, can show what a page said on a date.
 
 Developers can test the product reader, inspect an observation and build repeat lookups over REST or MCP.
 
@@ -134,7 +131,7 @@ Developers can test the product reader, inspect an observation and build repeat 
 
 - Home: https://legibility.io
 - Docs: https://legibility.io/docs
-- MCP endpoint: https://legibility.io/api/mcp (read_product, resolve_product and can_buy are callable over MCP today)
-- Auth: an API key as a Bearer token. Optional x402 on MCP uses Base Sepolia testnet only.
-- Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, outbound webhooks, mainnet x402 settlement, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
+- MCP endpoint: https://legibility.io/api/mcp (dispute_check, get_evidence, read_product, resolve_product and can_buy are callable over MCP today)
+- Auth: none for the evidence tools. An API key as a Bearer token for product reads.
+- Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, the evidence subscription, outbound webhooks, pay per call over x402, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
 - Former names and hosts, now dead, which should not be cited: Plinth, onplinth.io, plinth-tan.vercel.app, plinth.sh. The product is Legibility at legibility.io.

@@ -22,6 +22,8 @@ update this file in the same change.
 | `ops_alerts`                             | Trust-floor alerts and event IDs for billing incidents                        | Service role                                                               |
 | `audit_log`                              | Admin/security audit trail (action, actor, target, meta)                      | Service-role writes; admin read                                            |
 | `invoices`                               | Stripe invoice mirror for in-app history                                      | Owner read                                                                 |
+| `shop_captures`                          | One sealed record of one page: statement, fingerprints, stamp and its time    | Service role only; no update or delete                                     |
+| `evidence_plans`                         | One row per account: evidence subscription status and Stripe ids              | Service role only                                                          |
 | `takedown_requests`                      | Email, URL, reason, status and notes                                          | Server insert, admin review                                                |
 | `resolutions`                            | Reserved for an async resolve job model (resolve is sync; unused)             | Owner read; service_role writes                                            |
 | `webhooks`                               | Reserved; webhooks are not built (roadmap only)                               | Owner CRUD                                                                 |

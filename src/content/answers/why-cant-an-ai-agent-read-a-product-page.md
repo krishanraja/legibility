@@ -15,7 +15,7 @@ A site may deny access, load product details only after JavaScript runs, or publ
 
 ## What readable means here
 
-The free homepage check and the index inspect the HTML before scripts run. They look for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. LegibilityBot checks robots.txt on the way. A positive result says that markup exists. It cannot predict a recommendation or validate a catalogue.
+The weekly homepage index inspects the HTML before scripts run. It looks for a typed JSON-LD block or at least two different Open Graph fields with values. If the page describes one product, that product also needs a price and a stock status. LegibilityBot checks robots.txt on the way. A positive result says that markup exists. It cannot predict a recommendation or validate a catalogue.
 
 ## Six possible homepage findings
 
@@ -34,7 +34,7 @@ Did the candidate [meet the threshold](/why/low_confidence)? A lower return thre
 
 ## What a site owner can do
 
-Try the [free homepage check](/#check) without an account. If it shows missing markup, inspect the original HTML and add the type that describes that page. A homepage might describe an organisation. A product page should describe its particular product and offer. If access is restricted, first decide whether the policy is intentional.
+Try the [free page check](/check) on one product page, without an account. It compares what a person can read with what an agent can take. If the agent side is empty, inspect the original HTML and add the type that describes that page. A homepage might describe an organisation. A product page should describe its particular product and offer. If access is restricted, first decide whether the policy is intentional.
 
 ## What an agent can do with a failed read
 
@@ -44,11 +44,11 @@ Check the HTTP status and, on MCP, the tool error. A valid `read_product` result
 
 ### Does Legibility render JavaScript before deciding?
 
-The homepage check and the index inspect the initial HTML without executing the page’s scripts. Other crawlers may behave differently.
+The page check and the index inspect the initial HTML without executing the page’s scripts. Other crawlers may behave differently.
 
 ### Does Legibility get around blocks or robots.txt?
 
-The homepage check stops when its crawler is disallowed and does not use a proxy to get around a refusal. The separate product API can use different extraction methods. A homepage check does not certify access by another reader.
+The page check stops when its crawler is disallowed and does not use a proxy to get around a refusal. The separate product API can use different extraction methods. A page check does not certify access by another reader.
 
 ### Can I check my own site?
 

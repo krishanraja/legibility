@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { agentFacts, captureFacts, disputeNotes, seenFacts, visibleText } from "./capture-facts";
+import { disputeNotes } from "./capture-compare";
+import {
+  agentFacts,
+  captureFacts,
+  seenFacts,
+  visibleText,
+  type AgentFacts,
+  type SeenFacts,
+} from "./capture-facts";
 
 const PAGE = `<html><head><title>Brass lamp</title>
 <meta property="og:title" content="Brass lamp">
@@ -12,6 +20,22 @@ const PAGE = `<html><head><title>Brass lamp</title>
 <p>Brass lamp £60.00 In stock. Free shipping over £40. Returns within 30 days. Checkout with a card.</p>
 <noscript>hidden</noscript>
 </body></html>`;
+
+describe("an offer with no price", () => {
+  it("keeps the page's product tag and still reads the stock", () => {
+    const html = `<meta property="product:price:amount" content="45"><script type="application/ld+json">${JSON.stringify(
+      {
+        "@type": "Product",
+        name: "Lamp",
+        offers: { "@type": "Offer", availability: "https://schema.org/InStock" },
+      },
+    )}</script>`;
+    expect(agentFacts(html)).toMatchObject({
+      price: "45",
+      availability: "https://schema.org/InStock",
+    });
+  });
+});
 
 describe("what a page shows a person and an agent", () => {
   it("reads visible words and leaves scripts out", () => {
@@ -77,42 +101,137 @@ describe("what a page shows a person and an agent", () => {
         .title,
     ).toBe("Lamp");
     expect(seenFacts("<title>  </title><body></body>").title).toBeNull();
-    expect(seenFacts(`<meta property="og:title" content="From tag"><body></body>`).title).toBe(
-      "From tag",
-    );
+    // A person cannot see a meta tag, so it is never given as something they could read.
+    expect(
+      seenFacts(`<meta property="og:title" content="From tag"><body></body>`).title,
+    ).toBeNull();
   });
 
-  it("marks price, item and terms as the same or not", () => {
-    const facts = captureFacts(PAGE);
-    expect(facts.disputes).toHaveLength(3);
-    const notes = disputeNotes(
-      { title: "A", price: "1", stock: null, shipping: null, returns: "30 days", checkout: null },
-      {
-        title: "B",
-        price: "2",
-        stock: null,
-        shipping: null,
-        returns: "14 days",
-        checkout: null,
-        currency: null,
-        availability: null,
-      },
+  it("reads the price a person would pay, not an earlier price or a delivery threshold", () => {
+    const price = (words: string) => seenFacts(`<p>${words}</p>`).price;
+    expect(price("Free delivery over £40. Was £80.00 Now £60.00")).toBe("£60.00");
+    expect(price("Regular price £80 Sale price £60")).toBe("£60");
+    expect(price("Regular price £80 Add to basket")).toBe("£80");
+    expect(price("Regular price £80. You may also like: lamp £20")).toBe("£80");
+    expect(price("Save £10")).toBeNull();
+    expect(price("<b>£</b><b>1,299</b><b>.50</b>")).toBe("£ 1,299.50");
+    expect(price("60,00 €")).toBe("60,00 €");
+    expect(price("USD 12")).toBe("USD 12");
+  });
+
+  it("starts from the main heading, because a menu above it names other prices", () => {
+    const seen = seenFacts(
+      `<title>Shop</title><h1><img></h1><p>Shade £5. Sold out.</p><h1>Brass <em>lamp</em></h1><p>£60. In stock.</p><h1>More</h1>`,
     );
-    expect(notes.every((note) => !note.same)).toBe(true);
-    expect(
-      disputeNotes(
-        { title: "A", price: null, stock: null, shipping: null, returns: null, checkout: null },
-        {
-          title: "A",
-          price: null,
-          stock: null,
-          shipping: null,
-          returns: null,
-          checkout: null,
-          currency: null,
-          availability: null,
-        },
-      ).every((note) => note.same),
-    ).toBe(true);
+    expect(seen).toMatchObject({ title: "Brass lamp", price: "£60", stock: "In stock" });
+    expect(seenFacts("<p>£5</p><h1>Lamp</h1><p>No price here</p>").price).toBe("£5");
+  });
+
+  it("keeps every size's price and stock from the data", () => {
+    const agent = agentFacts(
+      `<script type="application/ld+json">{"@type":"Product","name":"Lamp","offers":[{"price":60,"availability":"InStock"},{"price":80,"availability":"OutOfStock"}]}</script>`,
+    );
+    expect(agent).toMatchObject({ price: "60 to 80", stock: "InStock, OutOfStock" });
+  });
+});
+
+const nothing: SeenFacts = {
+  title: null,
+  price: null,
+  stock: null,
+  shipping: null,
+  returns: null,
+  checkout: null,
+};
+const row = (topic: string, seen: Partial<SeenFacts>, agent: Partial<AgentFacts>) =>
+  disputeNotes(
+    { ...nothing, ...seen },
+    { ...nothing, currency: null, availability: null, ...agent },
+  ).find((note) => note.topic === topic);
+
+describe("whether the two views say the same thing", () => {
+  it("finds an ordinary honest page the same in every row it can settle", () => {
+    const settled = Object.fromEntries(
+      captureFacts(PAGE).disputes.map((note) => [note.topic, note.match]),
+    );
+    expect(settled).toEqual({
+      price: "same",
+      item: "same",
+      stock: "same",
+      returns: "same",
+      shipping: "page_only",
+      checkout: "page_only",
+    });
+  });
+
+  it.each([
+    ["£60.00", "60", "GBP", "same"],
+    ["£60.00", "60", null, "same"],
+    ["60,00 €", "60", "EUR", "same"],
+    ["$60", "60", "CAD", "same"],
+    ["USD 60", "60", "USD", "same"],
+    ["USD 60", "60", "GBP", "different"],
+    ["£60", "60", "EUR", "different"],
+    ["£60", "80", "GBP", "different"],
+    ["60", "60", "GBP", "same"],
+    ["£60", "60 to 80", "GBP", "same"],
+    ["£70", "60 to 80", "GBP", "unclear"],
+    ["£90", "60 to 80", "GBP", "different"],
+    ["Ask us", "60", "GBP", "unclear"],
+    ["£60", "ask", "GBP", "unclear"],
+    [null, "60", "GBP", "data_only"],
+    [null, null, "GBP", "neither"],
+  ])("price %s against %s %s is %s", (seen, price, currency, match) => {
+    expect(row("price", { price: seen }, { price, currency })).toMatchObject({
+      match,
+      same: match === "same",
+    });
+  });
+
+  it("reads an item name through a shop's own ending, and never calls two items one", () => {
+    const item = (seen: string, agent: string) =>
+      row("item", { title: seen }, { title: agent })?.match;
+    expect(item("Brass lamp | Shop", "Brass Lamp")).toBe("same");
+    expect(item("Brass lamp", "Brass lamp shade")).toBe("different");
+  });
+
+  it.each([
+    ["In stock", "https://schema.org/InStock", "same", "In stock"],
+    ["Sold out", "https://schema.org/InStock", "different", "In stock"],
+    ["Pre-order", "PreOrder", "same", "Pre order"],
+    ["Back-order", "BackOrder", "same", "Back order"],
+    ["In stock", "InStock, OutOfStock", "unclear", "In stock, out of stock"],
+    ["In stock", "Soon", "unclear", "Soon"],
+  ])("stock %s against %s is %s", (seen, stock, match, agent) => {
+    expect(row("stock", { stock: seen }, { stock })).toMatchObject({ match, agent });
+  });
+
+  it.each([
+    ["Returns within 30 days", '{"merchantReturnDays":30}', "same", "Returns within 30 days"],
+    ["30-day returns", '{"merchantReturnDays":"14"}', "different", "Returns within 14 days"],
+    ["Returns accepted", '{"merchantReturnDays":14}', "unclear", "Returns within 14 days"],
+    [
+      "Returns within 30 days",
+      '[{"returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted"}]',
+      "unclear",
+      "Returns not accepted",
+    ],
+    ["Returns", '{"@id":"#policy"}', "unclear", "A returns policy with no number of days"],
+    ["Returns", '"see site"', "unclear", '"see site"'],
+  ])("returns %s against %s is %s", (seen, returns, match, agent) => {
+    expect(row("returns", { returns: seen }, { returns })).toMatchObject({ match, agent });
+  });
+
+  it.each([
+    ['{"shippingRate":{"value":0}}', "Free delivery"],
+    ['{"shippingRate":{"value":4.5,"currency":"GBP"}}', "Delivery 4.5 GBP"],
+    ['{"shippingRate":[{"value":"4"}]}', "Delivery 4"],
+    ["{}", "Delivery details with no charge given"],
+    [`{"cut off ${"x".repeat(200)}`, `{"cut off ${"x".repeat(150)}…`],
+  ])("delivery data %s reads as %s, and is left for a person to compare", (shipping, agent) => {
+    expect(row("shipping", { shipping: "Free delivery" }, { shipping })).toMatchObject({
+      match: "unclear",
+      agent,
+    });
   });
 });

@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const secret = "fixture signing value";
 const call = vi.hoisted(() => vi.fn());
 const reviews = vi.hoisted(() => ({ insert: vi.fn(), read: vi.fn() }));
+const evidence = vi.hoisted(() => ({ plan: vi.fn(), keep: vi.fn() }));
+vi.mock("@/lib/api/evidence-billing.server", () => ({
+  evidencePlan: evidence.plan,
+  keepEvidencePlan: evidence.keep,
+}));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: () => ({
@@ -229,4 +234,44 @@ it("requires a confirmed private review for operational exceptions", async () =>
   expect((await deliver(notification)).status).toBe(500);
   expect(call).not.toHaveBeenCalled();
   expect(read).not.toHaveBeenCalled();
+});
+
+describe("a notice about the evidence subscription", () => {
+  const bought = { ...sub, metadata: { user_id, plan: "evidence" } };
+  beforeEach(() => {
+    evidence.plan.mockReset().mockResolvedValue(null);
+    evidence.keep.mockReset().mockResolvedValue(undefined);
+    read.mockImplementation(async () => Response.json(bought));
+  });
+
+  it("goes to the evidence plan and never to the API plans", async () => {
+    expect((await deliver()).status).toBe(200);
+    expect(evidence.keep).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ user_id, subscription: sub.id, status: "active", trial: false }),
+      expect.any(AbortSignal),
+    );
+    // Only the question about an earlier receipt was asked of the API plans.
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it("asks Stripe again after reading the kept row", async () => {
+    const order: string[] = [];
+    evidence.plan.mockImplementation(async () => void order.push("row"));
+    read.mockImplementation(async () => {
+      order.push("stripe");
+      return Response.json(bought);
+    });
+    await deliver();
+    expect(order).toEqual(["stripe", "row", "stripe"]);
+  });
+
+  it("asks for redelivery when the plan was not kept or stopped being an evidence plan", async () => {
+    evidence.keep.mockRejectedValueOnce(new Error("private diagnostic"));
+    expect((await deliver()).status).toBe(500);
+    read
+      .mockImplementationOnce(async () => Response.json(bought))
+      .mockImplementationOnce(async () => Response.json(sub));
+    expect((await deliver()).status).toBe(500);
+  });
 });

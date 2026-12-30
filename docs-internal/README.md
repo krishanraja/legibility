@@ -17,11 +17,11 @@ lookup can also return no product. Pay-per-call over x402 is parked.
 **What every task here serves:** paid evidence-record subscriptions. The target and deadline are in
 [../docs/NORTH_STAR.md](../docs/NORTH_STAR.md). The current reading and the next step are in [../NOW.md](../NOW.md).
 
-**Status (2026-12-21): live and in private beta** at https://legibility.io.
-All four tools, key auth, metering, rate limiting, the dashboard, Stripe
+**Status (2026-12-30): live** at https://legibility.io. The free check, the evidence pack and
+the sample are open. The 299 USD subscription, daily sealing and named shop results are
+switched off. The four product tools, key auth, metering, rate limiting, the dashboard, Stripe
 checkout wiring and the MCP server are deployed. No card payment can
-complete yet (the Stripe account cannot charge), and x402, wired for Base
-Sepolia (testnet), is off in production until a payee address is set. The growth engine's app contract,
+complete yet (the Stripe account cannot charge), and x402 is parked. The growth engine's app contract,
 A1 to A8 (internal list, attribution, growth export, Founding 200 page, x402
 ledger, MCP metadata and registry entry, 30-day trial), is deployed: the Founding 200
 page stays paused until the Turnstile keys exist, and `server.json` is not yet
@@ -29,13 +29,16 @@ published (it was due by 5 November). What still needs Krish is in [../docs/OUTS
 runbooks in [ops.md](./ops.md). The developer-facing front door is the
 repo-root [README.md](../README.md).
 
-## The five wedges (memorise these)
+## What makes the evidence worth paying for
 
-1. **MCP and per-call payment.** Read and resolve are available over MCP. Test the separate x402 path only in an approved sandbox.
-2. **Cost per result.** `cost_usd` records service cost on a reading. Customers pay under their plan.
-3. **Confidence by field.** Cacheable products must meet the overall 0.7 threshold. Do not promise individual field accuracy.
-4. **Price as a band.** Inspect `low`, `high`, `currency`, `as_of` and `n_sources`. Several methods can repeat one offer. See the [pricing and provenance limits](./legal-trust.md#product-claims).
-5. **One product schema.** URL, GTIN and name lookups share a shape. Source availability differs by method.
+1. **Independent.** Neither the shop nor the buyer made the record.
+2. **Two views of one page.** What a person could read, beside what an AI shopping agent could take.
+3. **Dated by somebody else.** DigiCert signs the fingerprint with the time.
+4. **Checkable without us.** Two free commands test a pack, even if Legibility is gone.
+5. **Plain about its limits.** A pack never says that a buyer agreed or that a dispute is won.
+
+The product API keeps its own strengths (one schema, a score for each field, a price as a range, a
+cost on every read). It is a second product for developers, not the reason a shop pays.
 
 If you change any of these, update this file AND `docs-internal/product.md`.
 
@@ -94,4 +97,4 @@ rule here (or in any role doc), update this README in the same pass.
 
 ---
 
-Operating guidance reviewed locally on 23 December 2026. Check deployment status separately.
+Operating guidance reviewed locally on 30 December 2026. Check deployment status separately.

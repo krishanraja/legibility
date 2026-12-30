@@ -44,6 +44,7 @@ Lifecycle: beta. `README.md` says "Status: live" and "Private beta": the app ser
 
 Live and recorded as verified:
 
+- The North Star ladder now has a target of 0 for the weeks of 21 December 2026, 28 December 2026 and 4 January 2027, because a paid subscription cannot complete until Stripe is live. The 29 December ruling and the later ladder are unchanged. On the North Star: The pre-launch weeks now have a target the reader can check. (2026-12-30)
 - The README, API notes, llms.txt, docs pages, quality manual, internal readme, NOW and AGENTS guidance now describe the evidence record, the free tools, and the switches that stay off. (2026-12-29)
 - The front page, /check and a sample evidence pack now present Legibility as a dated record of what a shop page showed. Checkout stays closed. Named shops stay off the public pages. (2026-12-29)
 - Agents can call dispute_check and get_evidence over MCP, and the same work over REST at /api/v1/dispute_check and /api/v1/evidence. x402 stays parked. Product reads still need a key. (2026-12-29)
@@ -67,7 +68,7 @@ Broken, blocked or waiting:
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-29): Apply supabase/migrations/20261229180000_shop_captures.sql to the project named in supabase/config.toml.
+- Next (2026-12-30): Apply supabase/migrations/20261229180000_shop_captures.sql to the project named in supabase/config.toml.
 - **Parked: x402.** Pay-per-call stays in the code and stays off. It is no longer the North Star. Do not set `X402_RECIPIENT` unless Krish reopens that path.
 - **Evidence subscription (Krish):** finish Stripe onboarding, create the 299 USD monthly price, set `STRIPE_EVIDENCE_PRICE_ID`, then set `LEGIBILITY_EVIDENCE_BILLING=on`. Do not create live Stripe objects from a session.
 - **Named shop results (Krish):** leave `LEGIBILITY_NAMED_RECORD` off until a lawyer has read the plan to publish results about named shops.
@@ -87,7 +88,7 @@ Broken, blocked or waiting:
 - Rewriting the GTM playbook for the new buyer is "a commercial judgement about who this is sold to" and waits on Krish (`docs/gtm/README.md`).
 - Add the GitHub Actions secret for the Vercel protection bypass (`docs/OUTSTANDING.md`).
 - **Hard retailers (any session):** read one Apple, one Nike and one Lego product through the API and record confidence, method and cost, so the public copy and the worker can say the same thing (`docs/OUTSTANDING.md`).
-- North Star check (2026-12-29): recalibration proposed. Paid evidence-record subscriptions replace trusted reads, and the new number is unmeasured.
+- North Star check (2026-12-30): holds.
 
 ## Read next
 

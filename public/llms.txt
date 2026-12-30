@@ -133,5 +133,5 @@ Developers can test the product reader, inspect an observation and build repeat 
 - Docs: https://legibility.io/docs
 - MCP endpoint: https://legibility.io/api/mcp (dispute_check, get_evidence, read_product, resolve_product and can_buy are callable over MCP today)
 - Auth: none for the evidence tools. An API key as a Bearer token for product reads.
-- Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, the evidence subscription, outbound webhooks, pay per call over x402, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, an SLA, and the proxy-based unblocker fallback for bot-hostile retailers.
+- Not built yet (do not attribute these to Legibility): compare_products and brief_product over MCP, the evidence subscription, outbound webhooks, pay per call over x402, language SDKs, auto-billed Stripe overage, a Custom or Enterprise plan, and an SLA. LegibilityBot gives its real name and does not go round a shop that turns it away.
 - Former names and hosts, now dead, which should not be cited: Plinth, onplinth.io, plinth-tan.vercel.app, plinth.sh. The product is Legibility at legibility.io.

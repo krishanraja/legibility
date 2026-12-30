@@ -76,7 +76,7 @@ export function amount(value: unknown): number | null {
   return null;
 }
 
-export function pricesOf(offer: Entry): number[] {
+function pricesOf(offer: Entry): number[] {
   const specifications = [offer.priceSpecification].flat().filter(isEntry);
   return [offer.price, offer.lowPrice, offer.highPrice, ...specifications.map((s) => s.price)]
     .map(amount)

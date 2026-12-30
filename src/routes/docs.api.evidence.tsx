@@ -79,8 +79,9 @@ function EvidenceDocs() {
       <h2>When there is no record</h2>
       <ul className="space-y-2">
         <li>
-          <code>422</code>: the address is not public, or we could not read the page.{" "}
-          <code>message</code> gives the reason, including a refusal in robots.txt.
+          <code>422</code>: the address is not public, the site answered with an error page, or we
+          could not read the page. <code>message</code> gives the reason, including a refusal in
+          robots.txt.
         </li>
         <li>
           <code>404</code>: no evidence pack has that id.

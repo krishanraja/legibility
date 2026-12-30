@@ -54,7 +54,7 @@ Live and recorded as verified:
 
 Built but not live:
 
-- Metered overage is measured but not reported to Stripe. The worker's Bright Data fallback is configured (read 2026-11-15) with no recorded trusted read of a hard retailer (`README.md`, "Honest scope").
+- Metered overage is measured but not reported to Stripe.
 
 Broken, blocked or waiting:
 
@@ -104,5 +104,4 @@ Broken, blocked or waiting:
 - `docs/AUDIT-2026-08-06.md`, `docs/AUTONOMOUS-HARDENING-PLAN.md` and `docs/PHASE-0-RECONCILIATION.md`: point-in-time records from 2026-08-06, written before the database move and the repositioning; current state is in `README.md` and `docs/OUTSTANDING.md`.
 - `docs/security-rotation.md`'s queue "as of 2026-07-05": the open rotation is tracked in `docs/OUTSTANDING.md`.
 - Comments in the applied migrations under `supabase/migrations/` still name the old Supabase project; they are history and are not edited once applied. Apply new migrations only to the project named in `supabase/config.toml`.
-- `public/llms.txt`, the site pages and one answer still say the Bright Data unblocker is switched off; the worker's production environment has it configured (read 2026-11-15). The free check uses one plain request, so the statement holds there, not for the API. The hard-retailer reads above settle what to say.
 - The repository's homepage field on GitHub points at `plinth-tan.vercel.app`, which is dead (404 on 2026-12-21). The site is https://legibility.io; Krish changes the field in the repository settings.

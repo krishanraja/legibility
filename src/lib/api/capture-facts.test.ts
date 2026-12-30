@@ -21,6 +21,35 @@ const PAGE = `<html><head><title>Brass lamp</title>
 <noscript>hidden</noscript>
 </body></html>`;
 
+describe("prices the shop does not charge now", () => {
+  const data = (offers: object) =>
+    `<script type="application/ld+json">${JSON.stringify({ "@type": "Product", name: "Lamp", offers })}</script>`;
+  it("leaves out a crossed-out price", () => {
+    const seen = seenFacts("<h1>Lamp</h1><del>£80.00</del> <ins>£60.00</ins>");
+    expect(seen.price).toBe("£60.00");
+    expect(visibleText("<s>£80</s> £60</s>")).toBe("£80 £60");
+  });
+  it("leaves out old, unit and member prices beside the offer's own", () => {
+    const extra = [
+      { priceType: "https://schema.org/StrikethroughPrice", price: 80 },
+      { referenceQuantity: { value: 100 }, price: 0.5 },
+      { validForMemberTier: {}, price: 55 },
+    ];
+    expect(agentFacts(data({ price: 60, priceSpecification: extra })).price).toBe("60");
+    expect(
+      agentFacts(data({ priceSpecification: [...extra, "x", null, { price: 61 }] })).price,
+    ).toBe("61");
+  });
+  it("never puts two currencies in one range", () => {
+    const offers = [
+      { price: 60, priceCurrency: "GBP" },
+      { price: 75, priceCurrency: "USD" },
+      { price: 65 },
+    ];
+    expect(agentFacts(data(offers))).toMatchObject({ price: "60 to 65", currency: "GBP" });
+  });
+});
+
 describe("an offer with no price", () => {
   it("keeps the page's product tag and still reads the stock", () => {
     const html = `<meta property="product:price:amount" content="45"><script type="application/ld+json">${JSON.stringify(
@@ -169,6 +198,11 @@ describe("whether the two views say the same thing", () => {
     ["£60.00", "60", null, "same"],
     ["60,00 €", "60", "EUR", "same"],
     ["$60", "60", "CAD", "same"],
+    ["$500", "500", "MXN", "same"],
+    ["$60", "60", "GBP", "different"],
+    ["1.299 €", "1299", "EUR", "same"],
+    ["1.299,00 €", "1299", "EUR", "same"],
+    ["£1,299.50", "1299.5", "GBP", "same"],
     ["USD 60", "60", "USD", "same"],
     ["USD 60", "60", "GBP", "different"],
     ["£60", "60", "EUR", "different"],
@@ -192,7 +226,9 @@ describe("whether the two views say the same thing", () => {
     const item = (seen: string, agent: string) =>
       row("item", { title: seen }, { title: agent })?.match;
     expect(item("Brass lamp | Shop", "Brass Lamp")).toBe("same");
-    expect(item("Brass lamp", "Brass lamp shade")).toBe("different");
+    expect(item("Brass lamp", "Brass lamp shade")).toBe("unclear");
+    expect(item("Acme Brass Lamp 40W", "Brass lamp")).toBe("unclear");
+    expect(item("Brass lamp", "Steel lamp")).toBe("different");
   });
 
   it.each([
@@ -213,8 +249,38 @@ describe("whether the two views say the same thing", () => {
     [
       "Returns within 30 days",
       '[{"returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted"}]',
+      "different",
+      "Returns not accepted",
+    ],
+    [
+      "Returns accepted",
+      '{"returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted"}',
       "unclear",
       "Returns not accepted",
+    ],
+    [
+      "Returns within 30 days",
+      '{"@id":"#policy"}',
+      "unclear",
+      "A returns policy with no number of days",
+    ],
+    [
+      "Returns within 30 days",
+      '[{"merchantReturnDays":14},{"merchantReturnDays":30}]',
+      "unclear",
+      "Returns within 14 days or 30 days",
+    ],
+    [
+      "Returns within 60 days",
+      '[{"merchantReturnDays":14},{"merchantReturnDays":30}]',
+      "different",
+      "Returns within 14 days or 30 days",
+    ],
+    [
+      "Refunds are paid within 5 days",
+      '{"merchantReturnDays":30}',
+      "unclear",
+      "Returns within 30 days",
     ],
     ["Returns", '{"@id":"#policy"}', "unclear", "A returns policy with no number of days"],
     ["Returns", '"see site"', "unclear", '"see site"'],

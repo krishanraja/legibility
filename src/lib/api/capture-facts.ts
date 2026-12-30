@@ -2,7 +2,7 @@
 // Scripts are not run. A fact that is not in the HTML we received is left empty, never guessed.
 import { Parser } from "htmlparser2";
 import { disputeNotes, type DisputeNote } from "./capture-compare";
-import { mainProducts, offersOf, pricesOf } from "./product-markup";
+import { amount, mainProducts, offersOf } from "./product-markup";
 
 export type SeenFacts = {
   title: string | null;
@@ -56,22 +56,32 @@ const RETURNS = /\b(?:returns?|refunds?)[^.!?]{0,100}/i;
 const CHECKOUT = /\b(?:checkout|place order|pay now|order total)[^.!?]{0,80}/i;
 
 const UNSEEN = new Set(["script", "style", "noscript", "template", "title"]);
+/** A price that the shop has crossed out is an old one. */
+const STRUCK = new Set(["del", "s", "strike"]);
 
-/** Visible words in page order. `heading` is the main heading, and `after` is what follows it. */
-function readWords(html: string): { all: string; heading: string | null; after: string } {
+/**
+ * Visible words in page order. `heading` is the main heading, and `after` is what follows it.
+ * `prices` holds the same two texts without the words the shop has crossed out.
+ */
+function readWords(html: string) {
   let skip = 0;
+  let struck = 0;
   let inHeading = false;
   let past = false;
   const all: string[] = [];
   const heading: string[] = [];
   const after: string[] = [];
+  const current: string[] = [];
+  const currentAfter: string[] = [];
   const parser = new Parser({
     onopentag(name) {
       if (UNSEEN.has(name)) skip++;
+      if (STRUCK.has(name)) struck++;
       if (name === "h1" && !past) inHeading = true;
     },
     onclosetag(name) {
       if (UNSEEN.has(name) && skip) skip--;
+      if (STRUCK.has(name) && struck) struck--;
       if (name === "h1" && inHeading) {
         inHeading = false;
         // An empty heading, such as one around a logo, says nothing about the item.
@@ -83,12 +93,20 @@ function readWords(html: string): { all: string; heading: string | null; after: 
       all.push(text);
       if (inHeading) heading.push(text);
       if (past) after.push(text);
+      if (struck) return;
+      current.push(text);
+      if (past) currentAfter.push(text);
     },
   });
   parser.write(html);
   parser.end();
   const join = (parts: string[]) => parts.join(" ").replace(/\s+/g, " ").trim();
-  return { all: join(all), heading: past ? join(heading) : null, after: join(after) };
+  return {
+    all: join(all),
+    heading: past ? join(heading) : null,
+    after: join(after),
+    prices: [join(currentAfter), join(current)] as const,
+  };
 }
 
 /** Visible words, with scripts, styles and the browser tab's title left out. */
@@ -156,17 +174,39 @@ function textOf(value: unknown): string | null {
  * banner above it often names other prices.
  */
 export function seenFacts(html: string): SeenFacts {
-  const { all, heading, after } = readWords(html);
+  const { all, heading, after, prices } = readWords(html);
   const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
   const find = (pattern: RegExp) => first(after, pattern) ?? first(all, pattern);
   return {
     title: clip(heading ?? "", 200) ?? clip(titleTag ?? "", 200),
-    price: priceIn(after) ?? priceIn(all),
+    price: priceIn(prices[0]) ?? priceIn(prices[1]),
     stock: find(STOCK),
     shipping: find(SHIPPING),
     returns: find(RETURNS),
     checkout: find(CHECKOUT),
   };
+}
+
+/**
+ * What one offer costs now. A price list beside it can also hold the old price, the price for
+ * 100 g and a members' price, so it is read only when the offer gives no price of its own.
+ */
+function costOf(offer: Record<string, unknown>): number[] {
+  const own = [offer.price, offer.lowPrice, offer.highPrice];
+  const listed = [offer.priceSpecification]
+    .flat()
+    .filter(
+      (entry): entry is Record<string, unknown> =>
+        typeof entry === "object" &&
+        entry !== null &&
+        !("priceType" in entry) &&
+        !("referenceQuantity" in entry) &&
+        !("validForMemberTier" in entry),
+    )
+    .map((entry) => entry.price);
+  const numbers = (values: unknown[]) => values.map(amount).filter((price) => price !== null);
+  const given = numbers(own);
+  return given.length ? given : numbers(listed);
 }
 
 /** Facts an agent would take from JSON-LD and the page's own product tags. */
@@ -185,13 +225,17 @@ export function agentFacts(html: string): AgentFacts {
     // The walk visits the last offer first. Keep the order the page wrote them in.
     const offers = offersOf(product).reverse();
     if (!offers.length) continue;
-    const prices = offers.flatMap(pricesOf);
+    const given = (field: string) => offers.map((offer) => offer[field]).find(Boolean);
+    const currency = given("priceCurrency");
+    // Pounds and dollars cannot share one range. Keep the currency the page wrote first.
+    const prices = offers
+      .filter((offer) => !offer.priceCurrency || offer.priceCurrency === currency)
+      .flatMap(costOf);
     if (prices.length) {
       const [low, high] = [Math.min(...prices), Math.max(...prices)];
       facts.price = low === high ? String(low) : `${low} to ${high}`;
     }
-    const given = (field: string) => offers.map((offer) => offer[field]).find(Boolean);
-    facts.currency = textOf(given("priceCurrency")) ?? facts.currency;
+    facts.currency = textOf(currency) ?? facts.currency;
     // Sizes can differ, so every different stock word is kept.
     const stock = new Set(offers.map((offer) => textOf(offer.availability)).filter(Boolean));
     if (stock.size) facts.availability = [...stock].join(", ");

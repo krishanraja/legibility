@@ -30,7 +30,6 @@ agent / MCP client
        -> worker on Vercel  (POST /extract, Bearer LEGIBILITY_EXTRACTOR_TOKEN)
             fetch (browser UA, never throws)
             deterministic extractors: JSON-LD, Shopify, OpenGraph, barcode/GTIN
-            [unblock fallback: Bright Data Web Unlocker, blocked pages only]
             [render fallback: Browserless, only when no strong structured data]
             content-validity stage (isproduct.ts): deterministic-first + Haiku verifier
             confidence.ts (raw score) -> calibrate.ts (fitted score) -> return threshold

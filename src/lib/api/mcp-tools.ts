@@ -438,14 +438,7 @@ export function mcpManifest(contact: string | null, open: { visits?: boolean } =
         {
           type: "bearer_api_key",
           prefix: "lgk_",
-          description: `Create a key at ${APP_ORIGIN} in the dashboard. Required to call a product tool unless paying per call over x402. A tool that says it is free needs no key.`,
-        },
-        {
-          type: "x402",
-          network: "base-sepolia",
-          asset: "USDC",
-          description:
-            "Optional testnet payments. Without a valid key, tools/call returns 401 when disabled or a 402 payment request when enabled.",
+          description: `Create a key at ${APP_ORIGIN} in the dashboard. Required to call a product tool. A tool that says it is free needs no key.`,
         },
       ],
       tools: [DISPUTE_CHECK, GET_EVIDENCE, ...TOOLS, ...(open.visits ? [CAN_BUY] : [])].map(

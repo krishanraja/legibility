@@ -136,6 +136,13 @@ export async function sealCapture(
       signal: AbortSignal.timeout(12_000),
       headers: { accept: "text/html,application/xhtml+xml" },
     });
+    // An error page or a robot check is not what the shop shows a buyer, and a record is for good.
+    if (read.status !== 200)
+      return {
+        ok: false,
+        error: "unread",
+        message: `The site answered ${read.status}, so we did not keep a record. The page may be missing, or the shop may turn programs away.`,
+      };
     body = read.body;
     observed = publicReference(read.url);
   } catch (error) {

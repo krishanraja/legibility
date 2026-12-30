@@ -49,7 +49,7 @@ describe("an evidence pack", () => {
     expect(json.verify.join(" ")).toMatch(/openssl ts -verify/);
     expect(json.disputes.map((note) => [note.topic, note.match])).toEqual([
       ["price", "same"],
-      ["item", "different"],
+      ["item", "unclear"],
       ["stock", "neither"],
       ["returns", "page_only"],
       ["shipping", "neither"],

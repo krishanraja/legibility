@@ -20,11 +20,12 @@ export type DisputeNote = {
 
 type Compare = (seen: string, agent: string) => Match;
 
-const DOLLARS = new Set(["USD", "CAD", "AUD", "NZD", "SGD", "HKD"]);
+// More than twenty currencies are written with "$", so only these two rule it out.
+const NOT_DOLLARS = new Set(["GBP", "EUR"]);
 const SYMBOLS: Record<string, (code: string) => boolean> = {
   "£": (code) => code === "GBP",
   "€": (code) => code === "EUR",
-  $: (code) => DOLLARS.has(code),
+  $: (code) => !NOT_DOLLARS.has(code),
 };
 
 /** Every amount in a short price text, such as "£1,299.00" or "60 to 80 GBP". */
@@ -44,7 +45,12 @@ function currencyAgrees(seen: string, agent: string): boolean {
 }
 
 const comparePrice: Compare = (seen, agent) => {
-  const [shown] = amounts(seen);
+  // On a page, "1.299 €" is one thousand two hundred and ninety-nine.
+  const [shown] = amounts(
+    seen.replace(/(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d.,])/, (figure) =>
+      figure.replaceAll(".", ""),
+    ),
+  );
   const offered = amounts(agent);
   if (shown === undefined || !offered.length) return "unclear";
   if (!currencyAgrees(seen, agent)) return "different";
@@ -63,8 +69,14 @@ const plain = (text: string) =>
 /** Shops often write "Brass lamp | Shop name". The first part is the item. */
 const itemName = (text: string) => plain(text.split(/\s+[|·•–:-]\s+/)[0] as string);
 
-const compareItem: Compare = (seen, agent) =>
-  plain(seen) === plain(agent) || itemName(seen) === itemName(agent) ? "same" : "different";
+const compareItem: Compare = (seen, agent) => {
+  if (plain(seen) === plain(agent) || itemName(seen) === itemName(agent)) return "same";
+  const [fewer, more] = [seen, agent]
+    .map((name) => new Set(itemName(name).split(" ")))
+    .sort((a, b) => a.size - b.size) as [Set<string>, Set<string>];
+  // "Brass lamp" and "Acme brass lamp 40W" may be one item or two, such as a lamp and its shade.
+  return [...fewer].every((word) => more.has(word)) ? "unclear" : "different";
+};
 
 function stockState(text: string): string | null {
   const words = plain(text).replaceAll(" ", "");
@@ -83,12 +95,21 @@ const compareStock: Compare = (seen, agent) => {
   return shown === given ? "same" : "different";
 };
 
-const daysIn = (text: string) => /(\d+)[\s-]*days?/i.exec(text)?.[1];
+const daysIn = (text: string) =>
+  [...text.matchAll(/(\d+)[\s-]*days?/gi)].map((match) => Number(match[1]));
+const REFUSED = "Returns not accepted";
+/** "Refunds are paid within 5 days" is about the money, not about how long a buyer has. */
+const PAYING_BACK = /\brefund(?:s|ed)?\b[^.!?]*\b(?:paid|issued|process\w*|take|takes|made)\b/i;
 
 const compareReturns: Compare = (seen, agent) => {
-  const [shown, given] = [daysIn(seen), daysIn(agent)];
-  if (!shown || !given) return "unclear";
-  return Number(shown) === Number(given) ? "same" : "different";
+  const shown = daysIn(seen);
+  if (shown.length !== 1 || PAYING_BACK.test(seen)) return "unclear";
+  if (agent === REFUSED) return "different";
+  const given = daysIn(agent);
+  if (!given.length) return "unclear";
+  if (!given.includes(shown[0] as number)) return "different";
+  // Another country can have another period, and the page's words do not say whose this is.
+  return given.length === 1 ? "same" : "unclear";
 };
 
 // Delivery charges depend on the basket, the place and the speed, so two texts cannot settle it.
@@ -100,12 +121,11 @@ function note(topic: Topic, seen: string | null, agent: string | null, compare: 
   return { topic, seen, agent, match, same: match === "same" } satisfies DisputeNote;
 }
 
-function entryOf(raw: string): Record<string, unknown> | null {
+function entriesOf(raw: string): Record<string, unknown>[] {
   try {
-    const value: unknown = [JSON.parse(raw)].flat()[0];
-    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+    return [JSON.parse(raw)].flat().filter((value) => typeof value === "object" && value !== null);
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -119,15 +139,19 @@ function stockWords(raw: string): string {
 }
 
 function returnsWords(raw: string): string {
-  const policy = entryOf(raw);
-  if (!policy) return short(raw);
-  if (/NotPermitted/i.test(String(policy.returnPolicyCategory))) return "Returns not accepted";
-  const days = amount(policy.merchantReturnDays);
-  return days === null ? "A returns policy with no number of days" : `Returns within ${days} days`;
+  const policies = entriesOf(raw);
+  if (!policies.length) return short(raw);
+  if (policies.every((policy) => /NotPermitted/i.test(String(policy.returnPolicyCategory))))
+    return REFUSED;
+  const days = new Set(policies.map((policy) => amount(policy.merchantReturnDays)));
+  days.delete(null);
+  return days.size
+    ? `Returns within ${[...days].map((count) => `${count} days`).join(" or ")}`
+    : "A returns policy with no number of days";
 }
 
 function shippingWords(raw: string): string {
-  const details = entryOf(raw);
+  const [details] = entriesOf(raw);
   if (!details) return short(raw);
   const rate = [details.shippingRate].flat()[0] as { value?: unknown; currency?: unknown } | null;
   const cost = amount(rate?.value);

@@ -128,7 +128,8 @@ export async function measure(instant, query, document, targets, expectedRoster 
   }
   const goal = ladder.get(week),
     previousGoal = ladder.get(prior);
-  if (!goal || !previousGoal) throw new ReadingError("Missing weekly ladder target");
+  // A pre-launch target of 0 is a real target. Only a missing week is an error.
+  if (goal == null || previousGoal == null) throw new ReadingError("Missing weekly ladder target");
   const state = previousRecord(document, north, "current_as_of", instant);
   previousRecord(document, counts, "as_of", instant);
 
@@ -149,9 +150,10 @@ export async function measure(instant, query, document, targets, expectedRoster 
 
   if (expectedRoster && observedRoster !== expectedRoster)
     throw new ReadingError("Internal accounts and the operator list disagree");
-  const ratio = current / goal;
+  const ratio = goal === 0 ? 1 : current / goal;
+  const previousRatio = previousGoal === 0 ? 1 : previous / previousGoal;
   const urgency =
-    ratio >= 1 ? 1 : ratio >= 0.75 ? 2 : ratio >= 0.4 ? 3 : previous / previousGoal < 0.4 ? 5 : 4;
+    ratio >= 1 ? 1 : ratio >= 0.75 ? 2 : ratio >= 0.4 ? 3 : previousRatio < 0.4 ? 5 : 4;
   // The fleet's names for the five levels, fixed on 25 December 2026. Only the name
   // people read changed. The levels, their bands and the reason below are as before.
   const label = [

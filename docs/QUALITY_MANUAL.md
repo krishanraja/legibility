@@ -4,7 +4,7 @@
 
 **What 11 out of 10 means.** One person writes down the title, brand, currency, price and stock of 200 live product pages from shops customers ask about. The same day the live API reads all 200. Every accepted answer is right, with a lower confidence bound of at least 95%, and the share refused is published beside it. A second reader agrees with the public index on all 20 sites. Any miss joins the evaluation set. This test is a proposal; Krish has not set it.
 
-**Where it stands, 30 December 2026.** That test covers product reads only. For evidence, no real page has been sealed in production yet. On product reads it is far from that. The published accuracy comes from one July run in which 19 answers were accepted. No reading through the live API has been checked against real pages. No card payment can complete. The index figures are withheld. The weekly number and its urgency are in [NOW.md](../NOW.md).
+**Where it stands, 30 December 2026.** That test covers product reads only. For evidence, one real page has been sealed in production, our own front page, and its stamp passed the check; no shop page has been sealed yet. On product reads it is far from that. The published accuracy comes from one July run in which 19 answers were accepted. No reading through the live API has been checked against real pages. No card payment can complete. The index figures are withheld. The weekly number and its urgency are in [NOW.md](../NOW.md).
 
 ## How to use this
 
@@ -35,7 +35,7 @@
 - **Bad.** Until 30 December the comparison matched text letter by letter, so an ordinary page that showed "£60.00" while its data said 60 GBP was marked different, and two empty answers were marked the same. The pack printed raw JSON. When the clock failed, the check opened the page a second time and could show facts it had not tried to seal.
 - **Check.** Blocks the merge: `npx vitest run src/lib/api/capture-facts.test.ts src/lib/api/dispute-check.server.test.ts src/lib/api/evidence-pack.test.ts src/components/home/EvidenceHome.test.tsx`. They use made-up pages. None can tell whether the price we read is the one a shopper saw, and none runs a page's scripts.
 - **Judge.** Somebody who answers card disputes for a shop, given a pack for one of their own pages and asked what they would send to the bank.
-- **Last result.** 30 December: the pages were rendered at 1280 and 390 pixels wide and looked at by the session that built them. No real page has been sealed in production, and nobody outside has read a pack.
+- **Last result.** 30 December: the pages were rendered at 1280 and 390 pixels wide and looked at by the session that built them. The same day the first real page was sealed on the live site: legibility.io's own front page, [record 8pln9jzYiaHlrwGFO_9uYw](https://legibility.io/evidence/8pln9jzYiaHlrwGFO_9uYw). The hash matched, DigiCert's stamp passed the published `openssl` check, and a changed copy failed it. The reading was weaker than the seal: the delivery line took in unrelated words from the page, and the returns line held only the word "returns". Nobody outside has read a pack.
 - **Raise it.** Take 20 product pages from shops of different kinds, write down by hand what a person sees and what the data says, and turn every wrong row into a test.
 - **Stop when.** All 20 pages have every row right or marked unclear, and three people who answer disputes can say what a pack shows without help.
 

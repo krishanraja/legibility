@@ -216,6 +216,13 @@ test("inconsistent dates, counts or row shapes cannot be published", async () =>
     await assert.rejects(measure(query(invalid)), /reading/);
 });
 
+test("a pre-launch target of zero is a real weekly target", async () => {
+  const zero = "  - [2026-12-07, 0]\n  - [2026-12-14, 0]";
+  const next = await measure(query({ current_keys: 0, previous_keys: 0, weekly_builders: 0 }), document, zero);
+  assert.match(next, /"week_target":0/);
+  assert.match(next, /"urgency":1/);
+});
+
 test("missing or ambiguous targets and stale or duplicated markers leave the previous record alone", async () => {
   for (const targets of ["", "  - [2026-12-14, 32]", ladder + "\n  - [2026-12-14, 99]"])
     await assert.rejects(measure(query(), document, targets), /ladder/);

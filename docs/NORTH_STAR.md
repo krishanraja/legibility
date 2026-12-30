@@ -28,11 +28,16 @@ ladder_shape: front-loaded
 source: "Supabase legibility: evidence_plans with status active, excluding Krish's own accounts"
 status: active
 ladder:
+  - [2026-12-21, 0]
+  - [2026-12-28, 0]
+  - [2027-01-04, 0]
   - [2027-01-11, 1]
   - [2027-02-08, 5]
   - [2027-03-08, 15]
   - [2027-03-29, 30]
 ```
+
+The weeks before 11 January 2027 are 0 because a paid evidence-record subscription cannot complete until Stripe is live.
 
 Urgency (U1 to U5) is worked out every week from where the number stands against that week's target, by [the harness contract](https://github.com/krishanraja/ai-harness/blob/main/contract/north-star-metric.md). A number nobody can measure is U4.
 

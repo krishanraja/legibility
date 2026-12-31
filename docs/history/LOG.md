@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2026-12-31
+
+- reconciled at `0d9e8b2`: NOW.md re-stamped (head, as_of). The commits since `67b745e` (the one-product rewrite of the site, pull request 146, and the first real sealed page, pull request 147) were closed out in NOW.md by their own sessions. The NOW.md audit passed with no findings.
+
 ## 2026-12-30
 
 - reconciled at `67b745e`: NOW.md re-stamped (head, as_of). The commits since `42e5a00` (the pivot to sealed shop evidence records, pull requests 140 to 144) were closed out in NOW.md by their own sessions. Audit fixes `too_long` and `where_too_many`: six older bullets rolled here from "Where it is right now"; the pivot bullet now says it is merged.

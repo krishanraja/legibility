@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2026-12-31
-head: 0d9e8b2
+as_of: 2027-01-01
+head: bcb2c6d
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2026-12-31)
+## Where it is right now (as of 2027-01-01)
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":0,"current":0,"current_as_of":"2026-12-31","current_source":"evidence_plans with status active, internal accounts left out, UTC","urgency":1,"urgency_reason":"0 against 0 this week","internal_roster_verified":false,"previous_current":null} --> **North Star number: U1, on pace.** Paid evidence-record subscriptions: 0 against 0 (accounts with an active paid plan, measured 2026-12-31 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 
@@ -46,9 +46,6 @@ Live and recorded as verified:
 
 - The first real record was made on the live site, of legibility.io's own front page, with Krish's yes. Its hash and its outside time stamp both passed the published check, and a changed copy failed. The delivery and returns lines were read badly: one took in unrelated words and the other held only the word "returns". (2026-12-30)
 - The site, the free check, the evidence pack, the billing screen, the agent tools and the documents now all describe one product, a signed and dated record of what a shop page showed. The check compares prices, stock and return days by meaning, where it used to compare them letter by letter. The weekly number now counts paid evidence subscriptions. (2026-12-30)
-- The North Star ladder now has a target of 0 for the weeks of 21 December 2026, 28 December 2026 and 4 January 2027, because a paid subscription cannot complete until Stripe is live. The 29 December ruling and the later ladder are unchanged. On the North Star: The pre-launch weeks now have a target the reader can check. (2026-12-30)
-- The README, API notes, llms.txt, docs pages, quality manual, internal readme, NOW and AGENTS guidance now describe the evidence record, the free tools, and the switches that stay off. (2026-12-29)
-- The front page, /check and a sample evidence pack now present Legibility as a dated record of what a shop page showed. Checkout stays closed. Named shops stay off the public pages. (2026-12-29)
 - Agents can call dispute_check and get_evidence over MCP, and the same work over REST at /api/v1/dispute_check and /api/v1/evidence. x402 stays parked. Product reads still need a key. (2026-12-29)
 - The product pivot is merged (pull requests 140, 141, 143 and 144). The free dispute check, sealed captures, evidence packs, daily sealing behind a switch, named results behind a switch, and the 299 USD subscription behind configuration are built. The capture table was applied in production by 30 December, when it held no record. Daily sealing, named results and checkout stay off. (2026-12-29)
 - **Nobody can pay today, and the MCP Registry does not list the server (public reads, 2026-12-21).** A registry search for "legibility" returns nothing; `/api/health` says `x402: off`, and a call without a key is now told how to get a free one (it was asked to pay the zero address until 2026-12-22); no card payment can complete. An API key on the Free plan is the one path open.

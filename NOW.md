@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/legibility
 product: Legibility
-as_of: 2027-01-01
-head: bcb2c6d
+as_of: 2027-01-02
+head: 8a4a230
 lifecycle: beta
 production_url: https://legibility.io
 state_doc: docs/OUTSTANDING.md
@@ -34,7 +34,7 @@ What it proves for Mindmake: Krish sees a shift (assistants reading pages instea
 
 Objection it answers: "AI product data is guesswork." Legibility returns `product: null` at low confidence rather than a guess, and a null read costs the caller nothing (`README.md`, "Honest scope" and "Billing").
 
-## Where it is right now (as of 2027-01-01)
+## Where it is right now (as of 2027-01-02)
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":0,"current":0,"current_as_of":"2027-01-02","current_source":"evidence_plans with status active, internal accounts left out, UTC","urgency":1,"urgency_reason":"0 against 0 this week","internal_roster_verified":false,"previous_current":null} --> **North Star number: U1, on pace.** Paid evidence-record subscriptions: 0 against 0 (accounts with an active paid plan, measured 2027-01-02 UTC). Fixture exclusions rely on labels. The internal list has no independent check.
 

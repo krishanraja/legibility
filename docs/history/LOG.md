@@ -4,6 +4,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 NOW.md) and by humans doing the same job by hand. Nothing in this file
 describes current behaviour; NOW.md and the state doc do.
 
+## 2027-01-02
+
+- reconciled at `8a4a230`: NOW.md re-stamped (head, as_of). The only commits since `bcb2c6d` were two automatic refreshes of the production counts, already reflected in NOW.md. The NOW.md audit passed with no findings.
+
 ## 2027-01-01
 
 - reconciled at `bcb2c6d`: NOW.md re-stamped (head, as_of). The only commit since `0d9e8b2` was the canon block sync, which needed no other change. Audit fix `where_too_many`: three older bullets rolled here from "Where it is right now", taking it from 11 bullets to 8.
